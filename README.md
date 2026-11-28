@@ -1,3 +1,64 @@
+# MeshDeck test build (foremanjf80)
+
+This fork carries a **test build** of [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) for the LilyGo T-Deck, with features and fixes that are submitted upstream and waiting for review. Everything here is offered back to MeshDeck as pull requests; nothing is a separate project.
+
+**Flash it in your browser:** **[foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/)** (Chrome or Edge). "Flash test build" keeps your node, contacts and messages.
+**Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
+
+Current test build: **1.0.0_261127ad** (branch [`combined-all`](https://github.com/foremanjf80/meshdeck/tree/combined-all)). Screenshots are from my T-Deck; my own node, Wi-Fi and private channel names, coordinates and distances are blanked.
+
+## What you get
+
+### SOS you can't send by accident ([#37](https://github.com/meshdeck-os/meshdeck/pull/37))
+Only the big **Start SOS** button starts the beacon; a stray tap does nothing. Choose the channel (Public is marked) and see the exact message before sending. With map pins, you can also send an SOS **for a pin** instead of your own position ([#25](https://github.com/meshdeck-os/meshdeck/issues/25)): handy indoors, without GPS, or to report someone else's emergency.
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/sosfix/form.png" width="380" alt="SOS screen with Send to and Start SOS"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/sos/sos-form.png" width="380" alt="SOS for a map pin">
+
+### Map pins ([#25](https://github.com/meshdeck-os/meshdeck/issues/25))
+Drop a pin from the map menu or with a long-press, name it, pick a type (pin, camp, trailhead, repeater). Pins show on both maps, and the Pins list sorts them by distance. Share a pin to a channel, set it as your position, or send an SOS for it. Saved on the SD card as `/meshdeck/waypoints.csv`.
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pins/pins-on-map.png" width="380" alt="Pins on the map"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pins/pin-list.png" width="380" alt="Pins list">
+
+### See how a message reached you ([#38](https://github.com/meshdeck-os/meshdeck/pull/38))
+Long-press a chat message to see its hops, signal and **the repeaters it came through**, with names where they match your contacts. Save the sender as a contact and trace the route from the same card. Hop counts in chat no longer show "?".
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/msginfo/route.png" width="380" alt="Message info listing 11 repeaters">
+
+### Map menu and GPS Info ([#31](https://github.com/meshdeck-os/meshdeck/pull/31))
+A menu on both maps: GPS Info (fix, satellites, altitude, where your position comes from), Center on me, and **set your position by panning the map**. It survives a reboot.
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr31/map-menu.png" width="380" alt="Map menu"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr31/gps-fix.png" width="380" alt="GPS Info with a live fix">
+
+### Your own Home screen ([#32](https://github.com/meshdeck-os/meshdeck/pull/32))
+An **All apps** list, Home as your favourites, and drag tiles to reorder by touch.
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/all-apps.png" width="380" alt="All apps list"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home-edit.png" width="380" alt="Edit Home">
+
+### Fixes
+- **Power saver and Large chat text now survive a reboot**, and a "SAVER" label shows when Power saver is on ([#30](https://github.com/meshdeck-os/meshdeck/pull/30)).
+- **Toasts keep their last letters**: "Cancelled" no longer shows as "Cancel..." ([#34](https://github.com/meshdeck-os/meshdeck/pull/34)).
+- **No more "ghost" labels** on the left of the map when many repeaters are in view ([#36](https://github.com/meshdeck-os/meshdeck/pull/36)):
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/bugs/ghost-local.jpg" width="380" alt="Ghost labels before the fix"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/bugs/wrap-after.png" width="380" alt="Map after the fix">
+
+## Feedback
+Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/issues/29) or on the pull request for the feature. Bugs, ideas and "this confused me" are all welcome.
+
+## Status upstream
+| Pull request | What | Status |
+|---|---|---|
+| [#37](https://github.com/meshdeck-os/meshdeck/pull/37) | SOS: Start button only, choose the channel | in review |
+| [#38](https://github.com/meshdeck-os/meshdeck/pull/38) | Message hops, signal and route in chat | in review |
+| [#30](https://github.com/meshdeck-os/meshdeck/pull/30) | Settings persist; SAVER label | in review |
+| [#31](https://github.com/meshdeck-os/meshdeck/pull/31) | Map menu, GPS Info, set position on the map | in review |
+| [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | All apps, Home favourites, touch editing | in review |
+| [#34](https://github.com/meshdeck-os/meshdeck/pull/34) / [#36](https://github.com/meshdeck-os/meshdeck/pull/36) | Toast and map-label fixes | in review |
+| [#25](https://github.com/meshdeck-os/meshdeck/issues/25) | Map pins, SOS from a pin | built; PRs follow #31 |
+
+---
+
+*Everything below is the original MeshDeck README.*
+
 # MeshDeck OS
 
 Your own standalone MeshCore firmware for the **LilyGo T-Deck** — a free, open
