@@ -40,6 +40,14 @@
          word-break: break-all; }
   .small { font-size: 0.9rem; color: var(--dim); }
   .unsupported { color: var(--red); font-weight: 600; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+           gap: 14px; margin: 12px 0; }
+  .shots figure { margin: 0; background: var(--card); border: 1px solid var(--line);
+                  border-radius: 12px; overflow: hidden; }
+  .shots img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+               image-rendering: pixelated; background: #000; }
+  .shots figcaption { padding: 8px 12px 10px; font-size: 0.92rem; color: var(--dim); }
+  .shots figcaption strong { color: var(--fg); }
 </style>
 </head>
 <body>
@@ -64,6 +72,27 @@
     <li><strong>Home:</strong> an All apps list, Home as your favourites, drag tiles to reorder. <a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a></li>
     <li><strong>Fixes:</strong> Power saver and Large text now survive a reboot (<a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a>), toasts no longer lose their last letters (<a href="https://github.com/meshdeck-os/meshdeck/pull/34">#34</a>), no more "ghost" labels on the map (<a href="https://github.com/meshdeck-os/meshdeck/pull/36">#36</a>).</li>
   </ul>
+
+  <h2>Screenshots</h2>
+  <p class="small">Taken on a T-Deck Plus running this build. Pins and places are demo data; private names are blanked. Click a picture for full size.</p>
+  <div class="shots">
+    <figure><a href="img/01-map-pins.png"><img src="img/01-map-pins.png" width="640" height="480" loading="lazy" alt="Map with three coloured pins: Lakeside camp, Hilltop repeater, Fell trailhead"></a>
+      <figcaption><strong>Map pins:</strong> drop, name and type them (camp, trailhead, repeater), shown on both maps.</figcaption></figure>
+    <figure><a href="img/02-pins-list.png"><img src="img/02-pins-list.png" width="640" height="480" loading="lazy" alt="Pins list sorted by distance with direction"></a>
+      <figcaption><strong>Pins list:</strong> nearest first, with distance and direction. Share a pin to a channel or set it as your position.</figcaption></figure>
+    <figure><a href="img/03-sos-start-button.png"><img src="img/03-sos-start-button.png" width="640" height="480" loading="lazy" alt="SOS screen with a Start button and channel choice"></a>
+      <figcaption><strong>SOS:</strong> only the big Start button starts it, on the channel you choose. No more accidental SOS to Public.</figcaption></figure>
+    <figure><a href="img/04-sos-for-a-pin.png"><img src="img/04-sos-for-a-pin.png" width="640" height="480" loading="lazy" alt="SOS screen sending for a chosen pin"></a>
+      <figcaption><strong>SOS for a pin:</strong> send it for a pin instead of your own position: indoors, without GPS, or for someone else.</figcaption></figure>
+    <figure><a href="img/05-message-route.png"><img src="img/05-message-route.png" width="640" height="480" loading="lazy" alt="Message info showing 11 hops, SNR and the route of repeaters"></a>
+      <figcaption><strong>Message route:</strong> long-press a chat message for its hops, SNR and every repeater it came through, named where known.</figcaption></figure>
+    <figure><a href="img/06-gps-info.png"><img src="img/06-gps-info.png" width="640" height="480" loading="lazy" alt="GPS Info screen"></a>
+      <figcaption><strong>GPS Info:</strong> fix, satellites, altitude, and set your position by panning the map.</figcaption></figure>
+    <figure><a href="img/07-all-apps.png"><img src="img/07-all-apps.png" width="640" height="480" loading="lazy" alt="All apps list"></a>
+      <figcaption><strong>All apps:</strong> choose what's on Home and drag tiles to reorder.</figcaption></figure>
+    <figure><a href="img/08-keyboard-light.png"><img src="img/08-keyboard-light.png" width="640" height="480" loading="lazy" alt="Settings with the Keyboard light option"></a>
+      <figcaption><strong>Keyboard light:</strong> in Settings, off to 100%. Kept after a restart, off while the screen sleeps.</figcaption></figure>
+  </div>
 
   <h2>Before you flash</h2>
   <ul>
