@@ -30,9 +30,9 @@ A menu on both maps: GPS Info (fix, satellites, altitude, where your position co
 <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr31/map-menu.png" width="380" alt="Map menu"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr31/gps-fix.png" width="380" alt="GPS Info with a live fix">
 
 ### Your own Home screen ([#32](https://github.com/meshdeck-os/meshdeck/pull/32))
-An **All apps** list, Home as your favourites, and drag tiles to reorder by touch.
+Home gets **Edit** and **Apps** buttons: Apps opens the **All apps** list, Home holds your favourites, and Edit lets you add, remove and drag tiles to reorder by touch.
 
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/all-apps.png" width="380" alt="All apps list"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home-edit.png" width="380" alt="Edit Home">
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home.png" width="380" alt="Home screen with Edit and Apps buttons"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/all-apps.png" width="380" alt="All apps list"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home-edit.png" width="380" alt="Edit Home">
 
 ### Keyboard light in Settings ([#39](https://github.com/meshdeck-os/meshdeck/pull/39))
 Settings → **Keyboard light**: off, 25, 50, 75 or 100%. It comes back after a restart, goes off while the screen sleeps, and Alt+B still toggles it at your level.
