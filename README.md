@@ -53,7 +53,7 @@ Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/is
 ## Status upstream
 | Pull request | What | Status |
 |---|---|---|
-| [#37](https://github.com/meshdeck-os/meshdeck/pull/37) | SOS: Start button only, choose the channel | in review |
+| [#37](https://github.com/meshdeck-os/meshdeck/pull/37) | SOS: Start button only, choose the channel | **merged** |
 | [#38](https://github.com/meshdeck-os/meshdeck/pull/38) | Message hops, signal and route in chat | in review |
 | [#30](https://github.com/meshdeck-os/meshdeck/pull/30) | Settings persist; SAVER label | in review |
 | [#31](https://github.com/meshdeck-os/meshdeck/pull/31) | Map menu, GPS Info, set position on the map | in review |
@@ -62,6 +62,7 @@ Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/is
 | [#34](https://github.com/meshdeck-os/meshdeck/pull/34) / [#36](https://github.com/meshdeck-os/meshdeck/pull/36) | Toast and map-label fixes | in review |
 | [#40](https://github.com/meshdeck-os/meshdeck/pull/40) / [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | Map pins; SOS from a pin ([#25](https://github.com/meshdeck-os/meshdeck/issues/25) phases 2 and 3) | in review |
 | [#42](https://github.com/meshdeck-os/meshdeck/pull/42) | Flood DMs wait 30 s before showing ✗ | in review |
+| [#43](https://github.com/meshdeck-os/meshdeck/pull/43) | AGENTS.md: PRs leave the version number to the maintainer (docs only) | in review |
 
 ---
 
