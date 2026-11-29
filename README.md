@@ -52,6 +52,7 @@ Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/is
 | [#30](https://github.com/meshdeck-os/meshdeck/pull/30) | Settings persist; SAVER label | in review |
 | [#31](https://github.com/meshdeck-os/meshdeck/pull/31) | Map menu, GPS Info, set position on the map | in review |
 | [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | All apps, Home favourites, touch editing | in review |
+| [#39](https://github.com/meshdeck-os/meshdeck/pull/39) | Settings → Keyboard light, Alt+B still works | in review; in the next test build |
 | [#34](https://github.com/meshdeck-os/meshdeck/pull/34) / [#36](https://github.com/meshdeck-os/meshdeck/pull/36) | Toast and map-label fixes | in review |
 | [#25](https://github.com/meshdeck-os/meshdeck/issues/25) | Map pins, SOS from a pin | built; PRs follow #31 |
 
