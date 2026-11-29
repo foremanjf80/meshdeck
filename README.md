@@ -5,17 +5,17 @@ This fork carries a **test build** of [MeshDeck OS](https://github.com/meshdeck-
 **Flash it in your browser:** **[foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/)** (Chrome or Edge). "Flash test build" keeps your node, contacts and messages.
 **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
 
-Current test build: **1.0.0_261127ad** (branch [`combined-all`](https://github.com/foremanjf80/meshdeck/tree/combined-all)). Screenshots are from my T-Deck; my own node, Wi-Fi and private channel names, coordinates and distances are blanked.
+Current test build: **1.0.0_261128j** (branch [`combined-all`](https://github.com/foremanjf80/meshdeck/tree/combined-all)). Screenshots are from my T-Deck; my own node, Wi-Fi and private channel names, coordinates and distances are blanked.
 
 ## What you get
 
 ### SOS you can't send by accident ([#37](https://github.com/meshdeck-os/meshdeck/pull/37))
-Only the big **Start SOS** button starts the beacon; a stray tap does nothing. Choose the channel (Public is marked) and see the exact message before sending. With map pins, you can also send an SOS **for a pin** instead of your own position ([#25](https://github.com/meshdeck-os/meshdeck/issues/25)): handy indoors, without GPS, or to report someone else's emergency.
+Only the big **Start SOS** button starts the beacon; a stray tap does nothing. Choose the channel (Public is marked) and see the exact message before sending. With map pins, you can also send an SOS **for a pin** instead of your own position ([#41](https://github.com/meshdeck-os/meshdeck/pull/41)): handy indoors, without GPS, or to report someone else's emergency.
 
 <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/sosfix/form.png" width="380" alt="SOS screen with Send to and Start SOS"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/sos/sos-form.png" width="380" alt="SOS for a map pin">
 
-### Map pins ([#25](https://github.com/meshdeck-os/meshdeck/issues/25))
-Drop a pin from the map menu or with a long-press, name it, pick a type (pin, camp, trailhead, repeater). Pins show on both maps, and the Pins list sorts them by distance. Share a pin to a channel, set it as your position, or send an SOS for it. Saved on the SD card as `/meshdeck/waypoints.csv`.
+### Map pins ([#40](https://github.com/meshdeck-os/meshdeck/pull/40))
+Drop a pin from the map menu or with a long-press, name it, pick a type (pin, camp, trailhead, repeater). Pins show on both maps, and the Pins list sorts them by distance. Share a pin to a channel, set it as your position, or send an SOS for it. Saved in flash and mirrored to the SD card (`/meshdeck/waypoints.csv`).
 
 <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pins/pins-on-map.png" width="380" alt="Pins on the map"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pins/pin-list.png" width="380" alt="Pins list">
 
@@ -34,7 +34,13 @@ An **All apps** list, Home as your favourites, and drag tiles to reorder by touc
 
 <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/all-apps.png" width="380" alt="All apps list"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home-edit.png" width="380" alt="Edit Home">
 
+### Keyboard light in Settings ([#39](https://github.com/meshdeck-os/meshdeck/pull/39))
+Settings → **Keyboard light**: off, 25, 50, 75 or 100%. It comes back after a restart, goes off while the screen sleeps, and Alt+B still toggles it at your level.
+
+<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/kbdlight/settings.png" width="380" alt="Settings with Keyboard light">
+
 ### Fixes
+- **DMs over many hops no longer show ✗ after 4 seconds**: a DM with no known route now waits 30 s for its reply, so it isn't marked failed while still on its way ([#42](https://github.com/meshdeck-os/meshdeck/pull/42)).
 - **Power saver and Large chat text now survive a reboot**, and a "SAVER" label shows when Power saver is on ([#30](https://github.com/meshdeck-os/meshdeck/pull/30)).
 - **Toasts keep their last letters**: "Cancelled" no longer shows as "Cancel..." ([#34](https://github.com/meshdeck-os/meshdeck/pull/34)).
 - **No more "ghost" labels** on the left of the map when many repeaters are in view ([#36](https://github.com/meshdeck-os/meshdeck/pull/36)):
@@ -52,9 +58,10 @@ Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/is
 | [#30](https://github.com/meshdeck-os/meshdeck/pull/30) | Settings persist; SAVER label | in review |
 | [#31](https://github.com/meshdeck-os/meshdeck/pull/31) | Map menu, GPS Info, set position on the map | in review |
 | [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | All apps, Home favourites, touch editing | in review |
-| [#39](https://github.com/meshdeck-os/meshdeck/pull/39) | Settings → Keyboard light, Alt+B still works | in review; in the next test build |
+| [#39](https://github.com/meshdeck-os/meshdeck/pull/39) | Settings → Keyboard light, Alt+B still works | in review |
 | [#34](https://github.com/meshdeck-os/meshdeck/pull/34) / [#36](https://github.com/meshdeck-os/meshdeck/pull/36) | Toast and map-label fixes | in review |
-| [#25](https://github.com/meshdeck-os/meshdeck/issues/25) | Map pins, SOS from a pin | built; PRs follow #31 |
+| [#40](https://github.com/meshdeck-os/meshdeck/pull/40) / [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | Map pins; SOS from a pin ([#25](https://github.com/meshdeck-os/meshdeck/issues/25) phases 2 and 3) | in review |
+| [#42](https://github.com/meshdeck-os/meshdeck/pull/42) | Flood DMs wait 30 s before showing ✗ | in review |
 
 ---
 
