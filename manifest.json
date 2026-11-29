@@ -1,6 +1,6 @@
 {
-  "name": "MeshDeck OS (test build 1.0.0_261127ad)",
-  "version": "1.0.0_261127ad",
+  "name": "MeshDeck OS (test build 1.0.0_261128j)",
+  "version": "1.0.0_261128j",
   "new_install_prompt_erase": false,
   "builds": [
     { "chipFamily": "ESP32-S3", "parts": [ { "path": "meshdeck-test-full.bin", "offset": 0 } ] }

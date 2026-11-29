@@ -45,7 +45,7 @@
 <body>
 <main>
   <h1>MeshDeck test build</h1>
-  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261127ad</strong> &middot; built 27 Nov 2026</p>
+  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261128j</strong> &middot; built 28 Nov 2026</p>
 
   <div class="banner">
     This is a <strong>test build by foremanjf80</strong>, not the official MeshDeck release.
@@ -55,9 +55,11 @@
 
   <h2>What's in it</h2>
   <ul>
-    <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), pick the channel, and send an SOS for a map pin. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/25">#25</a></li>
-    <li><strong>Map pins:</strong> drop and name pins (camp, trailhead, repeater...), list them by distance, share to a channel. <a href="https://github.com/meshdeck-os/meshdeck/issues/25">#25</a></li>
+    <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), pick the channel, and send an SOS for a map pin. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></li>
+    <li><strong>Map pins:</strong> drop and name pins (camp, trailhead, repeater...), list them by distance, share to a channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a></li>
     <li><strong>Message route in chat:</strong> long-press a message to see its hops, signal and the repeaters it came through. <a href="https://github.com/meshdeck-os/meshdeck/pull/38">#38</a></li>
+    <li><strong>Keyboard light:</strong> set it in Settings (off to 100%), kept after a restart, off while the screen sleeps; Alt+B still works. <a href="https://github.com/meshdeck-os/meshdeck/pull/39">#39</a></li>
+    <li><strong>DMs over many hops:</strong> wait 30 s for the reply before showing the red &#10007;, instead of about 4 s. <a href="https://github.com/meshdeck-os/meshdeck/pull/42">#42</a></li>
     <li><strong>Map menu and GPS Info:</strong> satellites, fix, set your position by panning the map. <a href="https://github.com/meshdeck-os/meshdeck/pull/31">#31</a></li>
     <li><strong>Home:</strong> an All apps list, Home as your favourites, drag tiles to reorder. <a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a></li>
     <li><strong>Fixes:</strong> Power saver and Large text now survive a reboot (<a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a>), toasts no longer lose their last letters (<a href="https://github.com/meshdeck-os/meshdeck/pull/34">#34</a>), no more "ghost" labels on the map (<a href="https://github.com/meshdeck-os/meshdeck/pull/36">#36</a>).</li>
@@ -89,7 +91,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261127ad.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261128j.</p>
 
   <h2>Going back</h2>
   <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
@@ -100,9 +102,9 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-test-full.bin">meshdeck-test-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>b97be4d84e1256937519697c0c76cebd52fda86a7fa5fed51462ad804839c858</code></span></li>
+      <span class="small">SHA-256 <code>5f5487b84c658636d47e1830b4c134a62a1d627c2961e1912ac751c043c514ac</code></span></li>
     <li><a href="meshdeck-test.bin">meshdeck-test.bin</a>: the app only; copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
-      <span class="small">SHA-256 <code>ddd2f8c153d3c34e0fc96684b8a01f9c2c8ae936ec2516f7e49b50261df465be</code></span></li>
+      <span class="small">SHA-256 <code>20b000ae44ce1f17ff353370fab7c880d4b7d9cb27cbfc0da1ee7abf8164843b</code></span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/combined-all"><code>combined-all</code></a> on foremanjf80/meshdeck.</li>
   </ul>
 </main>
