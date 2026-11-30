@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "BatteryLog.h"
 #include "../MyMesh.h"
 #include <RTClib.h>
 #include <SPIFFS.h>
@@ -281,6 +282,19 @@ void HomeScreen::draw() {
       c.setTextColor(C_CYAN);
       c.setCursor(SCREEN_W - 8 - bw - (int)strlen(sv) * 6, 8);
       c.print(sv);
+    }
+    // estimated time left, once there's an hour of history (Settings > Battery)
+    if (!ui.batteryCharging() && pct >= 0) {
+      int h10 = BattLog::hoursLeftX10();
+      if (h10 >= 0) {
+        char e[16];
+        if (h10 >= 999) strcpy(e, "99h+ left");
+        else if (h10 >= 100) snprintf(e, sizeof(e), "~%dh left", (h10 + 5) / 10);
+        else snprintf(e, sizeof(e), "~%d.%dh left", h10 / 10, h10 % 10);
+        c.setTextColor(C_FG_FAINT);
+        c.setCursor(SCREEN_W - 8 - strlen(e) * 6, 20);
+        c.print(e);
+      }
     }
     int bars = ui.meshBars();
     for (int i = 0; i < 4; i++) {
