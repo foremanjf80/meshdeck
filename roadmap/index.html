@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MeshDeck roadmap (preview by foremanjf80)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fa; --surface: #ffffff; --raised: #eef2f7; --fg: #151a22; --dim: #56606e; --line: #d6dde6;
+  --accent: #1f6fd1; --accent-soft: #e3eefc; --strip-bg: #0a0c10; --strip-fg: #e6eaf0;
+  --ok-bg: #dff3e7; --ok-fg: #17663a; --test-bg: #e3eefc; --test-fg: #1d5aa8; --part-bg: #fbf0d4; --part-fg: #7a5600;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0b0e13; --surface: #141922; --raised: #1c2230; --fg: #e6eaf0; --dim: #97a1b0; --line: #2a3242;
+  --accent: #5aa4ff; --accent-soft: #16283f; --strip-bg: #050608;
+  --ok-bg: #133524; --ok-fg: #7fe0a8; --test-bg: #16283f; --test-fg: #8cc0ff; --part-bg: #3a2f10; --part-fg: #f3d27a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--body); }
+.strip { background: var(--strip-bg); color: var(--strip-fg); font: 500 13px/1 var(--mono);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.strip .in { max-width: 820px; margin: 0 auto; display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+.strip a { color: #8cc0ff; text-decoration: none; } .strip a:hover { text-decoration: underline; }
+main { max-width: 820px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.note { background: var(--part-bg); color: var(--part-fg); border-radius: 10px; padding: 12px 16px; font-size: .95rem; margin: 0 0 24px; }
+.note a { color: inherit; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .9rem; color: var(--dim); margin: 36px 0 -24px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2rem; font-weight: 700; margin: 0 0 6px; }
+.sub { color: var(--dim); margin: 0 0 18px; }
+h2 { font-size: 1.35rem; font-weight: 600; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+p, li { max-width: 72ch; }
+a { color: var(--accent); }
+code { font: .88em var(--mono); background: var(--raised); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tw { overflow-x: auto; margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font: 600 .78rem/1.3 var(--body); text-transform: uppercase; letter-spacing: .05em; color: var(--dim); background: var(--raised); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font: 500 .9rem var(--mono); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st { display: inline-block; font: 600 .72rem/1 var(--body); letter-spacing: .02em; padding: 4px 7px; border-radius: 999px;
+  white-space: nowrap; vertical-align: 2px; margin-left: 4px; }
+.st.done { background: var(--ok-bg); color: var(--ok-fg); }
+.st.testing { background: var(--test-bg); color: var(--test-fg); }
+.st.partial { background: var(--part-bg); color: var(--part-fg); }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+details[open] { padding-bottom: 6px; }
+summary { cursor: pointer; padding: 12px 16px; font-family: var(--display); font-size: 1.05rem; }
+summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+details > *:not(summary) { margin-left: 16px; margin-right: 16px; }
+details img { display: block; width: 100%; max-width: 560px; height: auto; image-rendering: pixelated;
+  border-radius: 8px; border: 1px solid var(--line); background: #0a0c10; margin: 4px 16px 14px; }
+ul { padding-left: 22px; } li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="strip"><div class="in"><span>MeshDeck &middot; roadmap preview</span><span><a href="../">Flash the preview build</a> &middot; <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
+<main>
+<h1>MeshDeck roadmap</h1>
+<p class="sub">Updated 30 Nov 2026. Features marked <em>Built</em> can be tried with the <a href="../">preview flasher</a> once they're tested.</p>
+<div class="note">This is an <strong>unofficial roadmap by foremanjf80</strong>, a MeshDeck contributor. It is not the
+official MeshDeck plan: every feature goes to the maintainer as a pull request, and the maintainer decides what goes in.
+The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a>.</div>
+<p>Each feature has a one-line summary in the tables, and a fold-out <strong>Details</strong> section below with how it would work, the keys, and a mockup. The mockups are drawn in MeshDeck's own font and colours so they're easy to picture, but they're sketches, not firmware: every one is labelled MOCKUP, and the names in them are made up. Layout and wording are up to the maintainer.</p>
+<p>Some ideas come from other T-Deck firmwares (Cairn, Wadamesh, MatterMesh OS, Meck) and from requests users have posted about them. Wadamesh and MatterMesh are GPL-3.0, and Cairn publishes release images and docs but no source, so anything here would be written from scratch, and MeshDeck stays MIT. Where another firmware already has a version of a feature, its screenshot is linked so you can see the idea working.</p>
+<h2 id="upstream">Already sent to MeshDeck</h2>
+<p>Pull requests to <a href="https://github.com/meshdeck-os/meshdeck">meshdeck-os/meshdeck</a>. Each roadmap item goes the same way once it is built and tested: one PR per feature, for the maintainer to review.</p>
+<div class="tw"><table><thead><tr><th>PR</th><th>What</th><th>State</th></tr></thead><tbody>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/24">#24</a></td><td>Fix battery % and charging display; add clear-line in chat</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a></td><td>Fix settings overflow (reserved[1]); show when Power saver is on</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/31">#31</a></td><td>Map menu, GPS Info screen, set position on the map (phase 1 of #25)</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a></td><td>Home: All apps list, Home as favourites, touch editing</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/34">#34</a></td><td>Fix toasts and labels losing their last letters</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/36">#36</a></td><td>Stop map labels wrapping onto the left edge</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a></td><td>SOS: start only with the Start button, and choose the channel</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/38">#38</a></td><td>Chat: long-press a message for its hops, signal and route</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/39">#39</a></td><td>Screen and keyboard lights: fix screen brightness, add a Keyboard light setting</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a></td><td>Map pins: drop, name, list and share (phase 2 of #25)</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></td><td>SOS from a pin: choose Where on the SOS screen (phase 3 of #25)</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/42">#42</a></td><td>Wait at least 30 s for a flood DM&#x27;s ACK before showing it failed</td><td><span class="st testing">Waiting for review</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/43">#43</a></td><td>AGENTS.md: PRs leave MESHDECK_VERSION to the maintainer</td><td><span class="st testing">Waiting for review</span></td></tr>
+</tbody></table></div>
+<div class="legend"><span><span class="st done">Built &middot; tested</span> works on a T-Deck Plus</span>
+<span><span class="st testing">Built &middot; testing</span> being tried on a device</span>
+<span><span class="st partial">Partly built</span> some of it done</span><span>No tag: planned</span></div>
+<h2>First: the three the maintainer picked (<a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>)</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>Summary</th>
+<th>Builds on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Repeater scan</strong> (was "repeater ping") <span class="st done">Built &middot; tested</span></td>
+<td>One press lists every repeater in direct range, with how well each hears you and how well you hear it. Pick one for its battery, uptime and more</td>
+<td>Contacts, Heard, Repeaters</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Clearer delivery status</strong></td>
+<td>Spell out what the small tick means (Delivered / Waiting / Not delivered), add one-key resend, and show how many repeaters echoed a message ("heard ×3")</td>
+<td>Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>), DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Battery time left</strong></td>
+<td>"~14h" in the status bar from the recent drain rate, and a Battery screen with a history graph</td>
+<td>Battery fix (<a href="https://github.com/meshdeck-os/meshdeck/issues/24">#24</a>), Power saver (<a href="https://github.com/meshdeck-os/meshdeck/issues/14">#14</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/30">#30</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>These come first, one PR each, in this order.</p>
+<h2>Tier 1: small, high value, builds on what's merged</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>Why</th>
+<th>Builds on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td><strong>Receive SOS, MECP-compatible:</strong> alarm and full-screen alert for an incoming emergency message, with sender, decoded codes, distance and "Show on map". Understands MeshDeck's own SOS text and <a href="https://github.com/mecp-org/MECP" target="_blank" rel="noopener">MECP</a> v1.4.1</td>
+<td>Today MeshDeck can <em>send</em> an SOS, but an incoming one looks like any other chat line. MECP is already read by Wadamesh, the Colorado-Mesh desktop client and a MeshCore→ATAK bridge</td>
+<td>SOS (<a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/41">#41</a>), map</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>SOS in MECP, ending on its own:</strong> send the beacon as MECP plus readable text, stop when acknowledged or after N sends, send "I am OK" when cancelled, and offer a Drill mode</td>
+<td>Less flood traffic, a beacon left on by mistake stops by itself, and drills stop people testing real SOS on Public</td>
+<td><a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/41">#41</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Mute, block and filter:</strong> mute a sender or channel, block a node, hide keywords, collapse identical repeats into one line ("×5")</td>
+<td>Asked for by users on busy meshes: one sender repeating the same message several times an hour wastes attention and storage</td>
+<td>Chat, Contacts</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, quick reply, optional PIN</td>
+<td>Most-used screen when the T-Deck sits in a pocket</td>
+<td>Home (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Backup and restore</strong> to the SD card: identity, contacts, channels, radio settings, pins</td>
+<td>A Fresh install, the Launcher or a corrupted filesystem loses your identity, contacts and channel keys; today only display settings and pins survive</td>
+<td>Settings, <a href="https://github.com/meshdeck-os/meshdeck/issues/30">#30</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Open chats at the first unread message</strong>, with a "3 new" line and a jump-to-newest button</td>
+<td>After a few hours away you land on the right message instead of scrolling</td>
+<td>Chat</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Named time zones with daylight saving</strong></td>
+<td>Today it's a fixed "UTC+" offset, so the clock is an hour off for half the year in most of the US and Europe</td>
+<td>Settings</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Safer saves:</strong> write contacts, channels and settings to a temporary file, then swap it in <span class="st done">Built &middot; tested</span></td>
+<td>Today the old file is emptied before the new one is written, so a reset at the wrong moment can wipe your contacts or channels</td>
+<td>DataStore</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Telemetry on the device:</strong> see a contact's battery and sensors with a Request button, and choose who can read yours</td>
+<td>MeshDeck already answers telemetry requests and stores the permission settings; there's just no screen for either</td>
+<td>Contacts</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Automatic DM retries</strong> (optional): resend a DM that wasn't acknowledged, up to N times</td>
+<td>Pairs with the longer DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>) and the resend key in #2. An idea from Meck</td>
+<td>#2, <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a></td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Trails:</strong> record a GPX track to the SD card, show it on the map, export it</td>
+<td>Natural next step after pins; useful for hiking and search</td>
+<td>Pins (<a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a>)</td>
+</tr>
+<tr>
+<td>15</td>
+<td><strong>Coverage logging:</strong> log each received packet's signal with your GPS position to SD (CSV), for community coverage maps</td>
+<td>Helps people place repeaters; uses the GPS the Plus already has</td>
+<td>GPS Info (<a href="https://github.com/meshdeck-os/meshdeck/issues/31">#31</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Voice: already in beta (<a href="https://github.com/meshdeck-os/meshdeck/issues/20">#20</a>), help it graduate</h2>
+<p>The beta build already has push-to-talk voice calls between two T-Decks (Codec2 1200, half-duplex, at most one hop), from <a href="https://github.com/meshdeck-os/meshdeck/issues/20">#20</a>. Rather than build anything new here, the aim is to help get it to the stable build, if the maintainer and quantumflux1 (who wrote it) want that.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>What</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V1</td>
+<td><strong>Field test and report:</strong> two T-Decks on the beta, calls direct and through one repeater, at different distances, with logs of drops, delay and battery use</td>
+<td>Needs a second T-Deck; I'd post results in an issue, no code</td>
+</tr>
+<tr>
+<td>V2</td>
+<td><strong>Fixes from that testing</strong>, small and one per PR</td>
+<td>Only what the testing turns up, and only with the maintainer's OK, since it's someone else's code</td>
+</tr>
+<tr>
+<td>V3</td>
+<td><strong>Voice notes:</strong> hold a key to record a short clip (a few seconds), send it to a contact like a DM, and play it back from the chat</td>
+<td>Uses the same Codec2 code; doesn't need both people at once, so it can retry and could later work further than one hop. Worth designing with the maintainer first because of the airtime</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Tier 2: bigger, still clearly useful</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>16</td>
+<td><strong>Traffic log:</strong> every packet from the last hour (type, from, route, RSSI, SNR, age); select one for details</td>
+<td>For working out why a message didn't arrive or what's filling the channel</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Noise screen upgrade:</strong> channel busy %, packets per minute, airtime, and 10 min / 1 h windows</td>
+<td>Today's Noise screen shows the last 80 s only; the extra numbers say whether a mesh is congested</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>Repeater admin screen:</strong> Status, Neighbours and Actions tabs after logging in</td>
+<td>Today you log in and type console commands; this puts the common ones on screen, with the console still there</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>Quick panel:</strong> one screen of toggles (Wi-Fi, Bluetooth, GPS, sounds, lock, keyboard light, advert, Power saver) plus brightness and volume</td>
+<td>Fewer trips into Settings</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>Wi-Fi firmware update</strong> from the device: check for a new release, install only after you confirm, roll back if the new build doesn't start</td>
+<td>Today updates are web flasher or SD card only</td>
+</tr>
+<tr>
+<td>21</td>
+<td><strong>Companion over USB and Wi-Fi</strong>, not only Bluetooth</td>
+<td>For desks and vehicles</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong>433 MHz presets</strong> for the 433 MHz T-Deck Plus</td>
+<td>Small, if the radio driver already handles it</td>
+</tr>
+<tr>
+<td>23</td>
+<td><strong>Basic emoji and reactions</strong></td>
+<td>Common in Public channels; today they show as "?". Reactions sent from the phone apps should show as a small "👍 2" under the message, not as a separate odd-looking message</td>
+</tr>
+<tr>
+<td>24</td>
+<td><strong>Clearer Path mode setting:</strong> "1 byte (default)", "2 bytes", "3 bytes" with a hint that it must match your local mesh <span class="st testing">Built &middot; testing</span></td>
+<td>Tiny; the bare 1/2/3 confused people in the original Reddit thread</td>
+</tr>
+<tr>
+<td>25</td>
+<td><strong>Keyboard languages / accented letters</strong></td>
+<td>Large: MeshDeck converts text to ASCII, so this needs font and input work. Worth discussing before anyone starts</td>
+</tr>
+<tr>
+<td>26</td>
+<td><strong>PC emulator</strong> of the MeshDeck UI</td>
+<td>Not a user feature: lets contributors develop, test and take screenshots without a device, and makes PRs easier to review</td>
+</tr>
+</tbody>
+</table></div>
+<h2>From users of the test build</h2>
+<p>Requests from people trying the test build. Mute a channel is already #6.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>27</td>
+<td><strong>Map download: show the real error</strong> <span class="st testing">Built &middot; testing</span></td>
+<td>Today every failure says "HTTP error". The map files on the server are fine, so it's the device's connection failing (TLS, memory with Bluetooth on, Wi-Fi); show the code and a hint. Tiny</td>
+</tr>
+<tr>
+<td>28</td>
+<td><strong>Touch in the first-run radio picker</strong></td>
+<td>It takes taps, but a row needs one tap to select and a second to choose, which isn't obvious. One tap to choose, or a hint</td>
+</tr>
+<tr>
+<td>29</td>
+<td><strong>Touch scrolling in Settings</strong></td>
+<td>Settings has no touch support yet; drag to scroll, tap to select</td>
+</tr>
+<tr>
+<td>30</td>
+<td><strong>GPS power saving:</strong> wake the GPS every N minutes for a fix and the time, then switch it off</td>
+<td>Big battery saving for people who only need an occasional position. <code>gps_interval</code> already exists in prefs</td>
+</tr>
+<tr>
+<td>31</td>
+<td><strong>Letter shortcuts on Home:</strong> press the tile's letter to open it (M for Map, S for Settings)</td>
+<td>E and A are taken by Edit and Apps (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>), so those two need a rule (e.g. Alt+letter, or skip them)</td>
+</tr>
+<tr>
+<td>32</td>
+<td><strong>Keyboard reliability:</strong> backspace always gets you out of a screen, and the keyboard recovers by itself if it stops answering <span class="st partial">Partly built</span></td>
+<td>Map download kept every backspace, so it could never be left with backspace (fixed on branch <code>fix/backspace-back</code>, along with the Terminal ignoring the 0x7F backspace code). Users also see the keyboard stop now and then until a reboot; the keyboard and touch share one I2C bus, which is only cleared at boot, so a stuck bus would kill both. Needs a report of what still works when it happens before the recovery part is built</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Details</h2>
+<details>
+<summary><b>1. Repeater scan</b> <span class="st done">Built &middot; tested</span></summary>
+<p><img loading="lazy" src="img/01-repeater-scan.png" width="480" alt="Mockup: Repeater scan listing four repeaters with SNR both ways"></p>
+<p><strong>What it does.</strong> Repeaters → <strong>s</strong> (or a Scan button) sends one zero-hop "who's there" request. Every repeater in direct range answers, and the list fills in as replies arrive (about 10 s):</p>
+<ul>
+<li><strong>Hears you</strong>: the SNR the repeater heard <em>your</em> request at (it's in the reply).</li>
+<li><strong>You hear</strong>: the SNR <em>you</em> heard its reply at.</li>
+<li><strong>Tag</strong>: <em>Contact</em> (saved), <em>Heard</em> (in Heard but not saved) or <em>New</em> (never seen; shows the key prefix until an advert names it).</li>
+<li>Colour and bars by quality: green ≥ 5 dB, yellow 0–5, orange down to −7, red below.</li>
+</ul>
+<p><strong>Enter</strong> on a repeater opens its details: battery, uptime, noise floor, last RSSI/SNR. These come from the same status request the phone app uses, so they need a login (guest is enough where the repeater allows it); without one, the screen shows only the scan data. <strong>a</strong> adds a New or Heard repeater to Contacts.</p>
+<p><strong>How (no protocol changes).</strong> MeshCore repeaters already answer this: the companion sends a control packet (<code>CTL_TYPE_NODE_DISCOVER_REQ</code>, zero-hop) and each repeater replies with <code>CTL_TYPE_NODE_DISCOVER_RESP</code>, carrying the inbound SNR and its public key (<code>simple_repeater/MyMesh.cpp</code>, <code>onControlDataRecv</code>). Repeaters rate-limit replies to 4 every 2 minutes, so the screen shows a cooldown ("Next scan allowed in 24 s") rather than letting people spam it.</p>
+<p><strong>Why "scan" rather than ping.</strong> Pinging one repeater at a time answers "is <em>this</em> one up?"; a scan answers "which repeaters can I actually use from here?", which is what people want when they're placing a node or walking around. Single-repeater ping is still there via Enter.</p>
+<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/15-repeater-scan.png" target="_blank" rel="noopener">repeater scan</a>.</p>
+</details>
+<details>
+<summary><b>2. Clearer delivery status</b></summary>
+<p><img loading="lazy" src="img/02-delivery.png" width="480" alt="Mockup: chat with Delivered, Not delivered and Waiting states"></p>
+<p>MeshDeck already tracks delivery: a green double tick when the ACK comes back, "..." while waiting, a red "x" on failure. They're small and easy to miss, and there's nothing to do about a failure. This makes them obvious and useful:</p>
+<ul>
+<li><strong>Delivered</strong> in green next to the tick on the latest message (older ones keep just the tick), with "2 hops, 3 s" under it: the route length and how long the ACK took.</li>
+<li><strong>Waiting 12 s</strong> counting up while it waits (up to the 30 s from <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>).</li>
+<li><strong>Not delivered</strong> in red, with <strong>r = resend</strong> on the selected message.</li>
+<li><strong>heard ×3</strong>: how many times we heard our own message repeated by repeaters. For channel messages this is the only feedback there is ("did anyone pick it up?"); for flood DMs it shows it left the neighbourhood even before the ACK.</li>
+<li>Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>) on an outgoing message gets the same: sent time, delivered time, round trip, echoes.</li>
+</ul>
+<p>No protocol changes: the ACK is already matched, and the echoes are our own packet's hash coming back.</p>
+</details>
+<details>
+<summary><b>3. Battery time left</b></summary>
+<p><img loading="lazy" src="img/03-battery.png" width="480" alt="Mockup: Battery screen with 78%, about 14 h left and a 6 h graph"></p>
+<ul>
+<li><strong>Status bar:</strong> "~14h" next to the battery icon once there's an hour of history (hidden while charging, or when the estimate is unreliable).</li>
+<li><strong>Battery screen</strong> (Enter on the battery card/tile, or from Settings): percent, voltage, "About 14 h left at the last hour's use", drain rate, time since full, screen-on share, Power saver state, and a graph you can switch between 6 h, 24 h and 7 days, with plug/unplug marked.</li>
+<li><strong>Estimate:</strong> a smoothed drain rate over the last hour of battery-only time (in %/h, from the calibrated reading from <a href="https://github.com/meshdeck-os/meshdeck/issues/24">#24</a>), so screen-on bursts don't swing it wildly. With Power saver on, it uses the saver's rate.</li>
+<li><strong>History:</strong> one sample every 5 minutes in RAM; optionally saved to the SD card so it survives a restart.</li>
+</ul>
+<p>Cairn has a similar Battery page (described in its <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/boards/wio-tracker-l2-pro.md#features" target="_blank" rel="noopener">L2 Pro docs</a>).</p>
+</details>
+<details>
+<summary><b>4. Receive SOS (MECP-compatible)</b></summary>
+<p><img loading="lazy" src="img/04-sos-received.png" width="480" alt="Mockup: full-screen SOS received alert with map, acknowledge and silence buttons"></p>
+<ul>
+<li><strong>What counts as an SOS:</strong> MeshDeck's own SOS text (as sent by <a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>/#41), or any message starting <code>MECP/</code> with an emergency code, on any channel or DM.</li>
+<li><strong>Alert:</strong> full screen over whatever is open, with sender, channel, time, the readable text, decoded MECP codes (from MECP's CC0 <code>SPEC.md</code>), position, distance and bearing, and how many beacons have arrived.</li>
+<li><strong>Sound:</strong> an alarm that repeats until silenced. It follows the Sounds setting, with its own on/off ("SOS alarm") so people can keep it even with other sounds off.</li>
+<li><strong>Buttons:</strong> <strong>Show on map</strong> (centres the map on the position, with a red marker), <strong>Acknowledge</strong> (replies with the MECP acknowledgement <code>B02</code> on the same channel, which also stops a #5 beacon), <strong>Silence</strong> (stops the sound; the alert stays in the chat, highlighted).</li>
+<li>Repeated beacons from the same sender update the same alert rather than stacking new ones.</li>
+</ul>
+</details>
+<details>
+<summary><b>5. SOS in MECP, ending on its own</b></summary>
+<p>No new screen; changes what the existing SOS sends:</p>
+<ul>
+<li><strong>Message:</strong> <code>MECP/0/B01 P05 54.50000,-3.03125 SOS! Help needed at Lakeside camp</code>: machine-readable codes first, readable text after, so both people and MECP tools understand it.</li>
+<li><strong>Stops by itself</strong> when someone acknowledges with <code>B02</code>, or after N sends (default 10, setting), and the SOS screen says which ("Acknowledged by Sam" / "Stopped after 10 sends").</li>
+<li><strong>Cancel</strong> sends <code>B03</code> ("I am OK") once, so people who saw the SOS know.</li>
+<li><strong>Drill mode</strong> sends <code>D01</code> instead of <code>B01</code> and says DRILL on both ends, so groups can practise without a real alarm.</li>
+</ul>
+</details>
+<details>
+<summary><b>6. Mute, block and filter</b></summary>
+<p><img loading="lazy" src="img/06-mute-block.png" width="480" alt="Mockup: message options menu with Mute, Block and Hide words"></p>
+<p>From the message long-press menu (and the contact's menu):</p>
+<ul>
+<li><strong>Mute sender:</strong> hide their messages in this channel; a "1 muted" note at the top lets you show them again.</li>
+<li><strong>Mute channel:</strong> no unread badge or sound for that channel (still readable).</li>
+<li><strong>Block node:</strong> hide them everywhere and never auto-add them. Unblock from Settings → Blocked.</li>
+<li><strong>Hide messages with words…:</strong> a short keyword list, applied to channels only (never DMs).</li>
+<li><strong>Collapse repeats (on by default):</strong> the same text from the same sender within an hour becomes one line with "×5".</li>
+</ul>
+<p>Lists are saved with the other settings. Hidden messages are still received and still relayed by repeaters as normal; this only affects what MeshDeck shows.</p>
+</details>
+<details>
+<summary><b>7. Lock screen</b></summary>
+<p><img loading="lazy" src="img/07-lock-screen.png" width="480" alt="Mockup: lock screen with big clock, unread preview and PIN entry"></p>
+<ul>
+<li><strong>When:</strong> after the screen times out (setting: off / on wake), or with a key from anywhere.</li>
+<li><strong>Shows:</strong> clock, date, unread count, the latest message preview (setting to hide the text), battery time left (#3).</li>
+<li><strong>Unlock:</strong> any key, or a 4-digit PIN if one is set. <strong>r</strong> opens a quick reply to the latest message without unlocking the rest.</li>
+<li><strong>Pocket-safe:</strong> while locked, the trackball and touch do nothing except wake the screen, so nothing gets sent by accident.</li>
+<li>An incoming SOS (#4) always shows over the lock screen.</li>
+</ul>
+<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/10-lock-screen.png" target="_blank" rel="noopener">lock screen</a>.</p>
+</details>
+<details>
+<summary><b>8. Backup and restore</b></summary>
+<p><img loading="lazy" src="img/08-backup.png" width="480" alt="Mockup: Back up to SD card dialog with private key warning and optional passphrase"></p>
+<ul>
+<li><strong>(a) Automatic mirror:</strong> radio settings and node name to SD, like <code>/meshdeck/config.bin</code> already does for display settings. No secrets.</li>
+<li><strong>(b) Manual full backup:</strong> Settings → <strong>Back up to SD card</strong> writes identity, contacts, channels, radio settings and pins to one file named by date. <strong>Restore from SD card</strong> picks a file and restores after a confirm. On first boot with an empty identity, MeshDeck offers a restore before the setup wizard.</li>
+<li><strong>(c) Secrets:</strong> the file holds the private key and channel keys, so the dialog says so plainly. Optional passphrase encryption (the maintainer's call whether that's needed, or a clear warning is enough).</li>
+<li>Works across a Fresh install and the Launcher, which is exactly when people lose their identity today.</li>
+</ul>
+</details>
+<details>
+<summary><b>9. Open chats at the first unread message</b></summary>
+<p><img loading="lazy" src="img/09-unread-jump.png" width="480" alt="Mockup: chat with a '3 new' divider and a jump-to-newest button"></p>
+<ul>
+<li>Opening a chat with unread messages scrolls to the first unread one, with a <strong>"3 new"</strong> line above it.</li>
+<li>While scrolled up, a <strong>"v 1 more"</strong> button (or "v newest") sits above the input bar; Enter on it, or a tap, jumps to the newest.</li>
+<li>The line clears when you leave the chat.</li>
+</ul>
+<p>Small, uses the unread counts MeshDeck already keeps.</p>
+</details>
+<details>
+<summary><b>10. Named time zones with daylight saving</b></summary>
+<p><img loading="lazy" src="img/10-time-zone.png" width="480" alt="Mockup: time zone picker with US Central selected"></p>
+<ul>
+<li>Settings → Time zone becomes a list of common zones (US, Europe, Australia/NZ and a few more), each with its daylight-saving rule, plus <strong>Custom offset</strong> (today's behaviour).</li>
+<li>Shows the current time in each zone and when the next switch happens.</li>
+<li>Rules stored as POSIX TZ strings (e.g. <code>CST6CDT,M3.2.0,M11.1.0</code>), which the ESP32's C library already handles: no database needed.</li>
+<li>Existing settings migrate: a saved offset becomes Custom.</li>
+</ul>
+</details>
+<details>
+<summary><b>11. Safer saves</b> <span class="st done">Built &middot; tested</span></summary>
+<p>No screen. Today <code>DataStore.cpp</code>'s <code>openWrite()</code> opens the old file for writing, which empties it, before the new data goes in (contacts, channels, prefs). A reset, power loss or full filesystem in between leaves an empty or half-written file, and the contacts or channels are gone. Instead: write <code>contacts3.tmp</code>, check it, then rename it over <code>contacts3</code> (same for channels and prefs). Optionally, wait to write until the screen goes dark (at most a few minutes), so saving after a burst of adverts doesn't make the UI stutter.</p>
+</details>
+<details>
+<summary><b>12. Telemetry on the device</b></summary>
+<p><img loading="lazy" src="img/12-telemetry.png" width="480" alt="Mockup: contact screen with telemetry readings and who-can-read-mine settings"></p>
+<ul>
+<li><strong>Contact screen:</strong> a Telemetry card with what the contact shares (battery, temperature, position, other sensors) and when it was read. <strong>Request</strong> asks for fresh values (a direct request MeshCore already supports, <code>REQ_TYPE_GET_TELEMETRY_DATA</code>).</li>
+<li><strong>Who can read mine:</strong> Battery, Position and Sensors, each Everyone / Contacts I pick / No one. MeshDeck already stores these (<code>telemetry_mode_base/loc/env</code> in prefs) and already answers requests; they can only be changed from the phone app today.</li>
+<li>Default stays as it is now (nothing shared until you choose).</li>
+</ul>
+</details>
+<details>
+<summary><b>14. Trails</b></summary>
+<p><img loading="lazy" src="img/14-trails.png" width="480" alt="Mockup: map with a recorded trail, recording banner and pins"></p>
+<ul>
+<li><strong>Start:</strong> Map → MENU → <strong>Start trail</strong> (or <strong>t</strong> on the map). Needs a GPS fix; until there is one, the banner says "Waiting for GPS".</li>
+<li><strong>While recording:</strong> the trail is drawn on both maps as a line, with a banner showing distance, time and climb (from GPS altitude), and <strong>REC</strong> in the status bar on every screen. It keeps recording with the screen off and when you leave the map. <strong>p</strong> pauses, <strong>t</strong> stops.</li>
+<li><strong>Points:</strong> one every 10 m moved or every 30 s, whichever comes first, so standing still doesn't fill the card.</li>
+<li><strong>File:</strong> saved as you go to <code>/meshdeck/trails/&lt;date&gt;-&lt;time&gt;.gpx</code> on the SD card. It's flushed every few points and stays a valid GPX file, so a flat battery loses at most the last few points. GPX opens in any mapping app (Gaia, OsmAnd, Google Earth, CalTopo).</li>
+<li><strong>Trails list</strong> (<strong>l</strong>, or from Pins): name, date, distance and duration; <strong>Enter</strong> shows the trail on the map, plus delete and rename.</li>
+<li>Pins from <a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a> show along the trail, so "trailhead → camp" reads at a glance.</li>
+<li>Later, if wanted: share a trail's summary to a channel, or follow a trail back.</li>
+</ul>
+</details>
+<details>
+<summary><b>16. Traffic log</b></summary>
+<p><img loading="lazy" src="img/16-traffic-log.png" width="480" alt="Mockup: traffic log table with packet types, routes and signal"></p>
+<ul>
+<li>The last hour of received packets (a ring buffer of a few hundred in PSRAM), newest first: type (ADV, MSG, GRP, ACK, REQ, TRC…), from (named where known), route (Direct or Flood + hop count), RSSI, SNR, age.</li>
+<li>Summary strip: packets, per minute, airtime share.</li>
+<li><strong>Enter</strong> on a packet: full details (path with repeater names, size, airtime) and <strong>Open contact</strong> where there is one. <strong>f</strong> filters by type.</li>
+<li>Fits with Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>), which already decodes paths.</li>
+</ul>
+<p>Cairn's version: the packet list on its Radio page (<a href="https://github.com/cvhviz/CAIRN/blob/main/docs/promo/01_cairn_hero.jpg" target="_blank" rel="noopener">promo image</a>, middle row, left).</p>
+</details>
+<details>
+<summary><b>17. Noise screen upgrade</b></summary>
+<p><img loading="lazy" src="img/17-noise.png" width="480" alt="Mockup: noise screen with busy, packets per minute and airtime cells"></p>
+<p>Keeps today's Noise screen and adds:</p>
+<ul>
+<li><strong>Windows:</strong> 80 s (today), 10 min and 1 h, keys 1/2/3.</li>
+<li><strong>Cells:</strong> now, floor, <strong>busy %</strong> (share of time the channel is above the floor + margin), <strong>packets/min</strong>, <strong>our airtime %</strong>.</li>
+<li><strong>Floor line</strong> on the graph.</li>
+</ul>
+<p>Answers "is the mesh here congested, or is it just me?", which comes up a lot on busy channels.</p>
+<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/12-spectrum.png" target="_blank" rel="noopener">spectrum</a> (it also has a full-band sweep, which pauses the mesh while scanning; I'd leave that out).</p>
+</details>
+<details>
+<summary><b>18. Repeater admin screen</b></summary>
+<p><img loading="lazy" src="img/18-repeater-admin.png" width="480" alt="Mockup: repeater admin screen with Status tab"></p>
+<p>After logging in on the Repeaters screen, instead of only the console:</p>
+<ul>
+<li><strong>Status:</strong> battery, uptime, clock (in step or not, with a Sync button), noise floor, last RSSI/SNR, packets rx/tx, airtime, queue. <strong>r</strong> refreshes.</li>
+<li><strong>Neighbours:</strong> the repeaters it hears, with SNR and last heard.</li>
+<li><strong>Actions:</strong> send advert, sync clock, reboot (with confirm), and the console (<strong>c</strong>, as today) for everything else.</li>
+</ul>
+<p>All of these are existing repeater requests/commands; this is just a screen for them.</p>
+<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/16-repeater-admin.png" target="_blank" rel="noopener">repeater admin</a>.</p>
+</details>
+<details>
+<summary><b>19. Quick panel</b></summary>
+<p><img loading="lazy" src="img/19-quick-panel.png" width="480" alt="Mockup: quick panel with eight toggles and brightness and volume sliders"></p>
+<ul>
+<li>Opened with one key from anywhere (which one is up to the maintainer) or a Home tile.</li>
+<li>Toggles: Wi-Fi, Bluetooth, GPS, Sounds, Lock now, Keyboard light (<a href="https://github.com/meshdeck-os/meshdeck/issues/39">#39</a>), Send advert, Power saver. Brightness and volume sliders. One status line (battery, nodes, noise).</li>
+<li>Every toggle is the same setting as in Settings, so nothing new to save.</li>
+</ul>
+<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/11-quick-panel.png" target="_blank" rel="noopener">quick panel</a>.</p>
+</details>
+<h2>Still from the earlier ideas list in <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a></h2>
+<p>Chat filters (All / Channels / Direct / Unread), mesh clock for devices without GPS, contact sort and cleanup, map traffic pulses, set your position from a nearby node.</p>
+<h2>Not planned</h2>
+<p>Paid or locked features, AI-generated wallpapers, themes, internet-only apps (weather, flights), Lua apps / app store, other boards, music player, Wi-Fi / Bluetooth scanners, full-band spectrum sweep. Some of these may make sense later; they're just not next.</p>
+<h2>Licensing notes for MECP</h2>
+<p>The MECP protocol spec is CC0 (public domain), so MeshDeck can implement it from <code>SPEC.md</code> and stay MIT. Its translated code names are CC BY 4.0 (fine with credit, if we ship them). The project's full app (<code>mecp-app</code>) is GPL and wouldn't be used. An MIT C/C++ codec also exists (<code>Blake-Latchford/MECP-polyglot</code>), but a small decoder written from the spec is probably simpler.</p>
+<h2>Feedback</h2>
+<p>Ideas and bug reports are most useful as <a href="https://github.com/meshdeck-os/meshdeck/issues">issues on MeshDeck</a>, one per item, so the maintainer can track them.</p>
+</main>
+</body>
+</html>

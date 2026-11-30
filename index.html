@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MeshDeck test build - Web Flasher</title>
+<title>MeshDeck roadmap preview - Web Flasher</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -52,15 +52,16 @@
 </head>
 <body>
 <main>
-  <h1>MeshDeck test build</h1>
+  <h1>MeshDeck roadmap preview</h1>
   <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261128j</strong> &middot; built 28 Nov 2026</p>
 
   <div class="banner">
-    This is a <strong>test build by foremanjf80</strong>, not the official MeshDeck release.
-    It has features that are still waiting for review upstream. The official flasher is at
+    This is an <strong>unofficial preview build by foremanjf80</strong>, not the official MeshDeck release.
+    It has features that are still waiting for review upstream, and roadmap features once they've been tested on a T-Deck. The official flasher is at
     <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a>.
   </div>
 
+  <p>See the <a href="roadmap/"><strong>roadmap</strong></a> for what's planned, what's being built, and what's already been sent to MeshDeck.</p>
   <h2>What's in it</h2>
   <ul>
     <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), pick the channel, and send an SOS for a map pin. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></li>
@@ -101,7 +102,7 @@
   <h2>Before you flash</h2>
   <ul>
     <li>Use <strong>Chrome or Edge on a computer</strong> and a USB-C <strong>data</strong> cable.</li>
-    <li>It's a test build: if your node matters to you, note down your channel keys first.</li>
+    <li>It's a preview build: if your node matters to you, note down your channel keys first.</li>
     <li>If the T-Deck doesn't show up in the port list: switch it off, hold the trackball button in, switch it on, release, and try again.</li>
   </ul>
 
@@ -111,7 +112,7 @@
     <p>For T-Decks already running MeshDeck or another MeshCore firmware. Keeps your identity, contacts, channels and messages.
       When it asks about erasing, <strong>leave "Erase device" unticked</strong> and press Next.</p>
     <esp-web-install-button manifest="manifest.json">
-      <button slot="activate" class="flash">Flash test build</button>
+      <button slot="activate" class="flash">Flash preview build</button>
       <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
