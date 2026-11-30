@@ -534,6 +534,7 @@ private:
   char _filter[20];          // type-to-search text
   int  _flen = 0;
   const char* _status = nullptr;   // e.g. "Connect WiFi first"
+  char _err[48] = {0};       // last download error, shown until the next input
 };
 
 // ---------------------------------------------------------------- WiFi (join a network)
