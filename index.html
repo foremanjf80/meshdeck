@@ -108,7 +108,8 @@
   <h2>Flash</h2>
   <div class="card">
     <h3>Update (keeps your node)</h3>
-    <p>For T-Decks already running MeshDeck. Keeps your identity, contacts, channels and messages.</p>
+    <p>For T-Decks already running MeshDeck or another MeshCore firmware. Keeps your identity, contacts, channels and messages.
+      When it asks about erasing, <strong>leave "Erase device" unticked</strong> and press Next.</p>
     <esp-web-install-button manifest="manifest.json">
       <button slot="activate" class="flash">Flash test build</button>
       <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
@@ -117,7 +118,7 @@
   </div>
   <div class="card">
     <h3>Fresh install (erases everything)</h3>
-    <p>Only when coming from Meshtastic or other firmware. Erasing wipes the node's identity, contacts and messages.</p>
+    <p>Only when coming from Meshtastic or other non-MeshCore firmware, or to start over. This always erases the device: the node's identity, contacts and messages are wiped.</p>
     <esp-web-install-button manifest="manifest-fresh.json">
       <button slot="activate" class="flash danger">Fresh install</button>
       <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
