@@ -1546,6 +1546,10 @@ void ChatScreen::draw() {
     drawActionsMenu();
     return;
   }
+  if (_overlay == OV_DELETE) {
+    drawDeleteConfirm();
+    return;
+  }
   if (_overlay == OV_MSG_INFO) {
     drawMsgInfo();
     return;
@@ -1956,6 +1960,11 @@ bool ChatScreen::key(uint8_t k) {
     if (k == 0x0D || k == 0x1B || k == 0x08 || k == 0x7F || k == '`') _overlay = OV_NONE;
     return true;                            // the typed line underneath stays untouched
   }
+  if (_overlay == OV_DELETE) {
+    if (k == 0x0D) { deleteCurrent(); return true; }
+    if (k == 0x1B || k == 0x08 || k == 0x7F || k == '`') { _overlay = OV_NONE; return true; }
+    return true;   // nothing else while asking
+  }
   if (_overlay == OV_ACTIONS) {
     if (k == 0x0D) { runAction(_act_sel); return true; }
     if (k == 0x1B || k == 0x08 || k == 0x7F) { _overlay = OV_NONE; return true; }
@@ -2035,6 +2044,11 @@ bool ChatScreen::nav(NavEvent e) {
     if (e == NAV_SELECT || e == NAV_BACK || e == NAV_LEFT) _overlay = OV_NONE;
     return true;
   }
+  if (_overlay == OV_DELETE) {
+    if (e == NAV_SELECT) { deleteCurrent(); return true; }
+    if (e == NAV_BACK) { _overlay = OV_NONE; return true; }
+    return true;
+  }
   if (_overlay == OV_ACTIONS) {
     if (e == NAV_UP) { if (_act_sel > 0) _act_sel--; return true; }
     if (e == NAV_DOWN) { if (_act_sel < _nactions - 1) _act_sel++; return true; }
@@ -2109,6 +2123,16 @@ bool ChatScreen::touch(const TouchEvent& e) {
       if (infoCanResend()) { infoResend(); return true; }
     }
     _overlay = OV_NONE;                     // tap anywhere else closes
+    return true;
+  }
+
+  // ---- delete confirmation: tap Delete or Cancel (layout = drawDeleteConfirm) ----
+  if (_overlay == OV_DELETE) {
+    if (e.kind != TouchEvent::TAP) return true;
+    if (e.y >= DEL_BTN_Y && e.y < DEL_BTN_Y + DEL_BTN_H) {
+      if (e.x >= DEL_BTN_X0 && e.x < DEL_BTN_X0 + DEL_BTN_W) deleteCurrent();
+      else if (e.x >= DEL_BTN_X1 && e.x < DEL_BTN_X1 + DEL_BTN_W) _overlay = OV_NONE;
+    }
     return true;
   }
 
