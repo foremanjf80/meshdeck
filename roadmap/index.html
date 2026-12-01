@@ -108,7 +108,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>2</td>
-<td><strong>Clearer delivery status</strong></td>
+<td><strong>Clearer delivery status</strong> <span class="st testing">Built &middot; testing</span></td>
 <td>Spell out what the small tick means (Delivered / Waiting / Not delivered), add one-key resend, and show how many repeaters echoed a message ("heard ×3")</td>
 <td>Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>), DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>)</td>
 </tr>
@@ -134,37 +134,37 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tbody>
 <tr>
 <td>4</td>
-<td><strong>Receive SOS, MECP-compatible:</strong> alarm and full-screen alert for an incoming emergency message, with sender, decoded codes, distance and "Show on map". Understands MeshDeck's own SOS text and <a href="https://github.com/mecp-org/MECP" target="_blank" rel="noopener">MECP</a> v1.4.1</td>
+<td><strong>Receive SOS, MECP-compatible:</strong> alarm and full-screen alert for an incoming emergency message, with sender, decoded codes, distance and "Show on map". Understands MeshDeck's own SOS text and <a href="https://github.com/mecp-org/MECP" target="_blank" rel="noopener">MECP</a> v1.4.1 <span class="st testing">Built &middot; testing</span></td>
 <td>Today MeshDeck can <em>send</em> an SOS, but an incoming one looks like any other chat line. MECP is already read by Wadamesh, the Colorado-Mesh desktop client and a MeshCore→ATAK bridge</td>
 <td>SOS (<a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/41">#41</a>), map</td>
 </tr>
 <tr>
 <td>5</td>
-<td><strong>SOS in MECP, ending on its own:</strong> send the beacon as MECP plus readable text, stop when acknowledged or after N sends, send "I am OK" when cancelled, and offer a Drill mode</td>
+<td><strong>SOS in MECP, ending on its own:</strong> send the beacon as MECP plus readable text, stop when acknowledged or after N sends, send "I am OK" when cancelled, and offer a Drill mode <span class="st testing">Built &middot; testing</span></td>
 <td>Less flood traffic, a beacon left on by mistake stops by itself, and drills stop people testing real SOS on Public</td>
 <td><a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/41">#41</a></td>
 </tr>
 <tr>
 <td>6</td>
-<td><strong>Mute, block and filter:</strong> mute a sender or channel, block a node, hide keywords, collapse identical repeats into one line ("×5")</td>
+<td><strong>Mute, block and filter:</strong> mute a sender or channel, block a node, hide keywords, collapse identical repeats into one line ("×5") <span class="st testing">Built &middot; testing</span></td>
 <td>Asked for by users on busy meshes: one sender repeating the same message several times an hour wastes attention and storage</td>
 <td>Chat, Contacts</td>
 </tr>
 <tr>
 <td>7</td>
-<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, quick reply, optional PIN</td>
+<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, quick reply, optional PIN <span class="st testing">Built &middot; testing</span></td>
 <td>Most-used screen when the T-Deck sits in a pocket</td>
 <td>Home (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>)</td>
 </tr>
 <tr>
 <td>8</td>
-<td><strong>Backup and restore</strong> to the SD card: identity, contacts, channels, radio settings, pins</td>
+<td><strong>Backup and restore</strong> to the SD card: identity, contacts, channels, radio settings, pins <span class="st testing">Built &middot; testing</span></td>
 <td>A Fresh install, the Launcher or a corrupted filesystem loses your identity, contacts and channel keys; today only display settings and pins survive</td>
 <td>Settings, <a href="https://github.com/meshdeck-os/meshdeck/issues/30">#30</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a></td>
 </tr>
 <tr>
 <td>9</td>
-<td><strong>Open chats at the first unread message</strong>, with a "3 new" line and a jump-to-newest button</td>
+<td><strong>Open chats at the first unread message</strong>, with a "3 new" line and a jump-to-newest button <span class="st testing">Built &middot; testing</span></td>
 <td>After a few hours away you land on the right message instead of scrolling</td>
 <td>Chat</td>
 </tr>
@@ -182,25 +182,25 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>12</td>
-<td><strong>Telemetry on the device:</strong> see a contact's battery and sensors with a Request button, and choose who can read yours</td>
+<td><strong>Telemetry on the device:</strong> see a contact's battery and sensors with a Request button, and choose who can read yours <span class="st testing">Built &middot; testing</span></td>
 <td>MeshDeck already answers telemetry requests and stores the permission settings; there's just no screen for either</td>
 <td>Contacts</td>
 </tr>
 <tr>
 <td>13</td>
-<td><strong>Automatic DM retries</strong> (optional): resend a DM that wasn't acknowledged, up to N times</td>
+<td><strong>Automatic DM retries</strong> (optional): resend a DM that wasn't acknowledged, up to N times <span class="st testing">Built &middot; testing</span></td>
 <td>Pairs with the longer DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>) and the resend key in #2. An idea from Meck</td>
 <td>#2, <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a></td>
 </tr>
 <tr>
 <td>14</td>
-<td><strong>Trails:</strong> record a GPX track to the SD card, show it on the map, export it</td>
+<td><strong>Trails:</strong> record a GPX track to the SD card, show it on the map, export it <span class="st testing">Built &middot; testing</span></td>
 <td>Natural next step after pins; useful for hiking and search</td>
 <td>Pins (<a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a>)</td>
 </tr>
 <tr>
 <td>15</td>
-<td><strong>Coverage logging:</strong> log each received packet's signal with your GPS position to SD (CSV), for community coverage maps</td>
+<td><strong>Coverage logging:</strong> log each received packet's signal with your GPS position to SD (CSV), for community coverage maps <span class="st testing">Built &middot; testing</span></td>
 <td>Helps people place repeaters; uses the GPS the Plus already has</td>
 <td>GPS Info (<a href="https://github.com/meshdeck-os/meshdeck/issues/31">#31</a>)</td>
 </tr>
@@ -246,22 +246,22 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tbody>
 <tr>
 <td>16</td>
-<td><strong>Traffic log:</strong> every packet from the last hour (type, from, route, RSSI, SNR, age); select one for details</td>
+<td><strong>Traffic log:</strong> every packet from the last hour (type, from, route, RSSI, SNR, age); select one for details <span class="st testing">Built &middot; testing</span></td>
 <td>For working out why a message didn't arrive or what's filling the channel</td>
 </tr>
 <tr>
 <td>17</td>
-<td><strong>Noise screen upgrade:</strong> channel busy %, packets per minute, airtime, and 10 min / 1 h windows</td>
+<td><strong>Noise screen upgrade:</strong> channel busy %, packets per minute, airtime, and 10 min / 1 h windows <span class="st testing">Built &middot; testing</span></td>
 <td>Today's Noise screen shows the last 80 s only; the extra numbers say whether a mesh is congested</td>
 </tr>
 <tr>
 <td>18</td>
-<td><strong>Repeater admin screen:</strong> Status, Neighbours and Actions tabs after logging in</td>
+<td><strong>Repeater admin screen:</strong> Status, Neighbours and Actions tabs after logging in <span class="st testing">Built &middot; testing</span></td>
 <td>Today you log in and type console commands; this puts the common ones on screen, with the console still there</td>
 </tr>
 <tr>
 <td>19</td>
-<td><strong>Quick panel:</strong> one screen of toggles (Wi-Fi, Bluetooth, GPS, sounds, lock, keyboard light, advert, Power saver) plus brightness and volume</td>
+<td><strong>Quick panel:</strong> one screen of toggles (Wi-Fi, Bluetooth, GPS, sounds, lock, keyboard light, advert, Power saver) plus brightness and volume <span class="st testing">Built &middot; testing</span></td>
 <td>Fewer trips into Settings</td>
 </tr>
 <tr>
@@ -314,32 +314,32 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tbody>
 <tr>
 <td>27</td>
-<td><strong>Map download: show the real error</strong> <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Map download: show the real error</strong> <span class="st done">Built &middot; tested</span></td>
 <td>Today every failure says "HTTP error". The map files on the server are fine, so it's the device's connection failing (TLS, memory with Bluetooth on, Wi-Fi); show the code and a hint. Tiny</td>
 </tr>
 <tr>
 <td>28</td>
-<td><strong>Touch in the first-run radio picker</strong></td>
+<td><strong>Touch in the first-run radio picker</strong> <span class="st testing">Built &middot; testing</span></td>
 <td>It takes taps, but a row needs one tap to select and a second to choose, which isn't obvious. One tap to choose, or a hint</td>
 </tr>
 <tr>
 <td>29</td>
-<td><strong>Touch scrolling in Settings</strong></td>
+<td><strong>Touch scrolling in Settings</strong> <span class="st testing">Built &middot; testing</span></td>
 <td>Settings has no touch support yet; drag to scroll, tap to select</td>
 </tr>
 <tr>
 <td>30</td>
-<td><strong>GPS power saving:</strong> wake the GPS every N minutes for a fix and the time, then switch it off</td>
+<td><strong>GPS power saving:</strong> wake the GPS every N minutes for a fix and the time, then switch it off <span class="st testing">Built &middot; testing</span></td>
 <td>Big battery saving for people who only need an occasional position. <code>gps_interval</code> already exists in prefs</td>
 </tr>
 <tr>
 <td>31</td>
-<td><strong>Letter shortcuts on Home:</strong> press the tile's letter to open it (M for Map, S for Settings)</td>
+<td><strong>Letter shortcuts on Home:</strong> press the tile's letter to open it (M for Map, S for Settings) <span class="st testing">Built &middot; testing</span></td>
 <td>E and A are taken by Edit and Apps (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>), so those two need a rule (e.g. Alt+letter, or skip them)</td>
 </tr>
 <tr>
 <td>32</td>
-<td><strong>Keyboard reliability:</strong> backspace always gets you out of a screen, and the keyboard recovers by itself if it stops answering <span class="st partial">Partly built</span></td>
+<td><strong>Keyboard reliability:</strong> backspace always gets you out of a screen, and the keyboard recovers by itself if it stops answering <span class="st testing">Built &middot; testing</span></td>
 <td>Map download kept every backspace, so it could never be left with backspace (fixed on branch <code>fix/backspace-back</code>, along with the Terminal ignoring the 0x7F backspace code). Users also see the keyboard stop now and then until a reboot; the keyboard and touch share one I2C bus, which is only cleared at boot, so a stuck bus would kill both. Needs a report of what still works when it happens before the recovery part is built</td>
 </tr>
 </tbody>
@@ -361,7 +361,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/15-repeater-scan.png" target="_blank" rel="noopener">repeater scan</a>.</p>
 </details>
 <details>
-<summary><b>2. Clearer delivery status</b></summary>
+<summary><b>2. Clearer delivery status</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/02-delivery.png" width="480" alt="Mockup: chat with Delivered, Not delivered and Waiting states"></p>
 <p>MeshDeck already tracks delivery: a green double tick when the ACK comes back, "..." while waiting, a red "x" on failure. They're small and easy to miss, and there's nothing to do about a failure. This makes them obvious and useful:</p>
 <ul>
@@ -385,7 +385,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn has a similar Battery page (described in its <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/boards/wio-tracker-l2-pro.md#features" target="_blank" rel="noopener">L2 Pro docs</a>).</p>
 </details>
 <details>
-<summary><b>4. Receive SOS (MECP-compatible)</b></summary>
+<summary><b>4. Receive SOS (MECP-compatible)</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/04-sos-received.png" width="480" alt="Mockup: full-screen SOS received alert with map, acknowledge and silence buttons"></p>
 <ul>
 <li><strong>What counts as an SOS:</strong> MeshDeck's own SOS text (as sent by <a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>/#41), or any message starting <code>MECP/</code> with an emergency code, on any channel or DM.</li>
@@ -396,7 +396,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>5. SOS in MECP, ending on its own</b></summary>
+<summary><b>5. SOS in MECP, ending on its own</b> <span class="st testing">Built &middot; testing</span></summary>
 <p>No new screen; changes what the existing SOS sends:</p>
 <ul>
 <li><strong>Message:</strong> <code>MECP/0/B01 P05 54.50000,-3.03125 SOS! Help needed at Lakeside camp</code>: machine-readable codes first, readable text after, so both people and MECP tools understand it.</li>
@@ -406,7 +406,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>6. Mute, block and filter</b></summary>
+<summary><b>6. Mute, block and filter</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/06-mute-block.png" width="480" alt="Mockup: message options menu with Mute, Block and Hide words"></p>
 <p>From the message long-press menu (and the contact's menu):</p>
 <ul>
@@ -419,7 +419,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Lists are saved with the other settings. Hidden messages are still received and still relayed by repeaters as normal; this only affects what MeshDeck shows.</p>
 </details>
 <details>
-<summary><b>7. Lock screen</b></summary>
+<summary><b>7. Lock screen</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/07-lock-screen.png" width="480" alt="Mockup: lock screen with big clock, unread preview and PIN entry"></p>
 <ul>
 <li><strong>When:</strong> after the screen times out (setting: off / on wake), or with a key from anywhere.</li>
@@ -431,7 +431,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/10-lock-screen.png" target="_blank" rel="noopener">lock screen</a>.</p>
 </details>
 <details>
-<summary><b>8. Backup and restore</b></summary>
+<summary><b>8. Backup and restore</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/08-backup.png" width="480" alt="Mockup: Back up to SD card dialog with private key warning and optional passphrase"></p>
 <ul>
 <li><strong>(a) Automatic mirror:</strong> radio settings and node name to SD, like <code>/meshdeck/config.bin</code> already does for display settings. No secrets.</li>
@@ -441,7 +441,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>9. Open chats at the first unread message</b></summary>
+<summary><b>9. Open chats at the first unread message</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/09-unread-jump.png" width="480" alt="Mockup: chat with a '3 new' divider and a jump-to-newest button"></p>
 <ul>
 <li>Opening a chat with unread messages scrolls to the first unread one, with a <strong>"3 new"</strong> line above it.</li>
@@ -465,7 +465,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>No screen. Today <code>DataStore.cpp</code>'s <code>openWrite()</code> opens the old file for writing, which empties it, before the new data goes in (contacts, channels, prefs). A reset, power loss or full filesystem in between leaves an empty or half-written file, and the contacts or channels are gone. Instead: write <code>contacts3.tmp</code>, check it, then rename it over <code>contacts3</code> (same for channels and prefs). Optionally, wait to write until the screen goes dark (at most a few minutes), so saving after a burst of adverts doesn't make the UI stutter.</p>
 </details>
 <details>
-<summary><b>12. Telemetry on the device</b></summary>
+<summary><b>12. Telemetry on the device</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/12-telemetry.png" width="480" alt="Mockup: contact screen with telemetry readings and who-can-read-mine settings"></p>
 <ul>
 <li><strong>Contact screen:</strong> a Telemetry card with what the contact shares (battery, temperature, position, other sensors) and when it was read. <strong>Request</strong> asks for fresh values (a direct request MeshCore already supports, <code>REQ_TYPE_GET_TELEMETRY_DATA</code>).</li>
@@ -474,7 +474,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>14. Trails</b></summary>
+<summary><b>14. Trails</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/14-trails.png" width="480" alt="Mockup: map with a recorded trail, recording banner and pins"></p>
 <ul>
 <li><strong>Start:</strong> Map → MENU → <strong>Start trail</strong> (or <strong>t</strong> on the map). Needs a GPS fix; until there is one, the banner says "Waiting for GPS".</li>
@@ -487,7 +487,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>16. Traffic log</b></summary>
+<summary><b>16. Traffic log</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/16-traffic-log.png" width="480" alt="Mockup: traffic log table with packet types, routes and signal"></p>
 <ul>
 <li>The last hour of received packets (a ring buffer of a few hundred in PSRAM), newest first: type (ADV, MSG, GRP, ACK, REQ, TRC…), from (named where known), route (Direct or Flood + hop count), RSSI, SNR, age.</li>
@@ -498,7 +498,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: the packet list on its Radio page (<a href="https://github.com/cvhviz/CAIRN/blob/main/docs/promo/01_cairn_hero.jpg" target="_blank" rel="noopener">promo image</a>, middle row, left).</p>
 </details>
 <details>
-<summary><b>17. Noise screen upgrade</b></summary>
+<summary><b>17. Noise screen upgrade</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/17-noise.png" width="480" alt="Mockup: noise screen with busy, packets per minute and airtime cells"></p>
 <p>Keeps today's Noise screen and adds:</p>
 <ul>
@@ -510,7 +510,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/12-spectrum.png" target="_blank" rel="noopener">spectrum</a> (it also has a full-band sweep, which pauses the mesh while scanning; I'd leave that out).</p>
 </details>
 <details>
-<summary><b>18. Repeater admin screen</b></summary>
+<summary><b>18. Repeater admin screen</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/18-repeater-admin.png" width="480" alt="Mockup: repeater admin screen with Status tab"></p>
 <p>After logging in on the Repeaters screen, instead of only the console:</p>
 <ul>
@@ -522,7 +522,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/16-repeater-admin.png" target="_blank" rel="noopener">repeater admin</a>.</p>
 </details>
 <details>
-<summary><b>19. Quick panel</b></summary>
+<summary><b>19. Quick panel</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/19-quick-panel.png" width="480" alt="Mockup: quick panel with eight toggles and brightness and volume sliders"></p>
 <ul>
 <li>Opened with one key from anywhere (which one is up to the maintainer) or a Home tile.</li>
