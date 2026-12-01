@@ -76,7 +76,7 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <div class="try">
   <div><span class="try-k">Try it now</span>
   <span class="try-t">Roadmap preview build 1.0.0_261130m</span>
-  <span class="try-s">6 features tested on a T-Deck Plus, 20 more being tested. Flash it from Chrome or Edge on a computer.</span></div>
+  <span class="try-s">18 features tested on a T-Deck Plus, 8 more being tested. Flash it from Chrome or Edge on a computer.</span></div>
   <div class="try-b"><a class="btn" href="../#flash">Upgrade (keeps your node)</a><a class="btn alt" href="../#flash">Fresh install</a><a class="btn alt" href="tour/">Feature tour (35 checks)</a></div>
 </div>
 <h2 id="why">Why this roadmap</h2>
@@ -107,7 +107,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tbody></table></div>
 <div class="legend"><span><span class="st done">Built &middot; tested</span> works on a T-Deck Plus</span>
 <span><span class="st testing">Built &middot; testing</span> being tried on a device</span>
-<span><span class="st partial">Partly built</span> some of it done</span><span>No tag: planned</span></div>
+<span><span class="st partial">Built &middot; mostly tested</span> a part still to test</span><span>No tag: planned</span></div>
 <h2>First: the three the maintainer picked (<a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>)</h2>
 <div class="tw"><table>
 <thead>
@@ -127,7 +127,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>2</td>
-<td><strong>Clearer delivery status</strong> <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Clearer delivery status</strong> <span class="st partial">Built &middot; mostly tested</span></td>
 <td>Spell out what the small tick means (Delivered / Waiting / Not delivered), resend a failed DM in place, and show how many repeaters echoed a message ("heard x3")</td>
 <td>Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>), DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>)</td>
 </tr>
@@ -165,25 +165,25 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>6</td>
-<td><strong>Mute, block and collapse repeats:</strong> mute a channel, block a node, and collapse identical repeats into one line ("x5"). Keyword filters and muting one sender are left for later <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Mute, block and collapse repeats:</strong> mute a channel, block a node, and collapse identical repeats into one line ("x5"). Keyword filters and muting one sender are left for later <span class="st done">Built &middot; tested</span></td>
 <td>Asked for by users on busy meshes: one sender repeating the same message several times an hour wastes attention and storage</td>
 <td>Chat, Contacts</td>
 </tr>
 <tr>
 <td>7</td>
-<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, battery time left, optional 4-digit PIN (off by default; quick reply left for later) <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, battery time left, optional 4-digit PIN (off by default; quick reply left for later) <span class="st done">Built &middot; tested</span></td>
 <td>Most-used screen when the T-Deck sits in a pocket</td>
 <td>Home (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>)</td>
 </tr>
 <tr>
 <td>8</td>
-<td><strong>Backup and restore</strong> to the SD card, by hand from Settings: identity, contacts, channels, radio and MeshDeck settings, pins (not the Wi-Fi password) <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Backup and restore</strong> to the SD card, by hand from Settings: identity, contacts, channels, radio and MeshDeck settings, pins (not the Wi-Fi password) <span class="st partial">Built &middot; mostly tested</span></td>
 <td>A Fresh install, the Launcher or a corrupted filesystem loses your identity, contacts and channel keys; today only display settings and pins survive</td>
 <td>Settings, <a href="https://github.com/meshdeck-os/meshdeck/issues/30">#30</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a></td>
 </tr>
 <tr>
 <td>9</td>
-<td><strong>Open chats at the first unread message</strong>, with a "3 new" line and a jump-to-newest button <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Open chats at the first unread message</strong>, with a "3 new" line and a jump-to-newest button <span class="st done">Built &middot; tested</span></td>
 <td>After a few hours away you land on the right message instead of scrolling</td>
 <td>Chat</td>
 </tr>
@@ -201,13 +201,13 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>12</td>
-<td><strong>Telemetry on the device:</strong> see a contact's battery and sensors with a Request button, and choose who can read yours <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Telemetry on the device:</strong> see a contact's battery and sensors with a Request button, and choose who can read yours <span class="st done">Built &middot; tested</span></td>
 <td>MeshDeck already answers telemetry requests and stores the permission settings; there's just no screen for either</td>
 <td>Contacts</td>
 </tr>
 <tr>
 <td>13</td>
-<td><strong>Automatic DM retries</strong> (optional, off by default): resend a DM that wasn't acknowledged, up to 1-3 times <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Automatic DM retries</strong> (optional, off by default): resend a DM that wasn't acknowledged, up to 1-3 times <span class="st done">Built &middot; tested</span></td>
 <td>Pairs with the longer DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>) and the resend key in #2. An idea from Meck</td>
 <td>#2, <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a></td>
 </tr>
@@ -265,22 +265,22 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tbody>
 <tr>
 <td>16</td>
-<td><strong>Traffic log</strong> (from the Noise screen): the last 100 packets, up to an hour old (type, from, route, RSSI, SNR, age); select one for details <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Traffic log</strong> (from the Noise screen): the last 100 packets, up to an hour old (type, from, route, RSSI, SNR, age); select one for details <span class="st done">Built &middot; tested</span></td>
 <td>For working out why a message didn't arrive or what's filling the channel</td>
 </tr>
 <tr>
 <td>17</td>
-<td><strong>Noise screen upgrade:</strong> channel busy %, packets per minute, airtime, and 10 min / 1 h windows <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Noise screen upgrade:</strong> channel busy %, packets per minute, airtime, and 10 min / 1 h windows <span class="st done">Built &middot; tested</span></td>
 <td>Today's Noise screen shows the last 80 s only; the extra numbers say whether a mesh is congested</td>
 </tr>
 <tr>
 <td>18</td>
-<td><strong>Repeater admin screen:</strong> Status, Neighbours and Actions tabs after logging in <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Repeater admin screen:</strong> Status, Neighbours and Actions tabs after logging in <span class="st done">Built &middot; tested</span></td>
 <td>Today you log in and type console commands; this puts the common ones on screen, with the console still there</td>
 </tr>
 <tr>
 <td>19</td>
-<td><strong>Quick panel:</strong> one screen of tiles (Wi-Fi, Bluetooth, GPS, sounds, keyboard light, advert, Power saver, Settings) plus brightness and volume; swipe down from the status bar to open <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Quick panel:</strong> one screen of tiles (Wi-Fi, Bluetooth, GPS, sounds, keyboard light, advert, Power saver, Settings) plus brightness and volume; swipe down from the status bar to open <span class="st done">Built &middot; tested</span></td>
 <td>Fewer trips into Settings</td>
 </tr>
 <tr>
@@ -338,12 +338,12 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>28</td>
-<td><strong>Touch in the first-run radio picker</strong> <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Touch in the first-run radio picker</strong> <span class="st done">Built &middot; tested</span></td>
 <td>A row needed one tap to select and a second to choose, which wasn't obvious. Now one tap chooses, the list scrolls by dragging, and a hint line says so</td>
 </tr>
 <tr>
 <td>29</td>
-<td><strong>Touch scrolling in Settings</strong> <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Touch scrolling in Settings</strong> <span class="st done">Built &middot; tested</span></td>
 <td>Settings had no touch support; now drag to scroll, tap a row to highlight it and tap again to change it</td>
 </tr>
 <tr>
@@ -353,12 +353,12 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>31</td>
-<td><strong>Letter shortcuts on Home:</strong> press the tile's letter to open it (M for Map, S for Settings) <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Letter shortcuts on Home:</strong> press the tile's letter to open it (M for Map, S for Settings) <span class="st done">Built &middot; tested</span></td>
 <td>E and A keep Edit and Apps (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>). Where several tiles share a letter (S: SOS, Settings), the letter only selects; press it again for the next, Enter opens</td>
 </tr>
 <tr>
 <td>32</td>
-<td><strong>Keyboard reliability:</strong> backspace always gets you out of a screen, and the keyboard recovers by itself if it stops answering <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Keyboard reliability:</strong> backspace always gets you out of a screen, and the keyboard recovers by itself if it stops answering <span class="st partial">Built &middot; mostly tested</span></td>
 <td>Backspace now leaves Map download, and the Terminal takes the 0x7F backspace code. The keyboard and touch share one I2C bus that was only cleared at boot; now a keyboard that stops answering gets the bus reset while running. A "123" chip shows when the Alt+C number layer is on</td>
 </tr>
 </tbody>
@@ -382,7 +382,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/15-repeater-scan.png" target="_blank" rel="noopener">repeater scan</a>.</p>
 </details>
 <details>
-<summary><b>2. Clearer delivery status</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>2. Clearer delivery status</b> <span class="st partial">Built &middot; mostly tested</span></summary>
 <p><img loading="lazy" src="img/02-delivery.png" width="480" alt="Mockup: chat with Delivered, Not delivered and Waiting states"></p>
 <p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <p>Outgoing messages now say in words what the small tick meant:</p>
@@ -445,7 +445,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Changed from the proposal:</strong> MECP is an opt-in option rather than the new default; auto-stop defaults to never rather than 10; cancelling no longer sends "I am OK" by itself, it's a button you choose to press.</p>
 </details>
 <details>
-<summary><b>6. Mute, block and filter</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>6. Mute, block and filter</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/06-mute-block.png" width="480" alt="Mockup: message options menu with Mute, Block and Hide words"></p>
 <p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
@@ -457,7 +457,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Changed from the proposal:</strong> not built yet: muting one sender, keyword filters, "never auto-add" for blocked nodes, and a Settings list of blocked nodes. Collapse repeats has no on/off setting.</p>
 </details>
 <details>
-<summary><b>7. Lock screen</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>7. Lock screen</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/07-lock-screen.png" width="480" alt="Mockup: lock screen with big clock, unread preview and PIN entry"></p>
 <p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
@@ -474,7 +474,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/10-lock-screen.png" target="_blank" rel="noopener">lock screen</a>.</p>
 </details>
 <details>
-<summary><b>8. Backup and restore</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>8. Backup and restore</b> <span class="st partial">Built &middot; mostly tested</span></summary>
 <p><img loading="lazy" src="img/shots/backup-confirm.png" width="480" alt="Back up to SD card confirmation with the private key warning"></p>
 <p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
@@ -486,7 +486,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Changed from the proposal:</strong> manual only: no automatic mirror of radio settings, and no restore offer on first boot. Not built: optional passphrase encryption (the maintainer's call whether that's needed, or a clear warning is enough). For now the screens say to keep the card safe.</p>
 </details>
 <details>
-<summary><b>9. Open chats at the first unread message</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>9. Open chats at the first unread message</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/09-unread-jump.png" width="480" alt="Mockup: chat with a '3 new' divider and a jump-to-newest button"></p>
 <p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
@@ -519,7 +519,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Changed from the proposal:</strong> the "wait until the screen is dark before saving" idea was left out.</p>
 </details>
 <details>
-<summary><b>12. Telemetry on the device</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>12. Telemetry on the device</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/12-telemetry.png" width="480" alt="Mockup: contact screen with telemetry readings and who-can-read-mine settings"></p>
 <p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
@@ -532,7 +532,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Changed from the proposal:</strong> a separate Telemetry screen from the contact menu, rather than a card on the contact screen.</p>
 </details>
 <details>
-<summary><b>13. Automatic DM retries</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>13. Automatic DM retries</b> <span class="st done">Built &middot; tested</span></summary>
 <ul>
 <li>Settings → <strong>DM retries</strong>: off, 1, 2 or 3. <strong>Off by default.</strong></li>
 <li>When on and a DM gets no ACK within its usual wait (at least 30 s for flood, <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>), MeshDeck sends it again, up to that many times. The bubble shows "Retry 1/2... 8s" in yellow, and only turns into "Not delivered" when the last try goes unanswered. An ACK for any attempt marks it Delivered. Message info says how many times it was sent.</li>
@@ -572,7 +572,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>16. Traffic log</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>16. Traffic log</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/shots/traffic-log.png" width="480" alt="Traffic log of received packets"></p>
 <p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
@@ -587,7 +587,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: the packet list on its Radio page (<a href="https://github.com/cvhviz/CAIRN/blob/main/docs/promo/01_cairn_hero.jpg" target="_blank" rel="noopener">promo image</a>, middle row, left).</p>
 </details>
 <details>
-<summary><b>17. Noise screen upgrade</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>17. Noise screen upgrade</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/shots/noise-live.png" width="480" alt="Noise screen, live 80 s view"></p>
 <p><img loading="lazy" src="img/shots/noise-10min.png" width="480" alt="Noise screen, 10 minute view with busy %, packets per minute and per-minute bars"></p>
 <p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
@@ -601,7 +601,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/12-spectrum.png" target="_blank" rel="noopener">spectrum</a> (it also has a full-band sweep, which pauses the mesh while scanning; left out here).</p>
 </details>
 <details>
-<summary><b>18. Repeater admin screen</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>18. Repeater admin screen</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/18-repeater-admin.png" width="480" alt="Mockup: repeater admin screen with Status tab"></p>
 <p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <p>Once logged in to a repeater, <strong>Enter</strong> on it (on the Repeaters list, or a Contact row in the scan, item 1) opens tabs instead of only the console. Logging in from here goes straight to Status. Rooms work as before.</p>
@@ -616,7 +616,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/16-repeater-admin.png" target="_blank" rel="noopener">repeater admin</a>.</p>
 </details>
 <details>
-<summary><b>19. Quick panel</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>19. Quick panel</b> <span class="st done">Built &middot; tested</span></summary>
 <p><img loading="lazy" src="img/shots/quick-panel.png" width="480" alt="Quick panel with toggles and sliders"></p>
 <p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
@@ -651,7 +651,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Changed from the proposal:</strong> more than "show the code": it also fixes the main cause of the failures.</p>
 </details>
 <details>
-<summary><b>28. Touch in the first-run radio picker</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>28. Touch in the first-run radio picker</b> <span class="st done">Built &middot; tested</span></summary>
 <ul>
 <li>One tap on a row chooses that preset (or "Keep current settings") and finishes setup, the same as Enter.</li>
 <li>The list scrolls by dragging. A touch that moved never selects anything, and taps on the status bar or hint line are ignored.</li>
@@ -660,7 +660,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>29. Touch scrolling in Settings</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>29. Touch scrolling in Settings</b> <span class="st done">Built &middot; tested</span></summary>
 <ul>
 <li>Drag up or down to scroll. Tap a row to highlight it; tap it again to act, exactly like Enter (open the editor, toggle, or start the action).</li>
 <li>Rows that step a value (spreading factor, TX power, brightness, volume, time zone...) show "&lt;" and "&gt;" when highlighted; after the first tap, tapping the left or right third of the value steps it down or up.</li>
@@ -681,7 +681,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>31. Letter shortcuts on Home</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>31. Letter shortcuts on Home</b> <span class="st done">Built &middot; tested</span></summary>
 <ul>
 <li>On Home, a letter opens the tile whose label starts with it: H for Heard, M for Map, R for Repeaters, W for WiFi, and so on. The first letter of each tile with a shortcut is underlined.</li>
 <li>Where several tiles share a letter (C: Chat, Contacts, Channels; S: SOS, Settings; T: Trace, Terminal), the letter only selects the first, and a short note says so. Press it again for the next one, then Enter to open. So one stray key can never open SOS.</li>
@@ -689,7 +689,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>32. Keyboard reliability</b> <span class="st testing">Built &middot; testing</span></summary>
+<summary><b>32. Keyboard reliability</b> <span class="st partial">Built &middot; mostly tested</span></summary>
 <ul>
 <li><strong>Backspace leaves Map download</strong> when nothing is typed, like the other list screens. The Terminal now treats the 0x7F backspace code like 0x08.</li>
 <li><strong>Stuck keyboard recovery:</strong> the keyboard and touch share one I2C bus, which was only cleared at boot. A working keyboard answers every poll, so after about half a second of no answers MeshDeck now frees the bus while running (at most once every 5 s, and 3 times until it answers again, so a T-Deck without a keyboard isn't reset forever). Each reset is noted in the Terminal ("kbd: no reply, I2C bus reset #1").</li>
