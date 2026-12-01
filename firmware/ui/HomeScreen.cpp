@@ -256,7 +256,7 @@ void HomeScreen::draw() {
       c.print(d);
     }
     char nn[48];
-    snprintf(nn, sizeof(nn), "%s  |  %d unread", ui.prefs ? ui.prefs->node_name : "?", ui.store.totalUnread());
+    snprintf(nn, sizeof(nn), "%s  |  %d unread", ui.prefs ? ui.prefs->node_name : "?", ui.unreadBadgeCount());
     c.setCursor(SCREEN_W / 2 - strlen(nn) * 3, 76);
     c.setTextColor(C_FG_FAINT);
     c.print(nn);
@@ -370,7 +370,7 @@ void HomeScreen::draw() {
     c.print(APPS[a].label);
     // unread badge on chat
     if (!_edit && APPS[a].scr == SCR_CHAT) {
-      int u = ui.store.totalUnread();
+      int u = ui.unreadBadgeCount();
       if (u > 0) {
         c.fillCircle(gx + CELL_W - 16, gy + 8, 6, C_RED);
         c.setTextColor(0xFFFF);
