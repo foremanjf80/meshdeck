@@ -22,7 +22,7 @@ class HTTPClient;   // ESP32 web server (remote screen), included only in WebScr
 enum ScreenId : uint8_t {
   SCR_HOME = 0, SCR_CHAT, SCR_CONTACTS, SCR_MAP, SCR_NEWMAPS, SCR_LASTHEARD, SCR_REPEATERS,
   SCR_TRACE, SCR_NOISE, SCR_TERMINAL, SCR_SETTINGS, SCR_QR,
-  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_APPS, SCR_PINS, SCR_BATTERY, SCR_TZ, SCR_COUNT
+  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_APPS, SCR_PINS, SCR_BATTERY, SCR_TZ, SCR_TELEMETRY, SCR_COUNT
 };
 
 class Screen {
@@ -166,6 +166,7 @@ public:
                       int8_t snr_out4, uint32_t tag) override;
   void onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                      const uint8_t* path_snrs, uint8_t snr_count, float final_snr) override;
+  void onTelemetryResponse(const ContactInfo& from, const uint8_t* lpp, uint8_t len) override;
   void onSendTimeout() override;
   void logF(const char* fmt, ...) override;
 
@@ -342,6 +343,7 @@ public:
   // trace / voice (contact-oriented actions)
   bool startTrace(const ContactInfo& target);
   bool startVoiceCall(const ContactInfo& to);   // Contacts -> Call... (beta PTT)
+  void openTelemetry(const ContactInfo& c);      // Contacts -> Telemetry (sends a request)
   TraceResult trace;
 
   // repeater console (CLI responses from repeaters)

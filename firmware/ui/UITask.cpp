@@ -362,6 +362,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_PINS]      = new PinsScreen(*this);
   _screens[SCR_BATTERY]   = new BatteryScreen(*this);
   _screens[SCR_TZ]        = new TimeZoneScreen(*this);
+  _screens[SCR_TELEMETRY] = new TelemetryScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);

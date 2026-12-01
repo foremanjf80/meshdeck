@@ -147,6 +147,11 @@ public:
   void ensureServerSession(const ContactInfo& contact);
   // Zero sync_since and persist so next login re-requests full room backlog
   bool resetRoomSyncSince(ContactInfo& contact);
+  // Telemetry request made on the device (Contacts -> Telemetry). The reply is
+  // delivered to AbstractUITask::onTelemetryResponse(); it is tracked apart
+  // from the phone app's pending_telemetry so neither cancels the other.
+  // Returns the request tag, or 0 if it could not be sent.
+  uint32_t sendTelemetryRequest(const ContactInfo& to, uint32_t& est_timeout, bool& flood);
 
 
 protected:
@@ -254,6 +259,7 @@ private:
   uint32_t pending_status;
   uint32_t pending_telemetry, pending_discovery;   // pending _TELEMETRY_REQ
   uint32_t pending_req;   // pending _BINARY_REQ
+  uint32_t ui_pending_telemetry = 0;   // telemetry request sent from the device UI
   BaseSerialInterface *_serial;
   AbstractUITask* _ui;
 
