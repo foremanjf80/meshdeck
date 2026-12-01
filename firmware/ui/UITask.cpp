@@ -3,6 +3,7 @@
 #include "../MyMesh.h"
 #include "AllScreens.h"
 #include "BatteryLog.h"
+#include "CoverageLog.h"
 #include "TimeZones.h"
 #include "GpsPower.h"
 #include <helpers/TxtDataHelpers.h>
@@ -329,6 +330,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   applySettings();
 
   pins.load(hw);                       // map pins: SPIFFS, or the SD mirror (#25)
+  CovLog::begin(*this);                // coverage log on/off (SPIFFS /coverage.cfg)
 
   // WiFi: reconnect to the saved network on boot (T-Deck Plus)
   loadWifi();
@@ -1535,6 +1537,10 @@ void UITask::chanSample(int noise_dbm) {
   }
 }
 
+void UITask::onRawRxBytes(float snr, float rssi, const uint8_t* raw, int len) {
+  CovLog::onRx(snr, rssi, raw, len);       // no-op unless the coverage log is on
+}
+
 void UITask::onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                            const uint8_t* path_snrs, uint8_t snr_count, float final_snr) {
   if (trace.tag != 0 && tag == trace.tag) {
@@ -2081,6 +2087,7 @@ void UITask::loop() {
   }
 
   store.loop();
+  CovLog::tick();                          // coverage log: write a batch to SD when due
   if (_web) _web->handleClient();          // remote screen web server
 
   // noise floor sampling (4x/sec)
