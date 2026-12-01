@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "GpsPower.h"
 #include "../MyMesh.h"
 #include <RTClib.h>
 #include <SPIFFS.h>
@@ -104,7 +105,9 @@ void HomeScreen::draw() {
   {
     char g[36];
     uint16_t gcol;
-    if (ui.prefs && ui.prefs->gps_enabled) {
+    if (ui.prefs && ui.prefs->gps_enabled && gpsCycleStatus(g, sizeof(g), gcol)) {
+      // power-save mode: searching / sleeping, next fix in N min
+    } else if (ui.prefs && ui.prefs->gps_enabled) {
       if (ui.gpsFix() && ui.sensors) {
         snprintf(g, sizeof(g), "GPS %.4f,%.4f", ui.sensors->node_lat, ui.sensors->node_lon);
         gcol = C_GREEN;
