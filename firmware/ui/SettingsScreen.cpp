@@ -512,6 +512,7 @@ void SettingsScreen::select() {
       break;
     case SI_BATTERY:
       ui.go(SCR_BATTERY);
+      break;
     case SI_TZ:
       ui.go(SCR_TZ);
       break;
