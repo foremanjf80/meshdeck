@@ -3,12 +3,13 @@
 #include "BatteryLog.h"
 #include "TimeZones.h"
 #include "GpsPower.h"
+#include "LockScreen.h"
 #include <helpers/TxtDataHelpers.h>
 #include <string.h>
 
 enum SetItem : int {
   SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_POWER, SI_PRESET,
-  SI_BRIGHT, SI_KBLIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_SOUND, SI_VOL, SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_PWRSAVE, SI_BATTERY, SI_BIGTEXT,
+  SI_BRIGHT, SI_KBLIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_LOCK, SI_LOCKPIN, SI_SOUND, SI_VOL, SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_PWRSAVE, SI_BATTERY, SI_BIGTEXT,
   SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD,
   SI_TELBASE, SI_TELLOC, SI_TELENV,
   SI_ROOMTRIES,
@@ -18,7 +19,7 @@ enum SetItem : int {
 
 static const char* LABELS[SI_COUNT] = {
   "Node name", "Frequency (MHz)", "Spreading factor", "Bandwidth (kHz)", "Coding rate", "Path mode", "TX power (dBm)", "Radio preset setup",
-  "Brightness", "Keyboard light", "Screen timeout (s)", "Time zone", "Always-on clock", "Sounds", "Volume", "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "Power saver", "Battery", "Large chat text",
+  "Brightness", "Keyboard light", "Screen timeout (s)", "Time zone", "Always-on clock", "Lock screen", "Lock PIN", "Sounds", "Volume", "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "Power saver", "Battery", "Large chat text",
   "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
   "Share battery with", "Share position with", "Share sensors with",
   "Room auto-login tries",
@@ -207,6 +208,12 @@ void SettingsScreen::draw() {
       case SI_CLEARMSG: strcpy(v, ">"); break;
       case SI_CLEARCONTACTS: strcpy(v, ">"); break;
       case SI_ALWAYS:  strcpy(v, ui.set.always_on ? "on" : "off"); break;
+      case SI_LOCK: {
+        uint8_t m = ui.lock() ? ui.lock()->mode() : LOCK_OFF;
+        strcpy(v, m == LOCK_PIN ? "on with PIN" : m == LOCK_ON ? "on" : "off");
+        break;
+      }
+      case SI_LOCKPIN: strcpy(v, ui.lock() && ui.lock()->hasPin() ? "set  >" : "not set  >"); break;
       case SI_SOUND:   strcpy(v, ui.set.sounds ? "on" : "off"); break;
       case SI_VOL:     snprintf(v, sizeof(v), "%d/10", ui.set.volume); break;
       case SI_FLIP:    strcpy(v, ui.set.flip ? "yes" : "no"); break;
@@ -291,6 +298,8 @@ void SettingsScreen::draw() {
     c.print(dbg);
   }
   else if (item == SI_PATHMODE) c.print("L/R=change  must match your local mesh");
+  else if (item == SI_LOCK) c.print("L/R=off/on/PIN  shows on wake; 0 on Home");
+  else if (item == SI_LOCKPIN) c.print("enter=set a 4-digit PIN (turns PIN lock on)");
   else if (item == SI_TZ) c.print(ui.set.tz_zone ? "enter=choose a zone" : "enter=choose a zone  L/R=offset");
   else if (item >= 0 && isTelemItem(item)) {
     // MeshCore only answers when battery may be read, so the others depend on it
@@ -363,6 +372,9 @@ void SettingsScreen::adjust(int dir) {
     case SI_PWRSAVE: ui.set.ui_flags ^= UIF_PWRSAVE; break;
     case SI_BIGTEXT: ui.set.ui_flags ^= UIF_BIGTEXT; break;
     case SI_ALWAYS: ui.set.always_on = !ui.set.always_on; break;
+    case SI_LOCK:   // own file (/lock.cfg): nothing in DeckSettings/NodePrefs to save
+      if (LockScreen* lk = ui.lock()) lk->setMode((uint8_t)((lk->mode() + (dir > 0 ? 1 : 2)) % 3));
+      return;
     case SI_SOUND:  ui.set.sounds = !ui.set.sounds; ui.hw.setSound(ui.set.sounds, ui.set.volume); break;
     case SI_VOL:
       ui.set.volume = constrain(ui.set.volume + dir, 0, 10);
@@ -509,6 +521,9 @@ void SettingsScreen::select() {
       break;
     case SI_GPSINFO:
       ui.go(SCR_GPS);
+      break;
+    case SI_LOCKPIN:
+      if (ui.lock()) ui.lock()->startSetPin();
       break;
     case SI_BATTERY:
       ui.go(SCR_BATTERY);
