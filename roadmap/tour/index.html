@@ -101,7 +101,7 @@ const A=[
   ["Automatic DM retries","done","R13","Optional: resend an unacknowledged DM up to 3 times. Off by default.","Settings → DM retries","Set 1, DM an offline contact, then set back to off.","Yellow “Retry 1/1”, then Not delivered; the receiver shows a retried message only once.",""],
   ["Message info","pr","#38","Long-press a message for its hops, signal and the repeaters it came through.","Chat","Long-press a received message.","Hops, SNR, and the route with repeater names where known.",P+"05-message-route.png"],
   ["Longer wait for flood DMs","pr","#42","Flood DMs wait at least 30 s for the reply before showing failed (was about 4 s).","Chat","DM a far contact with no known route.","No red ✗ before about 30 s.",""],
-  ["Delete a chat","testing","new","Remove one chat tab and its messages, after a confirmation; the contact or channel stays. Clear message history now asks before wiping everything.","Chat \u2192 <kbd>/</kbd> \u2192 Delete this chat\u2026","Open a test DM tab, choose Delete this chat, then Delete.","The tab disappears; a new message from that contact opens a fresh tab.",R+"chat-delconf.png"],
+  ["Delete a chat","done","new","Remove one chat tab and its messages, after a confirmation; the contact or channel stays. Clear message history now asks before wiping everything.","Chat \u2192 <kbd>/</kbd> \u2192 Delete this chat\u2026","Open a test DM tab, choose Delete this chat, then Delete.","The tab disappears; a new message from that contact opens a fresh tab.",R+"chat-delconf.png"],
   ["Mute, block, collapse repeats","done","R6","Mute a channel (no beep or popup), block a node, and fold repeated identical messages into one line.","Channels → menu → Mute; Contacts → menu → Block","Mute a busy channel; block a test contact; watch for repeated texts.","“muted” tag and no notifications; blocked node's DMs and lines hidden; “x2” on repeats.",""]]},
  {id:"sos",name:"SOS and safety",items:[
   ["SOS starts only with Start","pr","#37","No more accidental SOS: only the big Start button starts it, on the channel you choose.","SOS","Open SOS, look around with the trackball, press nothing.","Nothing is sent until you press Start SOS.",P+"03-sos-start-button.png"],
@@ -143,7 +143,7 @@ let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){st={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const keys=t=>esc(t).replace(/&lt;kbd&gt;(.*?)&lt;\/kbd&gt;/g,"<kbd>$1</kbd>");
-const LAB={pr:t=>"PR "+t,done:t=>"Roadmap "+t+" · tested",partial:t=>"Roadmap "+t+" · mostly tested",testing:t=>t==="new"?"New \u00b7 testing":"Roadmap "+t+" \u00b7 testing"};
+const LAB={pr:t=>"PR "+t,done:t=>t==="new"?"New \u00b7 tested":"Roadmap "+t+" \u00b7 tested",partial:t=>"Roadmap "+t+" · mostly tested",testing:t=>t==="new"?"New \u00b7 testing":"Roadmap "+t+" \u00b7 testing"};
 let n=0;A.forEach(a=>a.items.forEach((it,i)=>{it.k=a.id+i;it.n=++n}));
 const all=A.flatMap(a=>a.items);
 document.getElementById("areas").innerHTML=A.map(a=>`<section id="${a.id}"><h2>${esc(a.name)}</h2>${a.items.map(it=>`
