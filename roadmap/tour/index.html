@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MeshDeck preview: feature tour</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* VOICE work: a guided tour for developers reviewing the preview build
+   IDEA the T-Deck's own screen colours; each feature is a card you check off like a test step
+   PICTURE the real device screenshots on each card, plus a live progress board by area
+   COLOUR ground #0a0c10 / #f6f8fb, MeshDeck blue #409cff, pass green, fail red
+   TYPE IBM Plex Sans + Plex Mono for numbers and keys
+   LAYOUT title + board, area chips, then one column of cards (text left, screenshot right; stacked on phones) */
+:root{color-scheme:light dark;--bg:#f6f8fb;--card:#fff;--raised:#eef2f7;--ink:#141821;--dim:#5a6472;--line:#d9dfe7;--acc:#1f6fd1;--ok:#178a4b;--bad:#c63d3d;--skip:#9aa3b0;--todo:#e3e8ef;--warn:#7a5600;--warnbg:#fbf0d4}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0c10;--card:#141922;--raised:#1c2230;--ink:#e6eaf0;--dim:#9aa3b0;--line:#2a3242;--acc:#409cff;--ok:#46c878;--bad:#f05a5a;--skip:#5a6472;--todo:#232a38;--warn:#f3d27a;--warnbg:#3a2f10}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;margin:0;overflow-x:clip}
+.strip{background:#0a0c10;color:#e6eaf0;font:500 13px/1 "IBM Plex Mono",monospace;padding:10px max(5vw,16px)}
+.strip .in{max-width:1100px;margin:0 auto;display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.strip a{color:#8cc0ff;text-decoration:none}
+main{max-width:1100px;margin:0 auto;padding:28px max(5vw,16px) 64px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--dim);margin:0 0 18px;max-width:72ch}
+.sub a,.foot a{color:var(--acc)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.area{display:grid;grid-template-columns:170px minmax(0,1fr) 52px;gap:12px;align-items:center;margin:6px 0}
+.area a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:flex;gap:2px;height:14px}
+.bar i{flex:1;border-radius:3px;background:var(--todo)}
+.bar i.pass{background:var(--ok)}.bar i.fail{background:var(--bad)}.bar i.skip{background:var(--skip)}
+.cnt{font:500 13px "IBM Plex Mono",monospace;color:var(--dim);text-align:right}
+.tot{text-align:right}
+.big{font:700 clamp(36px,6vw,54px)/1 "IBM Plex Sans";letter-spacing:-.02em}
+.big small{font-size:.4em;color:var(--dim);font-weight:500}
+.tally{display:flex;gap:14px;justify-content:flex-end;margin:8px 0 12px;font-size:14px;color:var(--dim)}
+.tally b{color:var(--ink)}.tally .p b{color:var(--ok)}.tally .f b{color:var(--bad)}
+.btn{font:600 15px "IBM Plex Sans";border-radius:8px;padding:10px 16px;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:#fff;min-height:44px}
+.btn.ghost{background:transparent;color:var(--acc)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--dim);margin:16px 0 0}
+.st{display:inline-block;font:600 12px/1 "IBM Plex Sans";padding:4px 8px;border-radius:999px;white-space:nowrap}
+.st.pr{background:#ece5fb;color:#5b34b0}.st.done{background:#dff3e7;color:#17663a}.st.testing{background:#e3eefc;color:#1d5aa8}
+@media(prefers-color-scheme:dark){.st.pr{background:#2a1f45;color:#c7b2ff}.st.done{background:#133524;color:#7fe0a8}.st.testing{background:#16283f;color:#8cc0ff}}
+.note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px 16px;margin:18px 0 0;font-size:15px}
+#out{width:100%;min-height:160px;font:13px "IBM Plex Mono",monospace;margin-top:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+section{margin-top:36px}
+h2{font-size:24px;letter-spacing:-.01em;margin:0 0 12px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.card.noimg{grid-template-columns:minmax(0,1fr)}
+.card.noimg .row2{grid-column:1}
+.card.pass{box-shadow:inset 4px 0 var(--ok)}.card.fail{box-shadow:inset 4px 0 var(--bad)}.card.skip{box-shadow:inset 4px 0 var(--skip)}
+.card h3{font-size:18px;margin:0 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.what{margin:0 0 8px}
+dl{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 10px;margin:0;font-size:15px}
+dt{color:var(--dim);font-weight:500}
+dd{margin:0}
+kbd{font:500 13px "IBM Plex Mono",monospace;background:var(--raised);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.shot{align-self:start}
+.shot img{width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;border-radius:8px;border:1px solid var(--line);background:#000;display:block}
+.noshot{aspect-ratio:4/3;border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--dim);font-size:14px;text-align:center;padding:12px}
+.row2{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mk button{font:600 14px "IBM Plex Sans";min-width:58px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--ink);cursor:pointer}
+.mk{display:flex;gap:6px}
+.mk button.on[data-v=pass]{background:var(--ok);border-color:var(--ok);color:#fff}
+.mk button.on[data-v=fail]{background:var(--bad);border-color:var(--bad);color:#fff}
+.mk button.on[data-v=skip]{background:var(--skip);border-color:var(--skip);color:#fff}
+.row2 input{flex:1 1 220px;font:16px "IBM Plex Sans";padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.foot{margin-top:40px;color:var(--dim);font-size:15px}
+@media(max-width:760px){.board{grid-template-columns:minmax(0,1fr)}.tot{text-align:left}.tally,.acts{justify-content:flex-start}.area{grid-template-columns:120px minmax(0,1fr) 46px}.card{grid-template-columns:minmax(0,1fr)}.row2{grid-column:1}}
+</style>
+</head>
+<body>
+<div class="strip"><div class="in"><span>MeshDeck · feature tour</span><span><a href="../">Roadmap</a> · <a href="../../#flash">Flash the preview</a> · <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
+<main>
+  <h1>Feature tour of the MeshDeck preview</h1>
+  <p class="sub">Every capability in preview build <b>1.0.0_261130m</b>, by area: what it does, where to find it, how to try it and what to expect. Mark each one as you go (kept in this browser), then copy the results into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> or on the feature's pull request. Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.</p>
+  <div class="board">
+    <div id="bars"></div>
+    <div class="tot">
+      <div class="big" id="done">0</div>
+      <div class="tally"><span class="p">pass <b id="np">0</b></span><span class="f">fail <b id="nf">0</b></span><span>skip <b id="ns">0</b></span></div>
+      <div class="acts"><button class="btn" id="copy">Copy results</button><button class="btn ghost" id="reset">Reset</button></div>
+    </div>
+  </div>
+  <p class="note" id="copied" hidden>Copied. Paste it into a GitHub comment.</p>
+  <textarea id="out" hidden readonly aria-label="Results to paste"></textarea>
+  <div class="legend"><span><span class="st pr">PR #38</span> sent to MeshDeck, waiting for review</span><span><span class="st done">Roadmap · tested</span> on a T-Deck Plus</span><span><span class="st testing">Roadmap · testing</span> new, being tested</span></div>
+  <p class="note">Unofficial preview by foremanjf80. Each feature is (or will be) its own pull request to meshdeck-os/meshdeck; nothing here is merged until the maintainer accepts it. New options are off until you turn them on. For SOS drills use a private test channel, not Public.</p>
+  <div id="areas"></div>
+  <p class="foot">Built in the open, MIT, written from scratch for MeshDeck (no code from GPL firmwares). Details for every item are on the <a href="../">roadmap</a>.</p>
+</main>
+<script>
+{
+const P="../../img/",R="../img/shots/";
+// [title, status, tag, what, where, try, expect, screenshot]
+const A=[
+ {id:"chat",name:"Chat and messages",items:[
+  ["Open at the first unread","testing","R9","Chats open at the first message you haven't read, under a blue “N new” line.","Chat","Let 3+ messages arrive while on Home, then open that chat. Scroll up a little.","“N new” line above the first new message; a “v N more” pill while scrolled up; click (empty compose) jumps to newest.",""],
+  ["Delivery status and resend","testing","R2","Your DMs say Waiting, Delivered (hops, time) or Not delivered; channel messages show how many repeaters passed them on.","Chat","DM a contact in range, then one that is offline; tap the failed bubble. Send on a busy channel.","“Waiting Ns” → green Delivered · hops, time. Red Not delivered – tap to resend reuses the same bubble. “heard x2” under channel messages.",""],
+  ["Automatic DM retries","testing","R13","Optional: resend an unacknowledged DM up to 3 times. Off by default.","Settings → DM retries","Set 1, DM an offline contact, then set back to off.","Yellow “Retry 1/1”, then Not delivered; the receiver shows a retried message only once.",""],
+  ["Message info","pr","#38","Long-press a message for its hops, signal and the repeaters it came through.","Chat","Long-press a received message.","Hops, SNR, and the route with repeater names where known.",P+"05-message-route.png"],
+  ["Longer wait for flood DMs","pr","#42","Flood DMs wait at least 30 s for the reply before showing failed (was about 4 s).","Chat","DM a far contact with no known route.","No red ✗ before about 30 s.",""],
+  ["Mute, block, collapse repeats","testing","R6","Mute a channel (no beep or popup), block a node, and fold repeated identical messages into one line.","Channels → menu → Mute; Contacts → menu → Block","Mute a busy channel; block a test contact; watch for repeated texts.","“muted” tag and no notifications; blocked node's DMs and lines hidden; “x2” on repeats.",""]]},
+ {id:"sos",name:"SOS and safety",items:[
+  ["SOS starts only with Start","pr","#37","No more accidental SOS: only the big Start button starts it, on the channel you choose.","SOS","Open SOS, look around with the trackball, press nothing.","Nothing is sent until you press Start SOS.",P+"03-sos-start-button.png"],
+  ["SOS for a pin","pr","#41","Send an SOS for a map pin instead of your own position.","SOS → Where","Choose a pin as Where (don't start).","The preview line shows the pin's position.",P+"04-sos-for-a-pin.png"],
+  ["SOS options and Drill","testing","R5","MeshDeck's SOS text stays the default; MECP is optional. Auto-stop after N sends, “I am OK” when cancelled, and a Drill mode for practice.","SOS (Drill button); Settings → SOS format / SOS auto-stop","On a private test channel press Drill, then stop it.","Orange beacon with “DRILL -” messages; after stopping, a button to send “drill over”.",R+"sos-screen.png"],
+  ["Incoming SOS alert","testing","R4","An incoming SOS (MeshDeck text or MECP) raises an alarm and a full-screen alert with Show on map and Acknowledge; drills get an orange alert and a short chime.","Automatic; Settings → SOS alerts","From a second node, send a Drill on the test channel; press Acknowledge.","Orange DRILL alert, double beep; the sender's beacon stops with “Acknowledged by …”.",""],
+  ["Lock screen","testing","R7","Optional lock screen with clock, unread and latest message; optional 4-digit PIN. Off by default; never covers an SOS alert.","Settings → Lock screen; <kbd>0</kbd> on Home locks","Turn it on, let the screen sleep, wake it, click to unlock.","Lock shows first; click unlocks; with PIN, 5 wrong tries wait 30 s.",""]]},
+ {id:"maps",name:"Maps and GPS",items:[
+  ["Map menu and GPS Info","pr","#31","A map menu with GPS Info (fix, satellites, position) and setting your position on the map.","Map → <kbd>m</kbd>","Open Map, press m, choose GPS info.","Status, satellites, latitude/longitude and actions.",R+"map-menu.png"],
+  ["Map pins","pr","#40","Drop, name and list pins by distance; share one to a channel.","Map → <kbd>m</kbd> → Drop pin here / Pins…","Drop a pin and open the list.","Pin on both maps; list sorted by distance.",P+"01-map-pins.png"],
+  ["Trails","testing","R14","Record a GPS track as GPX on the SD card; it's drawn on both maps.","Map → <kbd>m</kbd> → Start trail / Trails…","Start a trail, walk a few minutes, stop it.","REC in the status bar, a line on the map, the trail in the list with distance and time.",R+"trails-empty.png"],
+  ["Coverage log","testing","R15","Optional: log every received packet's signal with your GPS position to a CSV on the SD card.","GPS Info → Coverage log","Turn it on with a GPS fix, walk, turn it off.","“Lines today” counts up; /meshdeck/coverage/<date>.csv on the card.",R+"gps-info.png"],
+  ["GPS power saving","testing","R30","Wake the GPS every 5/15/30/60 minutes for a fix, then sleep it. Pauses while a trail or coverage log runs.","Settings → GPS module","Choose every 5 min and watch Home; set it back to on.","“sleeping, next fix in N min”, then a new fix after waking.",""],
+  ["Map downloads that work","done","R27","Map downloads no longer fail for lack of memory, say why if they do, retry once, and ask before downloading.","Settings → Download maps (WiFi)","Pick a region and press Enter twice.","First press asks “confirm?”; second downloads and says “… map saved”.",""]]},
+ {id:"radio",name:"Radio and repeaters",items:[
+  ["Repeater scan","done","R1","One press lists every repeater in direct range with the signal both ways.","Repeaters → <kbd>s</kbd>","Press s and wait ~15 s.","Each repeater with Hears you / You hear SNR and a Contact/Heard/New tag; 30 s between scans.",R+"repeater-scan.png"],
+  ["Repeater admin","testing","R18","After logging in to a repeater: Status, Neighbours, Actions and Console tabs.","Repeaters → log in → Enter","Log in to a repeater you manage and open each tab (don't reboot).","Battery, uptime, noise; neighbours with SNR; actions need a second Enter to confirm.",""],
+  ["Telemetry","testing","R12","Request a contact's battery and sensors; choose who can read yours.","Contacts → menu → Telemetry; Settings → Share … with","Request from a nearby contact.","Readings, or a clear timeout after about 20 s.",""],
+  ["Traffic log","testing","R16","Every received packet: type, sender, route, RSSI, SNR, age, with a details view.","Noise → Enter","Open it and press Enter on a row; left/right filters.","A live list of packets and a details screen.",R+"traffic-log.png"],
+  ["Noise statistics","testing","R17","Busy %, packets per minute and per-minute bars over 80 s, 10 min and 1 h.","Noise","Press 1, 2 and 3.","Three views with numbers and bars.",R+"noise-10min.png"],
+  ["Clearer Path mode","done","R24","Path mode reads “1 byte/hop (default)” and reminds you it must match your mesh.","Settings → Path mode","Select the row.","Readable value and a hint on the bottom line.",""]]},
+ {id:"device",name:"Device and settings",items:[
+  ["Battery time left","done","R3","“~14h left” on Home and in the status bar after an hour on battery; a Battery screen with a 6 h / 24 h / 7 d graph.","Settings → Battery","Open it (on battery for the full view).","Level, voltage, time left, drain, screen-on share and the graph.",R+"battery-charging.png"],
+  ["Named time zones","done","R10","25 time zones with daylight saving, plus a custom offset.","Settings → Time zone","Open the picker.","Each zone's current time and the next daylight-saving change.",R+"time-zone.png"],
+  ["Screen and keyboard lights","pr","#39","Fixes unreliable screen brightness (10% steps) and adds a keyboard light setting.","Settings → Brightness / Keyboard light","Step brightness from 10% to 100%; set the keyboard light.","Even steps; keys light at the chosen level and go dark when the screen sleeps.",P+"08-keyboard-light.png"],
+  ["Quick panel","testing","R19","The toggles people change most (Wi-Fi, Bluetooth, GPS, sounds, keyboard light, Power saver) plus brightness and volume.","Swipe down from the status bar; <kbd>Alt</kbd>+<kbd>Q</kbd>; Quick app","Open it and toggle Sounds.","Changes apply at once.",R+"quick-panel.png"],
+  ["Home: favourites and All apps","pr","#32","Home holds your favourite apps; Apps shows them all; drag to reorder.","Home → Edit / Apps","Open Apps, add one to Home, then Edit and move it.","Home keeps your order after a restart.",P+"home.png"],
+  ["Home letter shortcuts","testing","R31","Press a tile's letter to select it; Enter opens it.","Home","Press C, then S twice.","C opens Chat; S selects Settings, then SOS.",""],
+  ["Touch in Settings","testing","R29","Drag to scroll; tap a row, tap again to act; tap the ends of a value to change it.","Settings","Drag, then tap Brightness twice and tap its right end.","Scrolls; second tap acts; value changes.",""],
+  ["Radio picker, one tap","testing","R28","One tap chooses a preset in the first-run radio picker.","Settings → Radio preset setup","Tap Keep current once.","Applied immediately.",""],
+  ["Keyboard reliability","testing","R32","Backspace always gets you out; a stuck keyboard connection resets itself; a 123 marker shows number mode.","Everywhere; <kbd>Alt</kbd>+<kbd>C</kbd>","Press Alt+C twice; press backspace on an empty Map download list.","123 box while number mode is on; backspace goes back.",""],
+  ["Settings that survive a reboot","pr","#30","Power saver and Large chat text now persist (they were written past the end of the settings).","Settings → Power saver","Turn it on and restart.","Still on; SAVER on Home.",""]]},
+ {id:"data",name:"Your data",items:[
+  ["Safer saves","done","R11","Contacts, channels and settings are written to a temporary file and swapped in, so a reset mid-save can't wipe them.","Automatic","Change a contact and a setting, restart.","Both kept.",""],
+  ["Backup and restore to SD","testing","R8","Back up identity, contacts, channels, settings, pins and options to the SD card, and restore them. Warns that the backup holds your private key; the Wi-Fi password is left out.","Settings → Back up to SD / Restore from SD","Back up, then (with care) restore.","A new folder in /meshdeck/backup/; restore reboots with everything back.",R+"backup-confirm.png"]]}
+];
+const KEY="mdtour-261130m";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){st={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const keys=t=>esc(t).replace(/&lt;kbd&gt;(.*?)&lt;\/kbd&gt;/g,"<kbd>$1</kbd>");
+const LAB={pr:t=>"PR "+t,done:t=>"Roadmap "+t+" · tested",testing:t=>"Roadmap "+t+" · testing"};
+let n=0;A.forEach(a=>a.items.forEach((it,i)=>{it.k=a.id+i;it.n=++n}));
+const all=A.flatMap(a=>a.items);
+document.getElementById("areas").innerHTML=A.map(a=>`<section id="${a.id}"><h2>${esc(a.name)}</h2>${a.items.map(it=>`
+ <article class="card${it[7]?"":" noimg"}" id="c-${it.k}">
+  <div><h3>${esc(it[0])} <span class="st ${it[1]}">${esc(LAB[it[1]](it[2]))}</span></h3>
+   <p class="what">${esc(it[3])}</p>
+   <dl><dt>Where</dt><dd>${keys(it[4])}</dd><dt>Try</dt><dd>${esc(it[5])}</dd><dt>Expect</dt><dd>${esc(it[6])}</dd></dl></div>
+  ${it[7]?`<div class="shot"><a href="${esc(it[7])}"><img src="${esc(it[7])}" loading="lazy" width="320" height="240" alt="${esc(it[0])} on a T-Deck Plus"></a></div>`:""}
+  <div class="row2"><div class="mk">${["pass","fail","skip"].map(v=>`<button type="button" data-k="${it.k}" data-v="${v}" aria-pressed="false">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div>
+   <input id="n-${it.k}" placeholder="Note (what you saw)" aria-label="Note for ${esc(it[0])}"></div>
+ </article>`).join("")}</section>`).join("");
+function paint(){let p=0,f=0,s=0;
+ all.forEach(it=>{const v=(st[it.k]||{}).v||"";document.getElementById("c-"+it.k).className="card "+(it[7]?"":"noimg ")+v;
+  document.querySelectorAll(`#c-${it.k} .mk button`).forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  const inp=document.getElementById("n-"+it.k);if(document.activeElement!==inp)inp.value=(st[it.k]||{}).note||"";
+  if(v==="pass")p++;else if(v==="fail")f++;else if(v==="skip")s++;});
+ document.getElementById("np").textContent=p;document.getElementById("nf").textContent=f;document.getElementById("ns").textContent=s;
+ document.getElementById("done").innerHTML=(p+f+s)+"<small> / "+all.length+"</small>";
+ document.getElementById("bars").innerHTML=A.map(a=>`<div class="area"><a href="#${a.id}">${esc(a.name)}</a><div class="bar">${a.items.map(it=>`<i class="${(st[it.k]||{}).v||""}" title="${esc(it[0])}"></i>`).join("")}</div><span class="cnt">${a.items.filter(it=>(st[it.k]||{}).v).length}/${a.items.length}</span></div>`).join("");}
+document.addEventListener("click",e=>{const b=e.target.closest(".mk button");if(!b)return;const k=b.dataset.k;st[k]=st[k]||{};st[k].v=st[k].v===b.dataset.v?"":b.dataset.v;save();paint();if(st[k].v==="fail")document.getElementById("n-"+k).focus();});
+document.addEventListener("input",e=>{if(!e.target.id||!e.target.id.startsWith("n-"))return;const k=e.target.id.slice(2);st[k]=st[k]||{};st[k].note=e.target.value;save();});
+document.getElementById("copy").addEventListener("click",async()=>{const L=["MeshDeck preview 1.0.0_261130m feature tour results"];
+ A.forEach(a=>{L.push("","## "+a.name);a.items.forEach(it=>{const r=st[it.k]||{};L.push(`- ${it[0]} (${LAB[it[1]](it[2])}): ${(r.v||"not tried").toUpperCase()}${r.note?" - "+r.note:""}`)})});
+ const t=L.join("\n"),o=document.getElementById("out");o.value=t;
+ try{await navigator.clipboard.writeText(t);document.getElementById("copied").hidden=false;o.hidden=true}catch(err){o.hidden=false;o.focus();o.select();document.getElementById("copied").hidden=true}});
+let armed=false;document.getElementById("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="Tap again to clear";setTimeout(()=>{armed=false;e.target.textContent="Reset"},3000);return}st={};save();armed=false;e.target.textContent="Reset";paint();});
+paint();
+}
+</script>
+</body>
+</html>
