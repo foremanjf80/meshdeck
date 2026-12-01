@@ -12,7 +12,7 @@ enum SetItem : int {
   SI_BRIGHT, SI_KBLIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_LOCK, SI_LOCKPIN, SI_SOUND, SI_VOL, SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_PWRSAVE, SI_BATTERY, SI_BIGTEXT,
   SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD,
   SI_TELBASE, SI_TELLOC, SI_TELENV,
-  SI_ROOMTRIES,
+  SI_DMRETRY, SI_ROOMTRIES,
   SI_ADVERT, SI_ADVERTF, SI_CLEARMSG, SI_CLEARCONTACTS, SI_DLMAP, SI_SDPREP, SI_SDMAPS, SI_BACKUP, SI_RESTORE, SI_SDUPDATE, SI_ABOUT,
   SI_COUNT
 };
@@ -22,7 +22,7 @@ static const char* LABELS[SI_COUNT] = {
   "Brightness", "Keyboard light", "Screen timeout (s)", "Time zone", "Always-on clock", "Lock screen", "Lock PIN", "Sounds", "Volume", "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "Power saver", "Battery", "Large chat text",
   "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
   "Share battery with", "Share position with", "Share sensors with",
-  "Room auto-login tries",
+  "DM retries", "Room auto-login tries",
   "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware from SD", "About"
 };
 
@@ -115,7 +115,7 @@ static bool isStepItem(int i) {
   switch (i) {
     case SI_SF: case SI_BW: case SI_CR: case SI_PATHMODE: case SI_POWER:
     case SI_BRIGHT: case SI_TIMEOUT: case SI_TZ: case SI_VOL: case SI_TOUCHMAP:
-    case SI_TBSPEED: case SI_ADVINT: case SI_ADVMOVE: case SI_ROOMTRIES:
+    case SI_TBSPEED: case SI_ADVINT: case SI_ADVMOVE: case SI_ROOMTRIES: case SI_DMRETRY:
       return true;
     default:
       return false;
@@ -236,6 +236,7 @@ void SettingsScreen::draw() {
       case SI_MANLON:  snprintf(v, sizeof(v), "%.5f", ui.set.man_lon / 1000000.0); break;
       case SI_AUTOADD: strcpy(v, (p->manual_add_contacts & 1) ? "manual" : "auto"); break;
       case SI_TELBASE: case SI_TELLOC: case SI_TELENV: strcpy(v, telemModeName(*telemMode(p, i))); break;
+      case SI_DMRETRY: if (ui.dmRetries()) snprintf(v, sizeof(v), "%u", (unsigned)ui.dmRetries()); else strcpy(v, "off"); break;
       case SI_ROOMTRIES: snprintf(v, sizeof(v), "%d", ui.autoLoginMaxTries()); break;
       case SI_SDMAPS:  snprintf(v, sizeof(v), "%d loaded  >", ui.sdmaps.count()); break;
       case SI_ADVERT: case SI_ADVERTF: case SI_SDUPDATE: case SI_BACKUP: case SI_RESTORE: strcpy(v, ">"); break;
@@ -300,6 +301,7 @@ void SettingsScreen::draw() {
   else if (item == SI_PATHMODE) c.print("L/R=change  must match your local mesh");
   else if (item == SI_LOCK) c.print("L/R=off/on/PIN  shows on wake; 0 on Home");
   else if (item == SI_LOCKPIN) c.print("enter=set a 4-digit PIN (turns PIN lock on)");
+  else if (item == SI_DMRETRY) c.print("L/R=change  resend a DM that gets no ACK");
   else if (item == SI_TZ) c.print(ui.set.tz_zone ? "enter=choose a zone" : "enter=choose a zone  L/R=offset");
   else if (item >= 0 && isTelemItem(item)) {
     // MeshCore only answers when battery may be read, so the others depend on it
@@ -441,6 +443,11 @@ void SettingsScreen::adjust(int dir) {
       int v = (*m <= TELEM_MODE_ALLOW_ALL) ? *m : TELEM_MODE_DENY;
       *m = (uint8_t)((v + (dir > 0 ? 1 : 2)) % 3);
       break;
+    }
+    case SI_DMRETRY: {      // off / 1 / 2 / 3, wraps so Enter cycles; own file, not DeckSettings
+      int n = ((int)ui.dmRetries() + dir + UITask::DM_RETRIES_MAX + 1) % (UITask::DM_RETRIES_MAX + 1);
+      ui.setDmRetries((uint8_t)n);
+      return;
     }
     case SI_ROOMTRIES: {
       int t = (int)ui.set.room_login_tries + dir;
