@@ -169,6 +169,7 @@ public:
   void onDiscoverResp(uint8_t node_type, const uint8_t* pub_key, int8_t snr_in4,
                       int8_t snr_out4, uint32_t tag) override;
   void onPacketRx(const mesh::Packet* pkt, int len, float rssi, uint32_t air_ms) override;
+  void onAdminResponse(const ContactInfo& from, uint32_t tag, const uint8_t* data, uint8_t len) override;
   void onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                      const uint8_t* path_snrs, uint8_t snr_count, float final_snr) override;
   void onTelemetryResponse(const ContactInfo& from, const uint8_t* lpp, uint8_t len) override;

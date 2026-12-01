@@ -152,6 +152,14 @@ public:
   // from the phone app's pending_telemetry so neither cancels the other.
   // Returns the request tag, or 0 if it could not be sent.
   uint32_t sendTelemetryRequest(const ContactInfo& to, uint32_t& est_timeout, bool& flood);
+  // Repeater admin screen: send a request (status, neighbours) to a server we
+  // are logged in to. Returns the tag its reply carries (0 = not sent); the
+  // reply goes to the UI's onAdminResponse(). A few can be in flight at once.
+  uint32_t sendAdminRequest(const ContactInfo& to, const uint8_t* req, uint8_t len, uint32_t& est_timeout);
+  // What the last OK login reply from this server said: its clock, and when
+  // we got it (our clock), and whether we are admin (1), guest (0) or the
+  // reply didn't say (-1). false if no reply seen this boot.
+  bool getLoginInfo(const uint8_t* prefix6, uint32_t& their_clock, uint32_t& our_clock, int8_t& is_admin) const;
 
 
 protected:
@@ -264,6 +272,15 @@ private:
   uint32_t pending_telemetry, pending_discovery;   // pending _TELEMETRY_REQ
   uint32_t pending_req;   // pending _BINARY_REQ
   uint32_t ui_pending_telemetry = 0;   // telemetry request sent from the device UI
+  // Repeater admin requests in flight (matched by tag + key prefix)
+  struct AdminReq { uint32_t tag; uint8_t prefix[4]; };
+  AdminReq admin_reqs[4];
+  uint8_t next_admin_req;
+  // Last OK login reply per server (repeater admin screen: clock, role)
+  struct LoginInfo { uint8_t prefix[6]; uint32_t their_clock, our_clock; int8_t is_admin; };
+  LoginInfo login_info[4];
+  uint8_t next_login_info;
+  void noteLoginInfo(const ContactInfo& contact, uint32_t their_clock, int8_t is_admin);
   BaseSerialInterface *_serial;
   AbstractUITask* _ui;
 
