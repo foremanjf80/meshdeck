@@ -83,6 +83,8 @@ public:
   // well it heard us, snr_out4 how well we heard it (both dB x 4).
   virtual void onDiscoverResp(uint8_t node_type, const uint8_t* pub_key, int8_t snr_in4,
                               int8_t snr_out4, uint32_t tag) {}
+  // every packet MeshCore parsed, before routing (drives the Traffic log)
+  virtual void onPacketRx(const mesh::Packet* pkt, int len, float rssi, uint32_t air_ms) {}
   // trace route result
   virtual void onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                              const uint8_t* path_snrs, uint8_t snr_count, float final_snr) {}

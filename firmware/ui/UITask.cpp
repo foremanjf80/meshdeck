@@ -6,6 +6,7 @@
 #include "CoverageLog.h"
 #include "TimeZones.h"
 #include "GpsPower.h"
+#include "TrafficLog.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -371,6 +372,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_BACKUP]    = new BackupScreen(*this, false);
   _screens[SCR_RESTORE]   = new BackupScreen(*this, true);
   _screens[SCR_TRAILS]    = new TrailsScreen(*this);
+  _screens[SCR_TRAFFIC]   = new TrafficScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -1543,6 +1545,11 @@ void UITask::chanSample(int noise_dbm) {
 
 void UITask::onRawRxBytes(float snr, float rssi, const uint8_t* raw, int len) {
   CovLog::onRx(snr, rssi, raw, len);       // no-op unless the coverage log is on
+}
+
+void UITask::onPacketRx(const mesh::Packet* pkt, int len, float rssi, uint32_t air_ms) {
+  g_traffic.add(*this, pkt, len, rssi, air_ms);
+  if (_cur == SCR_TRAFFIC && hw.isDisplayOn()) _dirty = true;
 }
 
 void UITask::onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
