@@ -325,8 +325,8 @@ void LockScreen::drawFace() {
     centered(c, 84, 2, C_FG_DIM, d);
   }
 
-  // unread count
-  int unread = ui.store.totalUnread();
+  // unread count (muted channels don't count, as on the status bar badge)
+  int unread = ui.unreadBadgeCount();
   char u[28];
   if (unread > 0) snprintf(u, sizeof(u), "%d unread message%s", unread, unread == 1 ? "" : "s");
   else strcpy(u, "No unread messages");
@@ -337,10 +337,11 @@ void LockScreen::drawFace() {
   DeckMsg* bm = nullptr;
   for (int t = 0; t < ui.store.numThreads(); t++) {
     DeckThread* th = ui.store.thread(t);
-    if (!th) continue;
+    if (!th || ui.threadMuted(th)) continue;   // muted channel: not shown here
     for (int i = (int)th->count - 1; i >= 0; i--) {
       DeckMsg* m = ui.store.msgAt(th, i);
       if (!m || (m->flags & MF_OUT)) continue;
+      if (ui.mutes.senderBlocked(m->sender)) continue;   // blocked: hidden everywhere
       if (!bm || m->ts > bm->ts) { bm = m; bt = th; }
       break;                               // newest incoming in this thread
     }
@@ -370,13 +371,18 @@ void LockScreen::drawFace() {
     if (nl) *nl = 0;
     char shown[50];
     ellipsize(shown, sizeof(shown), line);
-    bool sos = strncmp(line, "SOS", 3) == 0;   // SOS alerts stand out
-    c.setTextColor(sos ? C_RED : C_FG);
+    // SOS alerts stand out: MeshDeck text or MECP in red, drills in orange
+    bool sos = strncmp(line, "SOS", 3) == 0 || strncmp(line, "MECP/", 5) == 0;
+    bool drill = strncmp(line, "DRILL", 5) == 0 || strncmp(line, "MECP/3/D", 8) == 0;
+    c.setTextColor(drill ? C_ORANGE : sos ? C_RED : C_FG);
     c.setCursor(16, y + 22);
     c.print(shown);
   }
 
-  if (ui.sosActive()) centered(c, 170, 1, C_RED, "Your SOS beacon is on");
+  if (ui.sosActive()) {
+    if (ui.sosDrill()) centered(c, 170, 1, C_ORANGE, "Your SOS drill beacon is on");
+    else centered(c, 170, 1, C_RED, "Your SOS beacon is on");
+  }
 
   // unlock hint with an up arrow
   const int ax = SCREEN_W / 2, ay = 190;
