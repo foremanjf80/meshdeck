@@ -103,19 +103,19 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tr>
 <td>1</td>
 <td><strong>Repeater scan</strong> (was "repeater ping") <span class="st done">Built &middot; tested</span></td>
-<td>One press lists every repeater in direct range, with how well each hears you and how well you hear it. Pick one for its battery, uptime and more</td>
+<td>One press (S on Repeaters) lists every repeater in direct range, with how well each hears you and how well you hear it. Enter on a saved one logs in, then its battery, uptime and more are on the admin screen (item 18)</td>
 <td>Contacts, Heard, Repeaters</td>
 </tr>
 <tr>
 <td>2</td>
 <td><strong>Clearer delivery status</strong> <span class="st testing">Built &middot; testing</span></td>
-<td>Spell out what the small tick means (Delivered / Waiting / Not delivered), add one-key resend, and show how many repeaters echoed a message ("heard ×3")</td>
+<td>Spell out what the small tick means (Delivered / Waiting / Not delivered), resend a failed DM in place, and show how many repeaters echoed a message ("heard x3")</td>
 <td>Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>), DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>)</td>
 </tr>
 <tr>
 <td>3</td>
 <td><strong>Battery time left</strong> <span class="st done">Built &middot; tested</span></td>
-<td>"~14h" in the status bar from the recent drain rate, and a Battery screen with a history graph</td>
+<td>"~14h" on Home and in the status bar from the last hour's drain, and a Battery screen (Settings &gt; Battery) with a history graph</td>
 <td>Battery fix (<a href="https://github.com/meshdeck-os/meshdeck/issues/24">#24</a>), Power saver (<a href="https://github.com/meshdeck-os/meshdeck/issues/14">#14</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/30">#30</a>)</td>
 </tr>
 </tbody>
@@ -134,31 +134,31 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tbody>
 <tr>
 <td>4</td>
-<td><strong>Receive SOS, MECP-compatible:</strong> alarm and full-screen alert for an incoming emergency message, with sender, decoded codes, distance and "Show on map". Understands MeshDeck's own SOS text and <a href="https://github.com/mecp-org/MECP" target="_blank" rel="noopener">MECP</a> v1.4.1 <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Receive SOS, MECP-compatible:</strong> alarm and full-screen alert for an incoming emergency message, with sender, decoded codes, distance, "Show on map" and Acknowledge. Understands MeshDeck's own SOS text and <a href="https://github.com/mecp-org/MECP" target="_blank" rel="noopener">MECP</a> v1.4.1. Drills show as an orange practice alert with one chime <span class="st testing">Built &middot; testing</span></td>
 <td>Today MeshDeck can <em>send</em> an SOS, but an incoming one looks like any other chat line. MECP is already read by Wadamesh, the Colorado-Mesh desktop client and a MeshCore→ATAK bridge</td>
 <td>SOS (<a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/41">#41</a>), map</td>
 </tr>
 <tr>
 <td>5</td>
-<td><strong>SOS in MECP, ending on its own:</strong> send the beacon as MECP plus readable text, stop when acknowledged or after N sends, send "I am OK" when cancelled, and offer a Drill mode <span class="st testing">Built &middot; testing</span></td>
-<td>Less flood traffic, a beacon left on by mistake stops by itself, and drills stop people testing real SOS on Public</td>
+<td><strong>SOS that can end on its own, plus Drill mode:</strong> optional auto-stop after N sends, stops when acknowledged, an "I am OK" button afterwards, and a Drill button. MeshDeck's own SOS text stays the default; MECP + text is an opt-in Settings option ("SOS format") <span class="st testing">Built &middot; testing</span></td>
+<td>Less flood traffic, a beacon left on by mistake can stop by itself, and drills stop people testing real SOS on Public</td>
 <td><a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/41">#41</a></td>
 </tr>
 <tr>
 <td>6</td>
-<td><strong>Mute, block and filter:</strong> mute a sender or channel, block a node, hide keywords, collapse identical repeats into one line ("×5") <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Mute, block and collapse repeats:</strong> mute a channel, block a node, and collapse identical repeats into one line ("x5"). Keyword filters and muting one sender are left for later <span class="st testing">Built &middot; testing</span></td>
 <td>Asked for by users on busy meshes: one sender repeating the same message several times an hour wastes attention and storage</td>
 <td>Chat, Contacts</td>
 </tr>
 <tr>
 <td>7</td>
-<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, quick reply, optional PIN <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Lock screen:</strong> big clock, unread count, latest message preview, battery time left, optional 4-digit PIN (off by default; quick reply left for later) <span class="st testing">Built &middot; testing</span></td>
 <td>Most-used screen when the T-Deck sits in a pocket</td>
 <td>Home (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>)</td>
 </tr>
 <tr>
 <td>8</td>
-<td><strong>Backup and restore</strong> to the SD card: identity, contacts, channels, radio settings, pins <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Backup and restore</strong> to the SD card, by hand from Settings: identity, contacts, channels, radio and MeshDeck settings, pins (not the Wi-Fi password) <span class="st testing">Built &middot; testing</span></td>
 <td>A Fresh install, the Launcher or a corrupted filesystem loses your identity, contacts and channel keys; today only display settings and pins survive</td>
 <td>Settings, <a href="https://github.com/meshdeck-os/meshdeck/issues/30">#30</a>, <a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a></td>
 </tr>
@@ -188,19 +188,19 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>13</td>
-<td><strong>Automatic DM retries</strong> (optional): resend a DM that wasn't acknowledged, up to N times <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Automatic DM retries</strong> (optional, off by default): resend a DM that wasn't acknowledged, up to 1-3 times <span class="st testing">Built &middot; testing</span></td>
 <td>Pairs with the longer DM wait (<a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>) and the resend key in #2. An idea from Meck</td>
 <td>#2, <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a></td>
 </tr>
 <tr>
 <td>14</td>
-<td><strong>Trails:</strong> record a GPX track to the SD card, show it on the map, export it <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Trails:</strong> record a GPX track to the SD card and show it on the map; the file opens in any mapping app, so no export step <span class="st testing">Built &middot; testing</span></td>
 <td>Natural next step after pins; useful for hiking and search</td>
 <td>Pins (<a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a>)</td>
 </tr>
 <tr>
 <td>15</td>
-<td><strong>Coverage logging:</strong> log each received packet's signal with your GPS position to SD (CSV), for community coverage maps <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Coverage logging</strong> (off by default): log each received packet's signal with your GPS position to SD (CSV), for community coverage maps <span class="st testing">Built &middot; testing</span></td>
 <td>Helps people place repeaters; uses the GPS the Plus already has</td>
 <td>GPS Info (<a href="https://github.com/meshdeck-os/meshdeck/issues/31">#31</a>)</td>
 </tr>
@@ -246,7 +246,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tbody>
 <tr>
 <td>16</td>
-<td><strong>Traffic log:</strong> every packet from the last hour (type, from, route, RSSI, SNR, age); select one for details <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Traffic log</strong> (from the Noise screen): the last 100 packets, up to an hour old (type, from, route, RSSI, SNR, age); select one for details <span class="st testing">Built &middot; testing</span></td>
 <td>For working out why a message didn't arrive or what's filling the channel</td>
 </tr>
 <tr>
@@ -261,7 +261,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>19</td>
-<td><strong>Quick panel:</strong> one screen of toggles (Wi-Fi, Bluetooth, GPS, sounds, lock, keyboard light, advert, Power saver) plus brightness and volume <span class="st testing">Built &middot; testing</span></td>
+<td><strong>Quick panel:</strong> one screen of tiles (Wi-Fi, Bluetooth, GPS, sounds, keyboard light, advert, Power saver, Settings) plus brightness and volume; swipe down from the status bar to open <span class="st testing">Built &middot; testing</span></td>
 <td>Fewer trips into Settings</td>
 </tr>
 <tr>
@@ -286,7 +286,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 <tr>
 <td>24</td>
-<td><strong>Clearer Path mode setting:</strong> "1 byte (default)", "2 bytes", "3 bytes" with a hint that it must match your local mesh <span class="st done">Built &middot; tested</span></td>
+<td><strong>Clearer Path mode setting:</strong> "1 byte/hop (default)", "2 bytes/hop", "3 bytes/hop" with a hint that it must match your local mesh <span class="st done">Built &middot; tested</span></td>
 <td>Tiny; the bare 1/2/3 confused people in the original Reddit thread</td>
 </tr>
 <tr>
@@ -315,221 +315,368 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tr>
 <td>27</td>
 <td><strong>Map download: show the real error</strong> <span class="st done">Built &middot; tested</span></td>
-<td>Today every failure says "HTTP error". The map files on the server are fine, so it's the device's connection failing (TLS, memory with Bluetooth on, Wi-Fi); show the code and a hint. Tiny</td>
+<td>Every failure used to say "HTTP error". Now it names the cause (DNS, TLS, no answer, HTTP status, SD full), retries a failed connection once, and never keeps a cut-off map. The real fix: TLS now uses PSRAM, so downloads work with Bluetooth on. Enter twice to download</td>
 </tr>
 <tr>
 <td>28</td>
 <td><strong>Touch in the first-run radio picker</strong> <span class="st testing">Built &middot; testing</span></td>
-<td>It takes taps, but a row needs one tap to select and a second to choose, which isn't obvious. One tap to choose, or a hint</td>
+<td>A row needed one tap to select and a second to choose, which wasn't obvious. Now one tap chooses, the list scrolls by dragging, and a hint line says so</td>
 </tr>
 <tr>
 <td>29</td>
 <td><strong>Touch scrolling in Settings</strong> <span class="st testing">Built &middot; testing</span></td>
-<td>Settings has no touch support yet; drag to scroll, tap to select</td>
+<td>Settings had no touch support; now drag to scroll, tap a row to highlight it and tap again to change it</td>
 </tr>
 <tr>
 <td>30</td>
 <td><strong>GPS power saving:</strong> wake the GPS every N minutes for a fix and the time, then switch it off <span class="st testing">Built &middot; testing</span></td>
-<td>Big battery saving for people who only need an occasional position. <code>gps_interval</code> already exists in prefs</td>
+<td>Settings &gt; GPS module: off, on, or every 5 / 15 / 30 / 60 min. Big battery saving for people who only need an occasional position. Stored in the existing <code>gps_interval</code> pref</td>
 </tr>
 <tr>
 <td>31</td>
 <td><strong>Letter shortcuts on Home:</strong> press the tile's letter to open it (M for Map, S for Settings) <span class="st testing">Built &middot; testing</span></td>
-<td>E and A are taken by Edit and Apps (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>), so those two need a rule (e.g. Alt+letter, or skip them)</td>
+<td>E and A keep Edit and Apps (<a href="https://github.com/meshdeck-os/meshdeck/issues/32">#32</a>). Where several tiles share a letter (S: SOS, Settings), the letter only selects; press it again for the next, Enter opens</td>
 </tr>
 <tr>
 <td>32</td>
 <td><strong>Keyboard reliability:</strong> backspace always gets you out of a screen, and the keyboard recovers by itself if it stops answering <span class="st testing">Built &middot; testing</span></td>
-<td>Map download kept every backspace, so it could never be left with backspace (fixed on branch <code>fix/backspace-back</code>, along with the Terminal ignoring the 0x7F backspace code). Users also see the keyboard stop now and then until a reboot; the keyboard and touch share one I2C bus, which is only cleared at boot, so a stuck bus would kill both. Needs a report of what still works when it happens before the recovery part is built</td>
+<td>Backspace now leaves Map download, and the Terminal takes the 0x7F backspace code. The keyboard and touch share one I2C bus that was only cleared at boot; now a keyboard that stops answering gets the bus reset while running. A "123" chip shows when the Alt+C number layer is on</td>
 </tr>
 </tbody>
 </table></div>
 <h2>Details</h2>
 <details>
 <summary><b>1. Repeater scan</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/01-repeater-scan.png" width="480" alt="Mockup: Repeater scan listing four repeaters with SNR both ways"></p>
-<p><strong>What it does.</strong> Repeaters → <strong>s</strong> (or a Scan button) sends one zero-hop "who's there" request. Every repeater in direct range answers, and the list fills in as replies arrive (about 10 s):</p>
+<p><img loading="lazy" src="img/shots/repeater-scan.png" width="480" alt="Repeater scan listing a repeater with signal both ways"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
+<p><strong>What you get.</strong> Repeaters → <strong>S</strong> sends one zero-hop "who's there" request. Every repeater in direct range answers, and the list fills in over about 15 s:</p>
 <ul>
 <li><strong>Hears you</strong>: the SNR the repeater heard <em>your</em> request at (it's in the reply).</li>
 <li><strong>You hear</strong>: the SNR <em>you</em> heard its reply at.</li>
-<li><strong>Tag</strong>: <em>Contact</em> (saved), <em>Heard</em> (in Heard but not saved) or <em>New</em> (never seen; shows the key prefix until an advert names it).</li>
-<li>Colour and bars by quality: green ≥ 5 dB, yellow 0–5, orange down to −7, red below.</li>
+<li><strong>Tag</strong>: <em>Contact</em> (saved), <em>Heard</em> (in Last heard but not saved) or <em>New</em> (shown by key prefix until an advert names it).</li>
+<li>Colour and bars by quality: green ≥ 5 dB, yellow 0–5, orange down to −7, red below. Sorted best first, by the weaker of the two directions.</li>
+<li><strong>Enter</strong> on a Contact row does what Enter does on the Repeaters list: log in, then the admin screen (item 18) with battery, uptime, noise floor and more. Heard and New rows just say they aren't in Contacts yet.</li>
+<li>Scans are spaced 30 s apart, and the screen shows "Next scan in 24s".</li>
 </ul>
-<p><strong>Enter</strong> on a repeater opens its details: battery, uptime, noise floor, last RSSI/SNR. These come from the same status request the phone app uses, so they need a login (guest is enough where the repeater allows it); without one, the screen shows only the scan data. <strong>a</strong> adds a New or Heard repeater to Contacts.</p>
-<p><strong>How (no protocol changes).</strong> MeshCore repeaters already answer this: the companion sends a control packet (<code>CTL_TYPE_NODE_DISCOVER_REQ</code>, zero-hop) and each repeater replies with <code>CTL_TYPE_NODE_DISCOVER_RESP</code>, carrying the inbound SNR and its public key (<code>simple_repeater/MyMesh.cpp</code>, <code>onControlDataRecv</code>). Repeaters rate-limit replies to 4 every 2 minutes, so the screen shows a cooldown ("Next scan allowed in 24 s") rather than letting people spam it.</p>
-<p><strong>Why "scan" rather than ping.</strong> Pinging one repeater at a time answers "is <em>this</em> one up?"; a scan answers "which repeaters can I actually use from here?", which is what people want when they're placing a node or walking around. Single-repeater ping is still there via Enter.</p>
+<p><strong>How (no protocol changes).</strong> MeshCore repeaters already answer this: the request is <code>CTL_TYPE_NODE_DISCOVER_REQ</code> (zero-hop) and each repeater replies with <code>CTL_TYPE_NODE_DISCOVER_RESP</code>, carrying the inbound SNR and its public key. Repeaters answer at most 4 requests every 2 minutes, hence the 30 s spacing. The phone app still gets control packets as before.</p>
+<p><strong>Changed from the proposal:</strong> there's no separate details page per repeater; battery, uptime and the rest come from the admin screen after login (item 18). There's no <strong>a</strong> key to add a New or Heard repeater to Contacts.</p>
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/15-repeater-scan.png" target="_blank" rel="noopener">repeater scan</a>.</p>
 </details>
 <details>
 <summary><b>2. Clearer delivery status</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/02-delivery.png" width="480" alt="Mockup: chat with Delivered, Not delivered and Waiting states"></p>
-<p>MeshDeck already tracks delivery: a green double tick when the ACK comes back, "..." while waiting, a red "x" on failure. They're small and easy to miss, and there's nothing to do about a failure. This makes them obvious and useful:</p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p>Outgoing messages now say in words what the small tick meant:</p>
 <ul>
-<li><strong>Delivered</strong> in green next to the tick on the latest message (older ones keep just the tick), with "2 hops, 3 s" under it: the route length and how long the ACK took.</li>
-<li><strong>Waiting 12 s</strong> counting up while it waits (up to the 30 s from <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>).</li>
-<li><strong>Not delivered</strong> in red, with <strong>r = resend</strong> on the selected message.</li>
-<li><strong>heard ×3</strong>: how many times we heard our own message repeated by repeaters. For channel messages this is the only feedback there is ("did anyone pick it up?"); for flood DMs it shows it left the neighbourhood even before the ACK.</li>
-<li>Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>) on an outgoing message gets the same: sent time, delivered time, round trip, echoes.</li>
+<li><strong>Delivered</strong> in green under your newest DM, with the route and ACK time ("2 hops, 3.1s" or "flood, 9.4s"). Older delivered DMs keep just the tick.</li>
+<li><strong>Waiting 12s</strong>, counting up, while a DM waits (at least 30 s for flood, from <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>).</li>
+<li><strong>Not delivered</strong> in red, with "tap to resend". Resending reuses the same bubble, which goes back to Waiting; no second copy. You can also resend from Chat actions ("Resend failed message") or with <strong>r</strong> in Message info.</li>
+<li><strong>heard x3</strong>: how many repeaters were heard re-sending our own message. Channel bubbles show "heard x3", or "no repeat heard" under the newest one. Flood DMs show it next to Waiting. Direct-route DMs aren't counted (their path can't tell who sent the repeat).</li>
+<li><strong>Message info</strong> (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>) on an outgoing message shows the status, flood or known route and hop count, ACK time, and which repeaters repeated it. Chat actions gets "Sent message info" for keyboard users.</li>
+<li>Fixes a bug on the way: each DM now has its own ACK timer, so sending a second DM before the first was answered no longer leaves the first on "..." forever or marks the wrong one failed.</li>
+<li>DMs still waiting when the T-Deck was switched off load as Not delivered.</li>
 </ul>
-<p>No protocol changes: the ACK is already matched, and the echoes are our own packet's hash coming back.</p>
+<p>No protocol changes and no new settings. The detail (send time, ACK time, repeaters heard) is kept in RAM for the last 12 sends; the saved message format is unchanged.</p>
+<p><strong>Changed from the proposal:</strong> resend is a tap (or <strong>r</strong> in Message info / Chat actions) rather than a key on the chat screen.</p>
 </details>
 <details>
 <summary><b>3. Battery time left</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/03-battery.png" width="480" alt="Mockup: Battery screen with 78%, about 14 h left and a 6 h graph"></p>
+<p><img loading="lazy" src="img/shots/battery-charging.png" width="480" alt="Battery screen while on USB power"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones. Taken while charging: after an hour on battery it shows the time left, drain and the level graph.</em></p>
 <ul>
-<li><strong>Status bar:</strong> "~14h" next to the battery icon once there's an hour of history (hidden while charging, or when the estimate is unreliable).</li>
-<li><strong>Battery screen</strong> (Enter on the battery card/tile, or from Settings): percent, voltage, "About 14 h left at the last hour's use", drain rate, time since full, screen-on share, Power saver state, and a graph you can switch between 6 h, 24 h and 7 days, with plug/unplug marked.</li>
-<li><strong>Estimate:</strong> a smoothed drain rate over the last hour of battery-only time (in %/h, from the calibrated reading from <a href="https://github.com/meshdeck-os/meshdeck/issues/24">#24</a>), so screen-on bursts don't swing it wildly. With Power saver on, it uses the saver's rate.</li>
-<li><strong>History:</strong> one sample every 5 minutes in RAM; optionally saved to the SD card so it survives a restart.</li>
+<li><strong>Home and status bar:</strong> "~14h left" on Home and "14h" in the status bar, once there's an hour of on-battery history.</li>
+<li><strong>Battery screen</strong> (Settings → Battery): level, voltage, time left, drain rate, time on battery, how much of the last hour the screen was on, Power saver state, and a graph of the level over 6 h, 24 h or 7 days (left/right, 1/2/3 or tap to switch). Time on USB power is marked in yellow along the bottom.</li>
+<li><strong>Estimate:</strong> the slope of the battery level over the last hour on battery, sampled once a minute, so a few minutes of screen-on use don't swing it. It uses the calibrated reading from <a href="https://github.com/meshdeck-os/meshdeck/issues/24">#24</a>, with decimals. Plugging in or unplugging starts the hour again.</li>
+<li><strong>History:</strong> one sample every 5 minutes in RAM (2 KB for 7 days). It starts again after a restart.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> the screen opens from Settings only (no Home tile). History isn't saved to the SD card. Plug/unplug is shown as a yellow USB band rather than markers.</p>
 <p>Cairn has a similar Battery page (described in its <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/boards/wio-tracker-l2-pro.md#features" target="_blank" rel="noopener">L2 Pro docs</a>).</p>
 </details>
 <details>
 <summary><b>4. Receive SOS (MECP-compatible)</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/04-sos-received.png" width="480" alt="Mockup: full-screen SOS received alert with map, acknowledge and silence buttons"></p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
-<li><strong>What counts as an SOS:</strong> MeshDeck's own SOS text (as sent by <a href="https://github.com/meshdeck-os/meshdeck/issues/37">#37</a>/#41), or any message starting <code>MECP/</code> with an emergency code, on any channel or DM.</li>
-<li><strong>Alert:</strong> full screen over whatever is open, with sender, channel, time, the readable text, decoded MECP codes (from MECP's CC0 <code>SPEC.md</code>), position, distance and bearing, and how many beacons have arrived.</li>
-<li><strong>Sound:</strong> an alarm that repeats until silenced. It follows the Sounds setting, with its own on/off ("SOS alarm") so people can keep it even with other sounds off.</li>
-<li><strong>Buttons:</strong> <strong>Show on map</strong> (centres the map on the position, with a red marker), <strong>Acknowledge</strong> (replies with the MECP acknowledgement <code>B02</code> on the same channel, which also stops a #5 beacon), <strong>Silence</strong> (stops the sound; the alert stays in the chat, highlighted).</li>
-<li>Repeated beacons from the same sender update the same alert rather than stacking new ones.</li>
+<li><strong>What counts as an SOS:</strong> MeshDeck's own SOS text ("SOS! Bob needs help @ lat,lon", or the pin version), or a MECP message ("MECP/&lt;severity&gt;/&lt;codes&gt; text"), in any channel or DM. Decoded codes: B01 beacon active, B02 acknowledged, B03 cancelled / I am OK, D01 drill. Other codes are shown as sent. The decoder is written from MECP's public CC0 spec.</li>
+<li><strong>Alert:</strong> the screen wakes and a full-screen alert opens over whatever was showing, including the lock screen (item 7): sender, channel (or DM / room), how long ago, the text, the decoded meaning and severity, position, distance and bearing (when both positions are known), and how many beacons have come in.</li>
+<li><strong>Buttons:</strong> <strong>Show on map</strong> (centres the map; open alerts are red SOS markers on both maps), <strong>Acknowledge</strong> (replies in the same channel or DM with "SOS received - &lt;name&gt;", or "MECP/2/B02 SOS received - &lt;name&gt;" to a MECP SOS; this also stops a MeshDeck beacon, see item 5), <strong>Silence / Close</strong>.</li>
+<li><strong>Sound:</strong> an alarm every 2.5 s for up to 90 s. It follows the Sounds setting and stops when silenced, when the alert is closed, or when the sender cancels.</li>
+<li><strong>Drills</strong> (MECP D01, or text starting "DRILL - SOS!") open the alert in orange as a practice alert, with one short chime and no alarm.</li>
+<li>Repeats from the same sender in the same channel or DM update one alert. Other people's acknowledgements and "I am OK" messages update it too.</li>
+<li><strong>Safety details:</strong> keys typed in the first 0.8 s after the alert appears are ignored, so typing in a chat can't press a button. SOS messages more than 30 min old (room backlog) are ignored. During a voice call the alert waits (one toast), since leaving the call screen would hang up.</li>
+<li><strong>History:</strong> the SOS screen has a "Received" row with the last 8 alerts (RAM only, until restart).</li>
+<li><strong>Setting:</strong> Settings → <strong>SOS alerts</strong>, on by default; turning it off stops the alarm and the full-screen alert. Stored in its own small file (<code>/sos.cfg</code>), not in the main settings.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> the alarm follows the Sounds setting; there's no override that sounds it with other sounds off.</p>
 </details>
 <details>
 <summary><b>5. SOS in MECP, ending on its own</b> <span class="st testing">Built &middot; testing</span></summary>
-<p>No new screen; changes what the existing SOS sends:</p>
+<p><img loading="lazy" src="img/shots/sos-screen.png" width="480" alt="SOS screen with Start SOS and Drill buttons"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
+<p>No new screen; adds options to the existing SOS. All new options are off by default, so the beacon behaves as today until you change something.</p>
 <ul>
-<li><strong>Message:</strong> <code>MECP/0/B01 P05 54.50000,-3.03125 SOS! Help needed at Lakeside camp</code>: machine-readable codes first, readable text after, so both people and MECP tools understand it.</li>
-<li><strong>Stops by itself</strong> when someone acknowledges with <code>B02</code>, or after N sends (default 10, setting), and the SOS screen says which ("Acknowledged by Sam" / "Stopped after 10 sends").</li>
-<li><strong>Cancel</strong> sends <code>B03</code> ("I am OK") once, so people who saw the SOS know.</li>
-<li><strong>Drill mode</strong> sends <code>D01</code> instead of <code>B01</code> and says DRILL on both ends, so groups can practise without a real alarm.</li>
+<li><strong>Format:</strong> MeshDeck's own SOS text stays the default. Settings → <strong>SOS format: MeshDeck / MECP + text</strong> is opt-in. With MECP the beacon reads <code>MECP/0/B01 P05 54.50000,-3.03125 SOS! Help needed at Lakeside camp</code>: the MECP codes first, so MECP apps understand it, then the normal MeshDeck text. The format is fixed when a beacon starts.</li>
+<li><strong>Auto-stop:</strong> Settings → <strong>SOS auto-stop: never / after 5 / 10 / 20 sends</strong> (default never, as today).</li>
+<li><strong>Stops when acknowledged:</strong> MECP B02, or a reply in the beacon's channel (or a DM) that says "SOS received" or "ack" and names you. A MeshDeck pressing Acknowledge on the alert (item 4) sends exactly that.</li>
+<li><strong>After it stops,</strong> the SOS screen says why ("Stopped by you", "Acknowledged by Sam", "Stopped after 10 sends") and offers one button to send "SOS cancelled - I am OK" (MECP B03 if MECP was used) to the same channel, or Done. Nothing extra is sent unless you press it.</li>
+<li>While the beacon runs, the red screen shows how many have gone out.</li>
+<li><strong>Drill mode:</strong> a <strong>Drill</strong> button sits next to Start SOS. A drill beacon is orange and every message is marked: "DRILL - SOS! ..." in MeshDeck text, or "MECP/3/D01 B01 ..." in MECP. Its end message is "DRILL - SOS cancelled - drill over" (MECP D03). Receiving MeshDecks show an orange practice alert with one short chime, not the alarm. Left/right on the trackball moves between Start and Drill and never starts a beacon.</li>
+<li><strong>Tip for drills:</strong> pick a private test channel on the SOS screen rather than Public, so people outside the group don't see practice messages.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> MECP is an opt-in option rather than the new default; auto-stop defaults to never rather than 10; cancelling no longer sends "I am OK" by itself, it's a button you choose to press.</p>
 </details>
 <details>
 <summary><b>6. Mute, block and filter</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/06-mute-block.png" width="480" alt="Mockup: message options menu with Mute, Block and Hide words"></p>
-<p>From the message long-press menu (and the contact's menu):</p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
-<li><strong>Mute sender:</strong> hide their messages in this channel; a "1 muted" note at the top lets you show them again.</li>
-<li><strong>Mute channel:</strong> no unread badge or sound for that channel (still readable).</li>
-<li><strong>Block node:</strong> hide them everywhere and never auto-add them. Unblock from Settings → Blocked.</li>
-<li><strong>Hide messages with words…:</strong> a short keyword list, applied to channels only (never DMs).</li>
-<li><strong>Collapse repeats (on by default):</strong> the same text from the same sender within an hour becomes one line with "×5".</li>
+<li><strong>Mute channel:</strong> from the Channels menu (Mute / Unmute) or Chat actions in the channel ("/" or long-press). Messages are still stored, shown and counted as unread, but never beep, pop up or wake the screen, and don't add to the red unread badge. The channel shows a "muted" tag and a grey unread dot. A mute follows the channel's key, not its slot, so a new channel in the same slot doesn't inherit it.</li>
+<li><strong>Block node:</strong> Block / Unblock at the end of a contact's menu; blocked contacts get a red "blocked" tag. DMs from them aren't stored and make no sound. Room posts are matched by the author's key. Channel messages only carry "Name: text", so channel lines are matched by sender name; older lines are hidden too and come back after Unblock.</li>
+<li><strong>Collapse repeats</strong> (always on, channels only): the same text from the same sender within an hour isn't added as a new line; the earlier line gets "x2", "x3"... and the repeat doesn't add to unread or beep. Existing message history loads unchanged.</li>
+<li>Up to 16 muted channels and 32 blocked nodes, saved in their own small file (<code>/mute.cfg</code>). The radio still receives and repeats everything as normal; this only changes what MeshDeck shows.</li>
 </ul>
-<p>Lists are saved with the other settings. Hidden messages are still received and still relayed by repeaters as normal; this only affects what MeshDeck shows.</p>
+<p><strong>Changed from the proposal:</strong> not built yet: muting one sender, keyword filters, "never auto-add" for blocked nodes, and a Settings list of blocked nodes. Collapse repeats has no on/off setting.</p>
 </details>
 <details>
 <summary><b>7. Lock screen</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/07-lock-screen.png" width="480" alt="Mockup: lock screen with big clock, unread preview and PIN entry"></p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
-<li><strong>When:</strong> after the screen times out (setting: off / on wake), or with a key from anywhere.</li>
-<li><strong>Shows:</strong> clock, date, unread count, the latest message preview (setting to hide the text), battery time left (#3).</li>
-<li><strong>Unlock:</strong> any key, or a 4-digit PIN if one is set. <strong>r</strong> opens a quick reply to the latest message without unlocking the rest.</li>
-<li><strong>Pocket-safe:</strong> while locked, the trackball and touch do nothing except wake the screen, so nothing gets sent by accident.</li>
-<li>An incoming SOS (#4) always shows over the lock screen.</li>
+<li><strong>Setting:</strong> Settings → <strong>Lock screen</strong>: off (default) / on / on with PIN. <strong>Lock PIN</strong> sets a 4-digit PIN (type it twice); saving one turns the PIN lock on.</li>
+<li><strong>When:</strong> when the screen times out (or dims, with Always-on clock on), at start-up, and with <strong>0</strong> on Home to lock now.</li>
+<li><strong>Shows:</strong> big clock, date, unread count, the latest message (sender, where, how long ago, first line; red for SOS / MECP, orange for drills), battery with "~Xh left" (item 3), and a line while your own SOS or drill beacon is on. Muted channels and blocked nodes are left out, as in Chat.</li>
+<li><strong>Unlock:</strong> trackball click, Enter or swipe up. A tap does nothing, so a touch in a pocket can't unlock it. With a PIN, the keypad opens: type the digits on the keys with numbers printed on them, or roll and click, or tap. After 5 wrong PINs there's a 30 s wait.</li>
+<li>The lock is drawn over the screen you were on, so unlocking takes you back there, and the old screen never flashes up on wake.</li>
+<li><strong>Not blocked:</strong> the incoming SOS alert (item 4) always shows over the lock, so Acknowledge and Silence work without the PIN. Ringing calls (beta) and toasts also show. First-boot setup is never locked.</li>
+<li><strong>Forgot the PIN:</strong> type <code>lock off</code> in a USB serial monitor.</li>
+<li>Stored in its own small file (<code>/lock.cfg</code>); the main settings are unchanged.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> no quick reply from the lock screen yet; "lock now" is <strong>0</strong> on Home rather than a key from any screen; only Enter, click or swipe up unlock (not any key).</p>
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/10-lock-screen.png" target="_blank" rel="noopener">lock screen</a>.</p>
 </details>
 <details>
 <summary><b>8. Backup and restore</b> <span class="st testing">Built &middot; testing</span></summary>
-<p><img loading="lazy" src="img/08-backup.png" width="480" alt="Mockup: Back up to SD card dialog with private key warning and optional passphrase"></p>
+<p><img loading="lazy" src="img/shots/backup-confirm.png" width="480" alt="Back up to SD card confirmation with the private key warning"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
-<li><strong>(a) Automatic mirror:</strong> radio settings and node name to SD, like <code>/meshdeck/config.bin</code> already does for display settings. No secrets.</li>
-<li><strong>(b) Manual full backup:</strong> Settings → <strong>Back up to SD card</strong> writes identity, contacts, channels, radio settings and pins to one file named by date. <strong>Restore from SD card</strong> picks a file and restores after a confirm. On first boot with an empty identity, MeshDeck offers a restore before the setup wizard.</li>
-<li><strong>(c) Secrets:</strong> the file holds the private key and channel keys, so the dialog says so plainly. Optional passphrase encryption (the maintainer's call whether that's needed, or a clear warning is enough).</li>
-<li>Works across a Fresh install and the Launcher, which is exactly when people lose their identity today.</li>
+<li><strong>Back up to SD card</strong> (Settings, next to the other SD actions) first shows what gets saved and says plainly: "This file contains your private key and channel keys. Anyone with the SD card can impersonate this node."</li>
+<li>It writes a new folder, <code>/meshdeck/backup/&lt;date-time&gt;/</code>, with copies of the identity, contacts, channels, node and radio prefs, MeshDeck settings, map pins, and the small per-feature settings files (mute/block, lock, SOS, DM retries, Bluetooth, coverage log). Plus a <code>manifest.txt</code> with date, version, node name, key prefix and each file's size and CRC-32. Every file is read back after writing; a cut-short backup has no manifest and shows as incomplete.</li>
+<li><strong>Not copied:</strong> the Wi-Fi password, saved room logins and message history.</li>
+<li><strong>Restore from SD card</strong> lists backups newest first. Opening one checks every file and shows ok / missing / damaged, and whether it's this node's identity or another's. Incomplete or damaged backups are refused. Restoring asks twice, with Cancel highlighted first; it copies each file to a temporary file, checks it, and only swaps them in once all are good, then restarts. Older backups without the per-feature files still restore and leave those settings as they are.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> manual only: no automatic mirror of radio settings, and no restore offer on first boot. Not built: optional passphrase encryption (the maintainer's call whether that's needed, or a clear warning is enough). For now the screens say to keep the card safe.</p>
 </details>
 <details>
 <summary><b>9. Open chats at the first unread message</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/09-unread-jump.png" width="480" alt="Mockup: chat with a '3 new' divider and a jump-to-newest button"></p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
-<li>Opening a chat with unread messages scrolls to the first unread one, with a <strong>"3 new"</strong> line above it.</li>
-<li>While scrolled up, a <strong>"v 1 more"</strong> button (or "v newest") sits above the input bar; Enter on it, or a tap, jumps to the newest.</li>
-<li>The line clears when you leave the chat.</li>
+<li>Opening a chat (or switching to its tab) with unread messages scrolls so the first unread one sits near the top, with a blue <strong>"3 new"</strong> line above it. The line clears when you leave.</li>
+<li>While scrolled up, a pill above the input bar says <strong>"v 2 more"</strong> (messages below you haven't seen) or <strong>"v newest"</strong>. Tap it, or press Enter / click with an empty input line, to jump to the newest. No letter key is taken.</li>
+<li>Messages that arrive while you're scrolled up no longer push the view; they add to the pill's count.</li>
+<li>Unread counts are fairer: on leaving, a message counts as read if it was fully on screen when you last touched a key, the trackball or the screen. Messages that only arrived while the T-Deck sat untouched (say, in a pocket) stay unread.</li>
 </ul>
-<p>Small, uses the unread counts MeshDeck already keeps.</p>
+<p>No settings or saved data change.</p>
 </details>
 <details>
 <summary><b>10. Named time zones with daylight saving</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/10-time-zone.png" width="480" alt="Mockup: time zone picker with US Central selected"></p>
+<p><img loading="lazy" src="img/shots/time-zone.png" width="480" alt="Time zone picker with the time in each zone"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
-<li>Settings → Time zone becomes a list of common zones (US, Europe, Australia/NZ and a few more), each with its daylight-saving rule, plus <strong>Custom offset</strong> (today's behaviour).</li>
-<li>Shows the current time in each zone and when the next switch happens.</li>
-<li>Rules stored as POSIX TZ strings (e.g. <code>CST6CDT,M3.2.0,M11.1.0</code>), which the ESP32's C library already handles: no database needed.</li>
-<li>Existing settings migrate: a saved offset becomes Custom.</li>
+<li>Settings → <strong>Time zone</strong> opens a list of 25 common zones, each with its daylight-saving rule, plus <strong>Custom offset</strong> (the old behaviour). Half-hour zones (India, Adelaide, Newfoundland) now work too.</li>
+<li>Each row shows the time there now; a line under the list says what's in force and when it next changes ("CST now; CDT from 8 Mar 2027"). One tap or Enter sets a zone.</li>
+<li>Existing users keep their fixed offset until they pick a zone.</li>
+<li>Checked against the system zoneinfo database every 30 minutes from 2025 to 2028 for all 25 zones, with no differences.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> the rules are worked out in MeshDeck's own small table rather than through the C library's <code>TZ</code> variable, because <code>TZ</code> is global and MeshCore's clock drivers expect UTC.</p>
 </details>
 <details>
 <summary><b>11. Safer saves</b> <span class="st done">Built &middot; tested</span></summary>
-<p>No screen. Today <code>DataStore.cpp</code>'s <code>openWrite()</code> opens the old file for writing, which empties it, before the new data goes in (contacts, channels, prefs). A reset, power loss or full filesystem in between leaves an empty or half-written file, and the contacts or channels are gone. Instead: write <code>contacts3.tmp</code>, check it, then rename it over <code>contacts3</code> (same for channels and prefs). Optionally, wait to write until the screen goes dark (at most a few minutes), so saving after a burst of adverts doesn't make the UI stutter.</p>
+<p>No screen. Saving prefs, contacts or channels used to empty the old file before writing the new one, so a reset, power loss or full filesystem in between could lose them. Now:</p>
+<ul>
+<li>Each save writes <code>&lt;name&gt;.tmp</code> and only swaps it in once every write has worked. A failed write keeps the old file.</li>
+<li>At start-up, a save that was cut short is finished or discarded: if both files exist the old one is intact and the <code>.tmp</code> is dropped; if only the <code>.tmp</code> exists it's complete and is renamed into place.</li>
+</ul>
+<p><strong>Changed from the proposal:</strong> the "wait until the screen is dark before saving" idea was left out.</p>
 </details>
 <details>
 <summary><b>12. Telemetry on the device</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/12-telemetry.png" width="480" alt="Mockup: contact screen with telemetry readings and who-can-read-mine settings"></p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
 <ul>
-<li><strong>Contact screen:</strong> a Telemetry card with what the contact shares (battery, temperature, position, other sensors) and when it was read. <strong>Request</strong> asks for fresh values (a direct request MeshCore already supports, <code>REQ_TYPE_GET_TELEMETRY_DATA</code>).</li>
-<li><strong>Who can read mine:</strong> Battery, Position and Sensors, each Everyone / Contacts I pick / No one. MeshDeck already stores these (<code>telemetry_mode_base/loc/env</code> in prefs) and already answers requests; they can only be changed from the phone app today.</li>
-<li>Default stays as it is now (nothing shared until you choose).</li>
+<li><strong>Contacts → Enter → Telemetry</strong> sends MeshCore's telemetry request and opens a Telemetry screen: "Requesting...", then battery voltage, temperature, humidity, pressure, position (with distance and direction from you), altitude and other sensor values, with the time of the reply.</li>
+<li><strong>Enter</strong>, <strong>R</strong>, a click or a tap asks again. After about 20 s with no answer it says so; a node only answers if its owner shares at least its battery with you, so a timeout can also mean "not shared".</li>
+<li><strong>Who can read mine:</strong> the same screen shows your sharing for battery, position and sensors, and <strong>b / p / s</strong> add or remove this contact as a "picked" contact. Settings has <strong>Share battery with</strong>, <strong>Share position with</strong> and <strong>Share sensors with</strong>: no one / picked contacts / everyone.</li>
+<li>These are the same settings the phone app changes, so nothing new is stored and the defaults stay as they were (nothing shared until you choose).</li>
+<li>Requests from the device and from the phone app don't cancel each other.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> a separate Telemetry screen from the contact menu, rather than a card on the contact screen.</p>
+</details>
+<details>
+<summary><b>13. Automatic DM retries</b> <span class="st testing">Built &middot; testing</span></summary>
+<ul>
+<li>Settings → <strong>DM retries</strong>: off, 1, 2 or 3. <strong>Off by default.</strong></li>
+<li>When on and a DM gets no ACK within its usual wait (at least 30 s for flood, <a href="https://github.com/meshdeck-os/meshdeck/issues/42">#42</a>), MeshDeck sends it again, up to that many times. The bubble shows "Retry 1/2... 8s" in yellow, and only turns into "Not delivered" when the last try goes unanswered. An ACK for any attempt marks it Delivered. Message info says how many times it was sent.</li>
+<li>Retries work like MeshCore's own: same text and timestamp, next attempt number, so repeaters don't drop it as already seen.</li>
+<li>If only the ACK was lost, a receiving MeshDeck recognises the repeat and doesn't show the message twice.</li>
+<li>A message you resend by hand (item 2) is a new send and gets the automatic retries again.</li>
+<li>Stored in its own small file (<code>/dmretry.cfg</code>).</li>
+</ul>
+<p>An idea from Meck.</p>
 </details>
 <details>
 <summary><b>14. Trails</b> <span class="st testing">Built &middot; testing</span></summary>
-<p><img loading="lazy" src="img/14-trails.png" width="480" alt="Mockup: map with a recorded trail, recording banner and pins"></p>
+<p><img loading="lazy" src="img/shots/map-menu.png" width="480" alt="Map menu with Start trail and Trails"></p>
+<p><img loading="lazy" src="img/shots/trails-empty.png" width="480" alt="Empty Trails list explaining how to record one"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
-<li><strong>Start:</strong> Map → MENU → <strong>Start trail</strong> (or <strong>t</strong> on the map). Needs a GPS fix; until there is one, the banner says "Waiting for GPS".</li>
-<li><strong>While recording:</strong> the trail is drawn on both maps as a line, with a banner showing distance, time and climb (from GPS altitude), and <strong>REC</strong> in the status bar on every screen. It keeps recording with the screen off and when you leave the map. <strong>p</strong> pauses, <strong>t</strong> stops.</li>
-<li><strong>Points:</strong> one every 10 m moved or every 30 s, whichever comes first, so standing still doesn't fill the card.</li>
-<li><strong>File:</strong> saved as you go to <code>/meshdeck/trails/&lt;date&gt;-&lt;time&gt;.gpx</code> on the SD card. It's flushed every few points and stays a valid GPX file, so a flat battery loses at most the last few points. GPX opens in any mapping app (Gaia, OsmAnd, Google Earth, CalTopo).</li>
-<li><strong>Trails list</strong> (<strong>l</strong>, or from Pins): name, date, distance and duration; <strong>Enter</strong> shows the trail on the map, plus delete and rename.</li>
-<li>Pins from <a href="https://github.com/meshdeck-os/meshdeck/issues/40">#40</a> show along the trail, so "trailhead → camp" reads at a glance.</li>
-<li>Later, if wanted: share a trail's summary to a channel, or follow a trail back.</li>
+<li><strong>Start:</strong> Map (or NewMaps) → <strong>m</strong> → <strong>Start trail</strong>; the same row reads <strong>Stop trail</strong> in red while recording. If the GPS is off or missing it says so instead of starting.</li>
+<li><strong>While recording:</strong> an orange line with a green start dot on both maps, and a banner with distance, time and climb (from GPS altitude), or "Waiting for GPS" until the first fix. A red <strong>REC</strong> shows in the status bar on every screen. It keeps recording on other screens and with the screen off. With GPS power saving on (item 30), the GPS stays awake while a trail records.</li>
+<li><strong>Points:</strong> one once at least 5 s have passed <em>and</em> you've moved at least 10 m, so standing still adds nothing.</li>
+<li><strong>File:</strong> <code>/meshdeck/trails/&lt;date-time&gt;.gpx</code> on the SD card, which opens in any mapping app. Points are written in small batches and the file is a complete GPX after every write, so a flat battery loses at most the last batch. A file cut off mid-write is repaired at the next boot.</li>
+<li><strong>Trails...</strong> (same menu) lists the trails, newest first, with date, distance, duration and climb. Select one to show it on the map (purple) or hide it, or delete it (with confirm). GPX files from elsewhere placed in the folder can be shown too.</li>
+<li>Stopping toasts the distance and time and leaves the trail on the map. A trail that never got a fix is removed.</li>
+</ul>
+<p><strong>Changed from the proposal:</strong> started from the map menu only (no <strong>t</strong> / <strong>p</strong> / <strong>l</strong> keys); no pause and no rename. Sharing a summary and following a trail back are still "later".</p>
+</details>
+<details>
+<summary><b>15. Coverage logging</b> <span class="st testing">Built &middot; testing</span></summary>
+<p><img loading="lazy" src="img/shots/gps-info.png" width="480" alt="GPS Info screen with the Coverage log switch"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
+<ul>
+<li><strong>GPS Info → Coverage log: off.</strong> Press it to turn logging on (it checks for an SD card first). <strong>Off by default.</strong></li>
+<li>While on, and while the GPS has a live fix and the clock is set, every received LoRa packet becomes one CSV line in <code>/meshdeck/coverage/&lt;date&gt;.csv</code>, one file per local day. The row shows the state, e.g. "Coverage log: on - 123 lines", or the SD problem in red.</li>
+<li>Columns: <code>time_utc,lat,lon,alt_m,rssi_dbm,snr_db,last_hop,hops,len</code> (last_hop is the repeater it was heard from, when known).</li>
+<li>Lines are written in batches (every 30 s, or after 20 lines), never from the radio callback. If the card is missing or full, that batch is dropped and the row says so.</li>
+<li>With GPS power saving on (item 30), the GPS stays awake while the log is on.</li>
+<li>Stored in its own small file (<code>/coverage.cfg</code>).</li>
 </ul>
 </details>
 <details>
 <summary><b>16. Traffic log</b> <span class="st testing">Built &middot; testing</span></summary>
-<p><img loading="lazy" src="img/16-traffic-log.png" width="480" alt="Mockup: traffic log table with packet types, routes and signal"></p>
+<p><img loading="lazy" src="img/shots/traffic-log.png" width="480" alt="Traffic log of received packets"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
-<li>The last hour of received packets (a ring buffer of a few hundred in PSRAM), newest first: type (ADV, MSG, GRP, ACK, REQ, TRC…), from (named where known), route (Direct or Flood + hop count), RSSI, SNR, age.</li>
-<li>Summary strip: packets, per minute, airtime share.</li>
-<li><strong>Enter</strong> on a packet: full details (path with repeater names, size, airtime) and <strong>Open contact</strong> where there is one. <strong>f</strong> filters by type.</li>
-<li>Fits with Message info (<a href="https://github.com/meshdeck-os/meshdeck/issues/38">#38</a>), which already decodes paths.</li>
+<li><strong>Open:</strong> from the Noise screen: Enter, a click, or a tap on the graph.</li>
+<li><strong>List:</strong> received packets, newest first: type (ADV, MSG, GRP, ACK, REQ, RESP, ANON, PATH, TRC, CTRL...), from, route (Flood with hops so far, Direct with hops to go), RSSI, SNR and age. A packet heard more than once is marked x2, x3...</li>
+<li><strong>Summary strip:</strong> packet count, per minute, airtime share, and the time covered.</li>
+<li><strong>Filter:</strong> left/right, <strong>f</strong>, or a tap on the strip: Adverts, DMs, Channels, Acks, Req/Resp, Path, Trace, Other.</li>
+<li><strong>Details</strong> (Enter, click or a second tap): sender and receiver, time, route, signal, size, airtime, repeat or not, and the path hop by hop with repeater and contact names where known. Left/right step to the newer or older packet.</li>
+<li>Keeps the last 100 packets, up to an hour old, in PSRAM. Nothing is saved.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> 100 packets rather than a few hundred; opened from the Noise screen; no "Open contact" button.</p>
 <p>Cairn's version: the packet list on its Radio page (<a href="https://github.com/cvhviz/CAIRN/blob/main/docs/promo/01_cairn_hero.jpg" target="_blank" rel="noopener">promo image</a>, middle row, left).</p>
 </details>
 <details>
 <summary><b>17. Noise screen upgrade</b> <span class="st testing">Built &middot; testing</span></summary>
-<p><img loading="lazy" src="img/17-noise.png" width="480" alt="Mockup: noise screen with busy, packets per minute and airtime cells"></p>
-<p>Keeps today's Noise screen and adds:</p>
+<p><img loading="lazy" src="img/shots/noise-live.png" width="480" alt="Noise screen, live 80 s view"></p>
+<p><img loading="lazy" src="img/shots/noise-10min.png" width="480" alt="Noise screen, 10 minute view with busy %, packets per minute and per-minute bars"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
-<li><strong>Windows:</strong> 80 s (today), 10 min and 1 h, keys 1/2/3.</li>
-<li><strong>Cells:</strong> now, floor, <strong>busy %</strong> (share of time the channel is above the floor + margin), <strong>packets/min</strong>, <strong>our airtime %</strong>.</li>
-<li><strong>Floor line</strong> on the graph.</li>
+<li><strong>Tabs:</strong> 80s (today's live trace, unchanged), 10m and 1h. Switch with left/right, keys 1/2/3, or a tap. Left/right stop at the ends.</li>
+<li><strong>10m / 1h views:</strong> average noise floor, <strong>busy %</strong> (share of time with a packet on the air), <strong>packets/min</strong>, and <strong>our TX %</strong>. Below: a bar per minute of channel use, split into what we heard (cyan) and our own sends (orange), and a strip with each minute's average noise floor. Until a full window is collected, the header says how many minutes it has.</li>
+<li>Busy time is worked out from each received packet's length and the current radio settings (the standard LoRa airtime formula). Our own airtime is what MeshCore measures.</li>
+<li>60 one-minute buckets in RAM (under 1 KB); history starts again after a reboot.</li>
 </ul>
-<p>Answers "is the mesh here congested, or is it just me?", which comes up a lot on busy channels.</p>
-<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/12-spectrum.png" target="_blank" rel="noopener">spectrum</a> (it also has a full-band sweep, which pauses the mesh while scanning; I'd leave that out).</p>
+<p><strong>Changed from the proposal:</strong> busy % comes from packet airtime rather than "time above the floor"; the noise floor is a per-minute strip rather than a line on the 80 s graph.</p>
+<p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/12-spectrum.png" target="_blank" rel="noopener">spectrum</a> (it also has a full-band sweep, which pauses the mesh while scanning; left out here).</p>
 </details>
 <details>
 <summary><b>18. Repeater admin screen</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/18-repeater-admin.png" width="480" alt="Mockup: repeater admin screen with Status tab"></p>
-<p>After logging in on the Repeaters screen, instead of only the console:</p>
+<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p>Once logged in to a repeater, <strong>Enter</strong> on it (on the Repeaters list, or a Contact row in the scan, item 1) opens tabs instead of only the console. Logging in from here goes straight to Status. Rooms work as before.</p>
 <ul>
-<li><strong>Status:</strong> battery, uptime, clock (in step or not, with a Sync button), noise floor, last RSSI/SNR, packets rx/tx, airtime, queue. <strong>r</strong> refreshes.</li>
-<li><strong>Neighbours:</strong> the repeaters it hears, with SNR and last heard.</li>
-<li><strong>Actions:</strong> send advert, sync clock, reboot (with confirm), and the console (<strong>c</strong>, as today) for everything else.</li>
+<li><strong>Status:</strong> battery, uptime, noise floor, last RSSI/SNR, packets received and sent, airtime, queue, and whether its clock matches ours. <strong>Enter</strong> or <strong>R</strong> asks again. Works with a guest login.</li>
+<li><strong>Neighbours:</strong> the repeaters it hears, strongest first, with SNR and last heard, named from Contacts or Last heard. Loads 10 at a time; scroll past the end (or <strong>M</strong>) for more.</li>
+<li><strong>Actions:</strong> Send advert, Sync clock, Check clock, Reboot, Console. Anything that changes something needs a second Enter within 6 s; moving the trackball cancels. A guest login shows these as needing the admin password.</li>
+<li><strong>Console:</strong> still there as the last tab, or <strong>C</strong>.</li>
+<li>Requests go out only when asked (or once when a tab first opens), never on a timer. No reply after 15 s (longer for long paths) is reported; a late reply still shows. Nothing is saved.</li>
+<li>Fixes on the way: a console command sent in the same second as a status request is no longer dropped as a replay, and a login that times out now says so.</li>
 </ul>
-<p>All of these are existing repeater requests/commands; this is just a screen for them.</p>
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/16-repeater-admin.png" target="_blank" rel="noopener">repeater admin</a>.</p>
 </details>
 <details>
 <summary><b>19. Quick panel</b> <span class="st testing">Built &middot; testing</span></summary>
-<p><img loading="lazy" src="img/19-quick-panel.png" width="480" alt="Mockup: quick panel with eight toggles and brightness and volume sliders"></p>
+<p><img loading="lazy" src="img/shots/quick-panel.png" width="480" alt="Quick panel with toggles and sliders"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <ul>
-<li>Opened with one key from anywhere (which one is up to the maintainer) or a Home tile.</li>
-<li>Toggles: Wi-Fi, Bluetooth, GPS, Sounds, Lock now, Keyboard light (<a href="https://github.com/meshdeck-os/meshdeck/issues/39">#39</a>), Send advert, Power saver. Brightness and volume sliders. One status line (battery, nodes, noise).</li>
-<li>Every toggle is the same setting as in Settings, so nothing new to save.</li>
+<li><strong>Tiles:</strong> Wi-Fi, Bluetooth, GPS, Sounds, Keyboard light (<a href="https://github.com/meshdeck-os/meshdeck/issues/39">#39</a>), Advert (zero-hop), Power saver, Settings. Tiles light up when on and show state (Wi-Fi network or "connecting", GPS fix / searching / no module, Bluetooth on / app linked, keyboard light level). Wi-Fi opens the Wi-Fi screen if no network is set up.</li>
+<li><strong>Sliders:</strong> Brightness and Volume. One status line: battery, contacts, noise floor.</li>
+<li><strong>Open:</strong> swipe down from the status bar on any screen; the "Quick" app (in All apps; press <strong>h</strong> there to put it on Home); or a key, currently Alt+Q, not yet confirmed on hardware. The key is one line to change (which one is up to the maintainer).</li>
+<li>It won't open over the incoming SOS alert or a voice call.</li>
+<li><strong>Use:</strong> roll to move, click to toggle, left/right on a slider. Touch: tap a tile, tap or drag a slider, swipe up to close.</li>
+<li>Every control except Bluetooth is the same setting as in Settings and saved the same way. Slider changes are saved once you stop, not on every step.</li>
+<li><strong>Bluetooth on/off is new</strong> (Settings has no row for it): it stops advertising and disconnects any phone. Saved in its own small file (<code>/bluetooth.cfg</code>); on by default, as before.</li>
 </ul>
+<p><strong>Changed from the proposal:</strong> no "Lock now" tile (a Settings tile instead); Bluetooth can now be switched off.</p>
 <p>Cairn's version: <a href="https://github.com/cvhviz/CAIRN/blob/main/docs/screens/11-quick-panel.png" target="_blank" rel="noopener">quick panel</a>.</p>
+</details>
+<details>
+<summary><b>24. Clearer Path mode setting</b> <span class="st done">Built &middot; tested</span></summary>
+<ul>
+<li>Settings → <strong>Path mode</strong> shows "1 byte/hop (default)", "2 bytes/hop" or "3 bytes/hop" instead of a bare 1, 2 or 3.</li>
+<li>While the row is selected, the hint bar says it must match your local mesh.</li>
+</ul>
+</details>
+<details>
+<summary><b>27. Map download: show the real error</b> <span class="st done">Built &middot; tested</span></summary>
+<ul>
+<li><strong>Readable errors:</strong> instead of "HTTP error", the Map download screen names the cause: "Can't look up the map server (DNS)", a TLS error in words, "No answer from server (WiFi -71 dBm)", "Server connection failed", "Not found on server (HTTP 404)", "Not enough memory", and so on. The same goes for the map list. The error stays on the screen's bottom line until the next key or tap.</li>
+<li>Each failure is also logged to the Terminal with free and largest internal RAM.</li>
+<li><strong>Connecting:</strong> 15 s to connect, and one automatic retry.</li>
+<li><strong>No cut-off maps:</strong> a download that stops early, or an SD write that fails, deletes the partial file and says so ("Download cut off (12 of 36 KB)", "SD card full or write failed"). The old 30 s limit on the whole download is now a 15 s limit on silence, so a slow link isn't cut short.</li>
+<li><strong>The actual fix:</strong> with Bluetooth and Wi-Fi running, TLS couldn't get enough internal RAM ("Memory allocation failed") while 8 MB of PSRAM sat unused. During a map download, TLS now uses PSRAM. This is what made downloads work.</li>
+<li><strong>Press twice:</strong> Enter once asks "Download &lt;name&gt;? press again", so a stray click doesn't start a download.</li>
+</ul>
+<p><strong>Changed from the proposal:</strong> more than "show the code": it also fixes the main cause of the failures.</p>
+</details>
+<details>
+<summary><b>28. Touch in the first-run radio picker</b> <span class="st testing">Built &middot; testing</span></summary>
+<ul>
+<li>One tap on a row chooses that preset (or "Keep current settings") and finishes setup, the same as Enter.</li>
+<li>The list scrolls by dragging. A touch that moved never selects anything, and taps on the status bar or hint line are ignored.</li>
+<li>A right swipe goes back to the name step instead of leaving setup.</li>
+<li>A faint hint line: "tap a preset to choose it, drag to scroll" (7 rows show instead of 8).</li>
+</ul>
+</details>
+<details>
+<summary><b>29. Touch scrolling in Settings</b> <span class="st testing">Built &middot; testing</span></summary>
+<ul>
+<li>Drag up or down to scroll. Tap a row to highlight it; tap it again to act, exactly like Enter (open the editor, toggle, or start the action).</li>
+<li>Rows that step a value (spreading factor, TX power, brightness, volume, time zone...) show "&lt;" and "&gt;" when highlighted; after the first tap, tapping the left or right third of the value steps it down or up.</li>
+<li>A drag cancels the "ready" state, so a tap while scrolling can't change anything. Touch is ignored while a text field is being edited.</li>
+<li>After a touch, the hint line shows touch hints. The trackball and keyboard work as before.</li>
+</ul>
+<p><strong>Changed from the proposal:</strong> two taps to act, not one, on purpose: many rows change something or start an action (send advert, clear messages, delete contacts) as soon as they're chosen.</p>
+</details>
+<details>
+<summary><b>30. GPS power saving</b> <span class="st testing">Built &middot; testing</span></summary>
+<ul>
+<li>Settings → <strong>GPS module</strong> now steps through off, on, and every 5 / 15 / 30 / 60 min. "On" and "off" work as before, and existing users stay on what they had.</li>
+<li>In an "every N min" mode the GPS wakes once per interval, stays on until it has a fix and has set the clock (at most 3 minutes), then sleeps until the next interval. The last position stays in use for adverts, telemetry, the map and SOS.</li>
+<li>Home shows what it's doing ("GPS searching 2:41", "GPS sleeping, next 12m", "GPS no fix, retry 12m"). The status bar "G" turns cyan while the GPS sleeps.</li>
+<li>The T-Deck Plus has no GPS power pin, so the module is put to sleep with its own commands (u-blox and L76K-type modules are both handled; which one is fitted is found at boot).</li>
+<li>The cycle pauses while a trail records (item 14) or the coverage log is on (item 15), so those still get regular fixes.</li>
+<li>Stored in the existing <code>gps_interval</code> pref; nothing new is saved.</li>
+</ul>
+</details>
+<details>
+<summary><b>31. Letter shortcuts on Home</b> <span class="st testing">Built &middot; testing</span></summary>
+<ul>
+<li>On Home, a letter opens the tile whose label starts with it: H for Heard, M for Map, R for Repeaters, W for WiFi, and so on. The first letter of each tile with a shortcut is underlined.</li>
+<li>Where several tiles share a letter (C: Chat, Contacts, Channels; S: SOS, Settings; T: Trace, Terminal), the letter only selects the first, and a short note says so. Press it again for the next one, then Enter to open. So one stray key can never open SOS.</li>
+<li><strong>E</strong> (Edit) and <strong>A</strong> (Apps) keep their jobs; tiles starting with i/j/k/l (used to move) get no shortcut. Only on Home, not while editing it. Nothing is saved.</li>
+</ul>
+</details>
+<details>
+<summary><b>32. Keyboard reliability</b> <span class="st testing">Built &middot; testing</span></summary>
+<ul>
+<li><strong>Backspace leaves Map download</strong> when nothing is typed, like the other list screens. The Terminal now treats the 0x7F backspace code like 0x08.</li>
+<li><strong>Stuck keyboard recovery:</strong> the keyboard and touch share one I2C bus, which was only cleared at boot. A working keyboard answers every poll, so after about half a second of no answers MeshDeck now frees the bus while running (at most once every 5 s, and 3 times until it answers again, so a T-Deck without a keyboard isn't reset forever). Each reset is noted in the Terminal ("kbd: no reply, I2C bus reset #1").</li>
+<li><strong>"123" chip:</strong> Alt+C turns on the number/symbol layer, which until now only showed a short toast; if hit by accident, letters typed numbers with no visible reason. A cyan "123" now stays in the status bar (under the battery on Home) while it's on.</li>
+</ul>
+<p><strong>Changed from the proposal:</strong> the recovery was built without waiting for a report of what still works when the keyboard stops. It covers a stuck bus; if freezes have another cause, such a report would still help.</p>
 </details>
 <h2>Still from the earlier ideas list in <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a></h2>
 <p>Chat filters (All / Channels / Direct / Unread), mesh clock for devices without GPS, contact sort and cleanup, map traffic pulses, set your position from a nearby node.</p>
