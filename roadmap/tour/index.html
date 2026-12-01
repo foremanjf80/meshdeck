@@ -101,6 +101,7 @@ const A=[
   ["Automatic DM retries","done","R13","Optional: resend an unacknowledged DM up to 3 times. Off by default.","Settings → DM retries","Set 1, DM an offline contact, then set back to off.","Yellow “Retry 1/1”, then Not delivered; the receiver shows a retried message only once.",""],
   ["Message info","pr","#38","Long-press a message for its hops, signal and the repeaters it came through.","Chat","Long-press a received message.","Hops, SNR, and the route with repeater names where known.",P+"05-message-route.png"],
   ["Longer wait for flood DMs","pr","#42","Flood DMs wait at least 30 s for the reply before showing failed (was about 4 s).","Chat","DM a far contact with no known route.","No red ✗ before about 30 s.",""],
+  ["Delete a chat","testing","new","Remove one chat tab and its messages, after a confirmation; the contact or channel stays. Clear message history now asks before wiping everything.","Chat \u2192 <kbd>/</kbd> \u2192 Delete this chat\u2026","Open a test DM tab, choose Delete this chat, then Delete.","The tab disappears; a new message from that contact opens a fresh tab.",R+"chat-delconf.png"],
   ["Mute, block, collapse repeats","done","R6","Mute a channel (no beep or popup), block a node, and fold repeated identical messages into one line.","Channels → menu → Mute; Contacts → menu → Block","Mute a busy channel; block a test contact; watch for repeated texts.","“muted” tag and no notifications; blocked node's DMs and lines hidden; “x2” on repeats.",""]]},
  {id:"sos",name:"SOS and safety",items:[
   ["SOS starts only with Start","pr","#37","No more accidental SOS: only the big Start button starts it, on the channel you choose.","SOS","Open SOS, look around with the trackball, press nothing.","Nothing is sent until you press Start SOS.",P+"03-sos-start-button.png"],
@@ -127,8 +128,8 @@ const A=[
   ["Named time zones","done","R10","25 time zones with daylight saving, plus a custom offset.","Settings → Time zone","Open the picker.","Each zone's current time and the next daylight-saving change.",R+"time-zone.png"],
   ["Screen and keyboard lights","pr","#39","Fixes unreliable screen brightness (10% steps) and adds a keyboard light setting.","Settings → Brightness / Keyboard light","Step brightness from 10% to 100%; set the keyboard light.","Even steps; keys light at the chosen level and go dark when the screen sleeps.",P+"08-keyboard-light.png"],
   ["Quick panel","done","R19","The toggles people change most (Wi-Fi, Bluetooth, GPS, sounds, keyboard light, Power saver) plus brightness and volume.","Swipe down from the status bar; <kbd>Alt</kbd>+<kbd>Q</kbd>; Quick app","Open it and toggle Sounds.","Changes apply at once.",R+"quick-panel.png"],
-  ["Home: favourites and All apps","pr","#32","Home holds your favourite apps; Apps shows them all; drag to reorder.","Home → Edit / Apps","Open Apps, add one to Home, then Edit and move it.","Home keeps your order after a restart.",P+"home.png"],
-  ["Home letter shortcuts","done","R31","Press a tile's letter to select it; Enter opens it.","Home","Press C, then S twice.","C opens Chat; S selects Settings, then SOS.",""],
+  ["Home: favourites and All apps","pr","#32","Home holds your favourite apps; Apps shows them all; drag to reorder.","Home → Edit / Apps","Open Apps, add one to Home, then Edit and move it.","Home keeps your order after a restart.",R+"all-apps.png"],
+  ["Home letter shortcuts","done","R31","Press a tile's letter to select it; Enter opens it.","Home","Press C, then S twice.","C opens Chat; S selects Settings, then SOS.",R+"home-letters.png"],
   ["Touch in Settings","done","R29","Drag to scroll; tap a row, tap again to act; tap the ends of a value to change it.","Settings","Drag, then tap Brightness twice and tap its right end.","Scrolls; second tap acts; value changes.",""],
   ["Radio picker, one tap","done","R28","One tap chooses a preset in the first-run radio picker.","Settings → Radio preset setup","Tap Keep current once.","Applied immediately.",""],
   ["Keyboard reliability","partial","R32","Backspace always gets you out; a stuck keyboard connection resets itself; a 123 marker shows number mode.","Everywhere; <kbd>Alt</kbd>+<kbd>C</kbd>","Press Alt+C twice; press backspace on an empty Map download list.","123 box while number mode is on; backspace goes back.",""],
@@ -142,7 +143,7 @@ let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){st={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const keys=t=>esc(t).replace(/&lt;kbd&gt;(.*?)&lt;\/kbd&gt;/g,"<kbd>$1</kbd>");
-const LAB={pr:t=>"PR "+t,done:t=>"Roadmap "+t+" · tested",partial:t=>"Roadmap "+t+" · mostly tested",testing:t=>"Roadmap "+t+" · testing"};
+const LAB={pr:t=>"PR "+t,done:t=>"Roadmap "+t+" · tested",partial:t=>"Roadmap "+t+" · mostly tested",testing:t=>t==="new"?"New \u00b7 testing":"Roadmap "+t+" \u00b7 testing"};
 let n=0;A.forEach(a=>a.items.forEach((it,i)=>{it.k=a.id+i;it.n=++n}));
 const all=A.flatMap(a=>a.items);
 document.getElementById("areas").innerHTML=A.map(a=>`<section id="${a.id}"><h2>${esc(a.name)}</h2>${a.items.map(it=>`
