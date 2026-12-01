@@ -4,6 +4,7 @@
 #include "AllScreens.h"
 #include "BatteryLog.h"
 #include "TimeZones.h"
+#include "GpsPower.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -1932,10 +1933,13 @@ void UITask::drawStatusBar(const char* title) {
     c.print(unread > 99 ? 99 : unread);
   }
 
-  // GPS fix marker (green = has a position fix, faint = on but no fix yet)
+  // GPS fix marker (green = has a position fix, faint = on but no fix yet,
+  // cyan = power-save mode, module asleep until the next fix)
   if (prefs && prefs->gps_enabled) {
     x -= 12;
-    c.setTextColor(gpsFix() ? C_GREEN : C_FG_FAINT);
+    uint8_t gcs = gpsCycleState();
+    c.setTextColor(gcs == GPSC_SLEEP ? C_CYAN : gcs == GPSC_SEARCH ? C_FG_FAINT
+                   : gpsFix() ? C_GREEN : C_FG_FAINT);
     c.setCursor(x, 5);
     c.print("G");
   }
@@ -2125,6 +2129,7 @@ void UITask::loop() {
       _gps_fix_lat = loc->getLatitude() / 1000000.0;
       _gps_fix_lon = loc->getLongitude() / 1000000.0;
     }
+    gpsPowerTick(*this);   // GPS power saving: wake / sleep the module (#30)
     _screens[_cur]->tick1s();
 #ifdef MESHDECK_BETA
     // Ring timeout / Codec2 finish while user is on another screen (incoming)

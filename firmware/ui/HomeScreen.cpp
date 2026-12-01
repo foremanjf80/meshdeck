@@ -1,5 +1,6 @@
 #include "AllScreens.h"
 #include "BatteryLog.h"
+#include "GpsPower.h"
 #include "../MyMesh.h"
 #include <RTClib.h>
 #include <SPIFFS.h>
