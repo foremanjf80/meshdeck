@@ -48,12 +48,22 @@
                image-rendering: pixelated; background: #000; }
   .shots figcaption { padding: 8px 12px 10px; font-size: 0.92rem; color: var(--dim); }
   .shots figcaption strong { color: var(--fg); }
+.roadmap { display: block; text-decoration: none; color: inherit; background: var(--card); border: 2px solid var(--accent);
+             border-radius: 14px; padding: 16px 18px; margin: 18px 0; }
+  .roadmap:hover { background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+  .roadmap span { display: block; }
+  .rm-k { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .rm-t { font-size: 1.3rem; font-weight: 700; margin: 2px 0 4px; }
+  .rm-s { color: var(--dim); }
+  .rm-go { margin-top: 10px; font-weight: 700; color: var(--accent); }
+  .goal { margin: 0 0 8px; }
+  h3.sec { font-size: 1rem; margin: 14px 0 4px; }
 </style>
 </head>
 <body>
 <main>
   <h1>MeshDeck roadmap preview</h1>
-  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261128j</strong> &middot; built 28 Nov 2026</p>
+  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261130m</strong> &middot; built 30 Nov 2026</p>
 
   <div class="banner">
     This is an <strong>unofficial preview build by foremanjf80</strong>, not the official MeshDeck release.
@@ -61,8 +71,20 @@
     <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a>.
   </div>
 
-  <p>See the <a href="roadmap/"><strong>roadmap</strong></a> for what's planned, what's being built, and what's already been sent to MeshDeck.</p>
+  <a class="roadmap" href="roadmap/">
+    <span class="rm-k">Roadmap</span>
+    <span class="rm-t">What's in this build, what's next, and why</span>
+    <span class="rm-s">Every feature with screenshots, its status (tested / being tested / planned) and the pull requests already sent to MeshDeck.</span>
+    <span class="rm-go">Open the roadmap &rarr;</span>
+  </a>
+  <p class="goal"><strong>The goal:</strong> bring MeshDeck, which is free and open source (MIT, built on the open-source MeshCore), level with the leading T-Deck firmwares quickly, so the open option is also the best one from the start.</p>
   <h2>What's in it</h2>
+  <h3 class="sec">Roadmap features <span class="small">(details and screenshots on the <a href="roadmap/">roadmap</a>)</span></h3>
+  <ul>
+    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones with daylight saving, safer saves, clearer Path mode, map downloads that work (and say why when they don't), screen brightness fix.</li>
+    <li><strong>New, being tested:</strong> delivery status and optional DM retries, incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode, mute and block, lock screen, open chats at the first unread message, telemetry, trails (GPX), coverage logging, SD backup and restore, Quick panel, traffic log, Noise statistics, repeater admin tabs, GPS power saving, touch in Settings and the radio picker, Home letter shortcuts, keyboard recovery. New options are off until you turn them on.</li>
+  </ul>
+  <h3 class="sec">Sent to MeshDeck, waiting for review</h3>
   <ul>
     <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), pick the channel, and send an SOS for a map pin. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></li>
     <li><strong>Map pins:</strong> drop and name pins (camp, trailhead, repeater...), list them by distance, share to a channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a></li>
@@ -75,8 +97,16 @@
   </ul>
 
   <h2>Screenshots</h2>
-  <p class="small">Taken on a T-Deck Plus running this build. Pins and places are demo data; private names are blanked. Click a picture for full size.</p>
+  <p class="small">Taken on a T-Deck Plus. Pins and places are demo data; names and positions are replaced with made-up ones. Click a picture for full size.</p>
   <div class="shots">
+    <figure><a href="roadmap/img/shots/sos-screen.png"><img src="roadmap/img/shots/sos-screen.png" width="640" height="480" loading="lazy" alt="SOS screen with Start SOS and Drill buttons"></a>
+      <figcaption><strong>SOS with Drill:</strong> practise with clearly marked drill messages; MeshDeck's own SOS text by default, MECP optional.</figcaption></figure>
+    <figure><a href="roadmap/img/shots/repeater-scan.png"><img src="roadmap/img/shots/repeater-scan.png" width="640" height="480" loading="lazy" alt="Repeater scan"></a>
+      <figcaption><strong>Repeater scan:</strong> every repeater in direct range, with how well it hears you and you hear it.</figcaption></figure>
+    <figure><a href="roadmap/img/shots/quick-panel.png"><img src="roadmap/img/shots/quick-panel.png" width="640" height="480" loading="lazy" alt="Quick panel"></a>
+      <figcaption><strong>Quick panel:</strong> the toggles people change most, plus brightness and volume.</figcaption></figure>
+    <figure><a href="roadmap/img/shots/traffic-log.png"><img src="roadmap/img/shots/traffic-log.png" width="640" height="480" loading="lazy" alt="Traffic log"></a>
+      <figcaption><strong>Traffic log:</strong> every packet heard, with type, route and signal.</figcaption></figure>
     <figure><a href="img/01-map-pins.png"><img src="img/01-map-pins.png" width="640" height="480" loading="lazy" alt="Map with three coloured pins: Lakeside camp, Hilltop repeater, Fell trailhead"></a>
       <figcaption><strong>Map pins:</strong> drop, name and type them (camp, trailhead, repeater), shown on both maps.</figcaption></figure>
     <figure><a href="img/02-pins-list.png"><img src="img/02-pins-list.png" width="640" height="480" loading="lazy" alt="Pins list sorted by distance with direction"></a>
@@ -102,17 +132,17 @@
   <h2>Before you flash</h2>
   <ul>
     <li>Use <strong>Chrome or Edge on a computer</strong> and a USB-C <strong>data</strong> cable.</li>
-    <li>It's a preview build: if your node matters to you, note down your channel keys first.</li>
+    <li>It's a preview build with features still being tested: if your node matters to you, note down your channel keys first (or use Settings &rarr; Back up to SD after flashing).</li>
     <li>If the T-Deck doesn't show up in the port list: switch it off, hold the trackball button in, switch it on, release, and try again.</li>
   </ul>
 
-  <h2>Flash</h2>
+  <h2 id="flash">Flash</h2>
   <div class="card">
-    <h3>Update (keeps your node)</h3>
+    <h3>Upgrade (keeps your node)</h3>
     <p>For T-Decks already running MeshDeck or another MeshCore firmware. Keeps your identity, contacts, channels and messages.
       When it asks about erasing, <strong>leave "Erase device" unticked</strong> and press Next.</p>
     <esp-web-install-button manifest="manifest.json">
-      <button slot="activate" class="flash">Flash preview build</button>
+      <button slot="activate" class="flash">Upgrade to the roadmap preview</button>
       <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
@@ -121,12 +151,12 @@
     <h3>Fresh install (erases everything)</h3>
     <p>Only when coming from Meshtastic or other non-MeshCore firmware, or to start over. This always erases the device: the node's identity, contacts and messages are wiped.</p>
     <esp-web-install-button manifest="manifest-fresh.json">
-      <button slot="activate" class="flash danger">Fresh install</button>
+      <button slot="activate" class="flash danger">Fresh install of the roadmap preview</button>
       <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261128j.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261130m.</p>
 
   <h2>Going back</h2>
   <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
@@ -136,11 +166,11 @@
 
   <h2>Other ways to install</h2>
   <ul>
-    <li><a href="meshdeck-test-full.bin">meshdeck-test-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>5f5487b84c658636d47e1830b4c134a62a1d627c2961e1912ac751c043c514ac</code></span></li>
-    <li><a href="meshdeck-test.bin">meshdeck-test.bin</a>: the app only; copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
-      <span class="small">SHA-256 <code>20b000ae44ce1f17ff353370fab7c880d4b7d9cb27cbfc0da1ee7abf8164843b</code></span></li>
-    <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/combined-all"><code>combined-all</code></a> on foremanjf80/meshdeck.</li>
+    <li><a href="meshdeck-preview-full.bin">meshdeck-preview-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
+      <span class="small">SHA-256 <code>b790793a0bfae71eb8b75f0ad18eb84bb0b6167b78c06eac6b8e321866d15612</code></span></li>
+    <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a>: the app only; copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
+      <span class="small">SHA-256 <code>20a577f8eaeb927f7dcffb697dafdccce0cf1b3e041cef12c4607ad6fa01fd42</code></span></li>
+    <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck.</li>
   </ul>
 </main>
 <script type="module" src="https://unpkg.com/esp-web-tools@10.0.1/dist/web/install-button.js?module"></script>
