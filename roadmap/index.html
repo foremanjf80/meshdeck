@@ -539,8 +539,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>2. Clearer delivery status</b> <span class="st partial">Built &middot; mostly tested</span></summary>
-<p><img loading="lazy" src="img/02-delivery.png" width="480" alt="Mockup: chat with Delivered, Not delivered and Waiting states"></p>
-<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p><img loading="lazy" src="img/shots/delivery-not-delivered.png" width="480" alt="Chat with a DM marked Not delivered, tap to resend"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <p>Outgoing messages now say in words what the small tick meant:</p>
 <ul>
 <li><strong>Delivered</strong> in green under your newest DM, with the route and ACK time ("2 hops, 3.1s" or "flood, 9.4s"). Older delivered DMs keep just the tick.</li>
@@ -587,6 +587,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <details>
 <summary><b>5. SOS in MECP, ending on its own</b> <span class="st testing">Built &middot; testing</span></summary>
 <p><img loading="lazy" src="img/shots/sos-screen.png" width="480" alt="SOS screen with Start SOS and Drill buttons"></p>
+<p><img loading="lazy" src="img/shots/settings-sos-battery.png" width="480" alt="Settings with SOS format, SOS auto-stop and SOS alerts"></p>
 <p><em>Screenshot from a T-Deck Plus running the preview build. Names and positions are replaced with made-up ones.</em></p>
 <p>No new screen; adds options to the existing SOS. All new options are off by default, so the beacon behaves as today until you change something.</p>
 <ul>
@@ -614,8 +615,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>7. Lock screen</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/07-lock-screen.png" width="480" alt="Mockup: lock screen with big clock, unread preview and PIN entry"></p>
-<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p><img loading="lazy" src="img/shots/lock-screen.png" width="480" alt="Lock screen with clock, unread count and latest message"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <ul>
 <li><strong>Setting:</strong> Settings → <strong>Lock screen</strong>: off (default) / on / on with PIN. <strong>Lock PIN</strong> sets a 4-digit PIN (type it twice); saving one turns the PIN lock on.</li>
 <li><strong>When:</strong> when the screen times out (or dims, with Always-on clock on), at start-up, and with <strong>0</strong> on Home to lock now.</li>
@@ -643,8 +644,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>9. Open chats at the first unread message</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/09-unread-jump.png" width="480" alt="Mockup: chat with a '3 new' divider and a jump-to-newest button"></p>
-<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p><img loading="lazy" src="img/shots/unread-jump.png" width="480" alt="Chat opened at a 17 new divider, with a v 14 more pill"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <ul>
 <li>Opening a chat (or switching to its tab) with unread messages scrolls so the first unread one sits near the top, with a blue <strong>"3 new"</strong> line above it. The line clears when you leave.</li>
 <li>While scrolled up, a pill above the input bar says <strong>"v 2 more"</strong> (messages below you haven't seen) or <strong>"v newest"</strong>. Tap it, or press Enter / click with an empty input line, to jump to the newest. No letter key is taken.</li>
@@ -676,8 +677,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>12. Telemetry on the device</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/12-telemetry.png" width="480" alt="Mockup: contact screen with telemetry readings and who-can-read-mine settings"></p>
-<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p><img loading="lazy" src="img/shots/telemetry.png" width="480" alt="Telemetry reply from a repeater: battery and temperature"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <ul>
 <li><strong>Contacts → Enter → Telemetry</strong> sends MeshCore's telemetry request and opens a Telemetry screen: "Requesting...", then battery voltage, temperature, humidity, pressure, position (with distance and direction from you), altitude and other sensor values, with the time of the reply.</li>
 <li><strong>Enter</strong>, <strong>R</strong>, a click or a tap asks again. After about 20 s with no answer it says so; a node only answers if its owner shares at least its battery with you, so a timeout can also mean "not shared".</li>
@@ -758,8 +759,9 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>18. Repeater admin screen</b> <span class="st done">Built &middot; tested</span></summary>
-<p><img loading="lazy" src="img/18-repeater-admin.png" width="480" alt="Mockup: repeater admin screen with Status tab"></p>
-<p><em>Early mockup, drawn before this was built. The text describes what was built; a screenshot will replace it.</em></p>
+<p><img loading="lazy" src="img/shots/repeater-admin-status.png" width="480" alt="Repeater admin Status tab"></p>
+<p><img loading="lazy" src="img/shots/repeater-admin-actions.png" width="480" alt="Repeater admin Actions tab"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <p>Once logged in to a repeater, <strong>Enter</strong> on it (on the Repeaters list, or a Contact row in the scan, item 1) opens tabs instead of only the console. Logging in from here goes straight to Status. Rooms work as before.</p>
 <ul>
 <li><strong>Status:</strong> battery, uptime, noise floor, last RSSI/SNR, packets received and sent, airtime, queue, and whether its clock matches ours. <strong>Enter</strong> or <strong>R</strong> asks again. Works with a guest login.</li>
@@ -796,6 +798,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>27. Map download: show the real error</b> <span class="st done">Built &middot; tested</span></summary>
+<p><img loading="lazy" src="img/shots/map-download-confirm.png" width="480" alt="Map download asking Download France? press again"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <ul>
 <li><strong>Readable errors:</strong> instead of "HTTP error", the Map download screen names the cause: "Can't look up the map server (DNS)", a TLS error in words, "No answer from server (WiFi -71 dBm)", "Server connection failed", "Not found on server (HTTP 404)", "Not enough memory", and so on. The same goes for the map list. The error stays on the screen's bottom line until the next key or tap.</li>
 <li>Each failure is also logged to the Terminal with free and largest internal RAM.</li>
@@ -808,6 +812,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>28. Touch in the first-run radio picker</b> <span class="st done">Built &middot; tested</span></summary>
+<p><img loading="lazy" src="img/shots/radio-picker.png" width="480" alt="Radio preset list with the one-tap hint"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <ul>
 <li>One tap on a row chooses that preset (or "Keep current settings") and finishes setup, the same as Enter.</li>
 <li>The list scrolls by dragging. A touch that moved never selects anything, and taps on the status bar or hint line are ignored.</li>
@@ -838,6 +844,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </details>
 <details>
 <summary><b>31. Letter shortcuts on Home</b> <span class="st done">Built &middot; tested</span></summary>
+<p><img loading="lazy" src="img/shots/home-letters.png" width="480" alt="Home with underlined letter shortcuts"></p>
+<p><em>Screenshot from a T-Deck Plus running the preview build. Names, positions and messages are replaced with made-up ones.</em></p>
 <ul>
 <li>On Home, a letter opens the tile whose label starts with it: H for Heard, M for Map, R for Repeaters, W for WiFi, and so on. The first letter of each tile with a shortcut is underlined.</li>
 <li>Where several tiles share a letter (C: Chat, Contacts, Channels; S: SOS, Settings; T: Trace, Terminal), the letter only selects the first, and a short note says so. Press it again for the next one, then Enter to open. So one stray key can never open SOS.</li>
