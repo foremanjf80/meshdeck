@@ -403,6 +403,9 @@ public:
   bool startTrace(const ContactInfo& target);
   bool startVoiceCall(const ContactInfo& to);   // Contacts -> Call... (beta PTT)
   void openTelemetry(const ContactInfo& c);      // Contacts -> Telemetry (sends a request)
+#ifdef MESHDECK_BETA
+  bool startVoiceSelfTest();                    // Settings -> Voice self-test
+#endif
   TraceResult trace;
 
   // repeater console (CLI responses from repeaters)
