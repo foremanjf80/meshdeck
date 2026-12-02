@@ -3,6 +3,20 @@
 #ifdef MESHDECK_BETA
 #include <string.h>
 
+// Codec2 is built with __EMBEDDED__ (beta build flags): its codebooks are
+// const and stay in flash (~40 KB of internal RAM saved), and it asks the
+// platform for memory through these hooks. Put its state in PSRAM; fall back
+// to internal RAM only if PSRAM is exhausted.
+extern "C" void* codec2_malloc(size_t size) {
+  void* p = heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  return p ? p : malloc(size);
+}
+extern "C" void* codec2_calloc(size_t nmemb, size_t size) {
+  void* p = heap_caps_calloc(nmemb, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  return p ? p : calloc(nmemb, size);
+}
+extern "C" void codec2_free(void* ptr) { heap_caps_free(ptr); }
+
 bool Codec2Engine::begin() {
   if (_c2) return true;
 
