@@ -273,6 +273,9 @@ public:
   // trace / voice (contact-oriented actions)
   bool startTrace(const ContactInfo& target);
   bool startVoiceCall(const ContactInfo& to);   // Contacts -> Call... (beta PTT)
+#ifdef MESHDECK_BETA
+  bool startVoiceSelfTest();                    // Settings -> Voice self-test
+#endif
   TraceResult trace;
 
   // repeater console (CLI responses from repeaters)

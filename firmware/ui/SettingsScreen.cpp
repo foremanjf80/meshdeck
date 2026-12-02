@@ -5,7 +5,11 @@
 
 enum SetItem : int {
   SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_POWER, SI_PRESET,
-  SI_BRIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_SOUND, SI_VOL, SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_PWRSAVE, SI_BIGTEXT,
+  SI_BRIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_SOUND, SI_VOL,
+#ifdef MESHDECK_BETA
+  SI_VOICETEST,
+#endif
+  SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_PWRSAVE, SI_BIGTEXT,
   SI_GPS, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD,
   SI_ROOMTRIES,
   SI_ADVERT, SI_ADVERTF, SI_CLEARMSG, SI_CLEARCONTACTS, SI_DLMAP, SI_SDPREP, SI_SDMAPS, SI_SDUPDATE, SI_ABOUT,
@@ -14,7 +18,11 @@ enum SetItem : int {
 
 static const char* LABELS[SI_COUNT] = {
   "Node name", "Frequency (MHz)", "Spreading factor", "Bandwidth (kHz)", "Coding rate", "Path mode (bytes/hop)", "TX power (dBm)", "Radio preset setup",
-  "Brightness", "Screen timeout (s)", "Time zone (UTC+)", "Always-on clock", "Sounds", "Volume", "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "Power saver", "Large chat text",
+  "Brightness", "Screen timeout (s)", "Time zone (UTC+)", "Always-on clock", "Sounds", "Volume",
+#ifdef MESHDECK_BETA
+  "Voice self-test",
+#endif
+  "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "Power saver", "Large chat text",
   "GPS module", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
   "Room auto-login tries",
   "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Update firmware from SD", "About"
@@ -154,6 +162,9 @@ void SettingsScreen::draw() {
       case SI_ALWAYS:  strcpy(v, ui.set.always_on ? "on" : "off"); break;
       case SI_SOUND:   strcpy(v, ui.set.sounds ? "on" : "off"); break;
       case SI_VOL:     snprintf(v, sizeof(v), "%d/10", ui.set.volume); break;
+#ifdef MESHDECK_BETA
+      case SI_VOICETEST: strcpy(v, ">"); break;
+#endif
       case SI_FLIP:    strcpy(v, ui.set.flip ? "yes" : "no"); break;
       case SI_TOUCHMAP: snprintf(v, sizeof(v), "%c", 'A' + ui.set.touch_map); break;
       case SI_TBSPEED:  snprintf(v, sizeof(v), "%d/5", ui.set.tb_speed); break;
@@ -344,6 +355,11 @@ void SettingsScreen::select() {
     case SI_PRESET:
       ui.go(SCR_ONBOARD);
       break;
+#ifdef MESHDECK_BETA
+    case SI_VOICETEST:
+      ui.startVoiceSelfTest();
+      break;
+#endif
     case SI_CLEARMSG:
       ui.store.clearAll();
       ui.toast("Message history cleared", C_YELLOW);
