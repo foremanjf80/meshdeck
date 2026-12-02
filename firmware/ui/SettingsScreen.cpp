@@ -106,6 +106,18 @@ static const char* telemModeName(uint8_t m) {
   return "no one";
 }
 
+// Rows that open a screen of their own get a cyan label, so it's clear there
+// is more behind them (values on the right still show "  >" too).
+static bool isSubMenuItem(int i) {
+  switch (i) {
+    case SI_PRESET: case SI_TZ: case SI_BATTERY: case SI_GPSINFO: case SI_LOCKPIN:
+    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE:
+      return true;
+    default:
+      return false;
+  }
+}
+
 static bool isTextItem(int i) {
   return i == SI_NAME || i == SI_FREQ || i == SI_MANLAT || i == SI_MANLON ||
          i == SI_WIFISSID || i == SI_WIFIPASS;
@@ -169,7 +181,7 @@ void SettingsScreen::draw() {
     int y = S_TOP + (fi - _top) * S_ROW_H;
     bool sel = fi == _sel;
     if (sel) c.fillRoundRect(2, y - 1, SCREEN_W - 4, S_ROW_H - 1, 4, C_BG_RAISED);
-    c.setTextColor(sel ? C_FG : C_FG_DIM);
+    c.setTextColor(isSubMenuItem(i) ? C_CYAN : (sel ? C_FG : C_FG_DIM));
     c.setCursor(8, y + 4);
     c.print(LABELS[i]);
 
