@@ -72,7 +72,7 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <div class="strip"><div class="in"><span>MeshDeck &middot; roadmap preview</span><span><a href="../">Flash the preview build</a> &middot; <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
 <h1>MeshDeck roadmap</h1>
-<p class="sub">Updated 30 Nov 2026. Every feature marked <em>Built</em> is in the <a href="../">roadmap preview build</a>.</p>
+<p class="sub">Updated 1 Dec 2026. Every feature marked <em>Built</em> is in the <a href="../">roadmap preview build</a>.</p>
 <div class="try">
   <div><span class="try-k">Try it now</span>
   <span class="try-t">Roadmap preview build 1.0.0_261130m</span>
@@ -363,6 +363,162 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 </tbody>
 </table></div>
+<h2>Phase 2: level with the leaders</h2>
+<p>These come from a clean-room comparison of the public docs and release notes of Meshtastic (its T-Deck UIs), Wadamesh, MatterMesh OS, Cairn and Meck. Only ideas were taken, and no code was read, so everything would be written from scratch and MeshDeck stays MIT. None of it is built yet, and the maintainer decides what goes in. The first eight are in priority order; the rest are smaller or less urgent.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>Why</th>
+<th>Seen in</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>33</td>
+<td><strong>Notification levels per channel and @mentions:</strong> all / mentions only / off for each channel; messages that name you are highlighted and still alert in a quiet channel</td>
+<td>On a busy Public channel you can stop the beeps and still hear when someone asks for you. Extends item 6</td>
+<td><a href="https://github.com/pelgraine/Meck" target="_blank" rel="noopener">Meck</a>, <a href="https://github.com/ALLFATHER-BV/wadamesh/releases" target="_blank" rel="noopener">Wadamesh</a>, <a href="https://mattermeshos.com" target="_blank" rel="noopener">MatterMesh</a></td>
+<td>Small</td>
+</tr>
+<tr>
+<td>34</td>
+<td><strong>Flood region scopes:</strong> pick a default region, override it per channel, with region names learned from nearby repeaters</td>
+<td>Keeps flood traffic in the area it's meant for. MeshCore already stores a default scope and the phone app can set it, but there's no screen for it on the T-Deck</td>
+<td><a href="https://raw.githubusercontent.com/ALLFATHER-BV/wadamesh/main/REGIONS.md" target="_blank" rel="noopener">Wadamesh</a>, Meck</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>35</td>
+<td><strong>Editable quick replies, a text cursor and a character counter</strong></td>
+<td>MeshDeck's 8 canned messages are fixed in the code. Today a typo near the start of a message means deleting back to it, and you only find the length limit when you hit it</td>
+<td><a href="https://github.com/pelgraine/Meck" target="_blank" rel="noopener">Meck</a>, <a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a>, Wadamesh</td>
+<td>Small-Medium</td>
+</tr>
+<tr>
+<td>36</td>
+<td><strong>SD card from a PC without taking it out:</strong> file transfer in a browser over Wi-Fi with a 6-digit code, and a file list on the device (delete)</td>
+<td>Getting trails, coverage logs, backups and maps on and off the card means taking the card out today</td>
+<td><a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a>, Wadamesh, Meck, MatterMesh</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>37</td>
+<td><strong>SOS hotkey with a countdown:</strong> hold a key for about 2 s, see a countdown you can cancel, then the beacon starts</td>
+<td>In an emergency, opening the SOS app and choosing a channel takes too long</td>
+<td><a href="https://mattermeshos.com" target="_blank" rel="noopener">MatterMesh</a></td>
+<td>Small</td>
+</tr>
+<tr>
+<td>38</td>
+<td><strong>Location privacy offset and setting the clock by hand:</strong> advertise a point a fixed 100 m / 250 m / 1 km away; set the time without GPS, Wi-Fi or a phone</td>
+<td>Share roughly where you are without your exact home position. A correct clock matters for message times and repeater logins</td>
+<td><a href="https://github.com/ALLFATHER-BV/wadamesh/releases" target="_blank" rel="noopener">Wadamesh</a></td>
+<td>Small</td>
+</tr>
+<tr>
+<td>39</td>
+<td><strong>Contact favourites, type filters and nicknames</strong></td>
+<td>With hundreds of contacts, the few you message get lost among repeaters and cryptic node names</td>
+<td><a href="https://meshtastic.org/docs/configuration/device-uis/meshtasticui/" target="_blank" rel="noopener">Meshtastic MUI</a>, Meck, Wadamesh, MatterMesh</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>40</td>
+<td><strong>Signal probe:</strong> keep pinging one node and show its signal live</td>
+<td>Lets you aim an antenna or place a repeater by watching the number change. Builds on item 1</td>
+<td><a href="https://meshtastic.org/docs/configuration/device-uis/meshtasticui/" target="_blank" rel="noopener">Meshtastic MUI</a> (Signal Scanner), Wadamesh</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>41</td>
+<td><strong>Text size and sunlight mode:</strong> Normal / Large / Huge across the UI, and a high-contrast theme</td>
+<td>The 5x7 font is small for some eyes, and the dark theme is hard to read in sun</td>
+<td>Wadamesh, Cairn, Meck</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>42</td>
+<td><strong>Tap coordinates and #hashtags in chat:</strong> open a position on the map, join a hashtag channel</td>
+<td>Saves copying numbers or channel names by hand</td>
+<td>Wadamesh</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>43</td>
+<td><strong>Keyboard light pulse and tones per chat</strong></td>
+<td>The T-Deck has no notification LED or vibration motor, so a short keyboard-light flash and a tone per channel or DM say what arrived</td>
+<td>Meck</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>44</td>
+<td><strong>Several saved Wi-Fi networks</strong></td>
+<td>Home, work and a phone hotspot without typing passwords again</td>
+<td>Wadamesh</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>45</td>
+<td><strong>12-hour clock, imperial units and a world clock</strong></td>
+<td>Miles, feet and AM/PM for people who use them</td>
+<td>Cairn, Meck, Meshtastic BaseUI</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>46</td>
+<td><strong>Random or changeable Bluetooth PIN</strong></td>
+<td>The fixed 123456 PIN is published in MeshDeck's README</td>
+<td>Meshtastic MUI</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>47</td>
+<td><strong>Contact import and export</strong> as JSON the MeshCore apps can read</td>
+<td>Move contacts between devices or share a set with a group</td>
+<td>Meck</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>48</td>
+<td><strong>Path editor:</strong> build a repeater chain by hand and trace along it</td>
+<td>For testing routes and finding the weak link</td>
+<td>Meck</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>49</td>
+<td><strong>More contacts and Heard entries,</strong> kept in PSRAM or on the SD card</td>
+<td>Busy meshes fill the current lists</td>
+<td>Meck</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>50</td>
+<td><strong>Battery history kept across restarts</strong></td>
+<td>Extends item 3, whose history starts again after a restart</td>
+<td>MatterMesh</td>
+<td>Small</td>
+</tr>
+<tr>
+<td>51</td>
+<td><strong>Offline topo layer</strong> (contours, hillshade, trails) for NewMaps</td>
+<td>For hiking and search without signal</td>
+<td>MatterMesh, Wadamesh</td>
+<td>Large</td>
+</tr>
+<tr>
+<td>52</td>
+<td><strong>Shutdown and hibernate from the menu</strong></td>
+<td>Turn the T-Deck off, or into its lowest-drain sleep, from a menu</td>
+<td>Meck, Cairn</td>
+<td>Small</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lower priority, not numbered: a city locator, Bluetooth keyboards, and small apps (notes, e-book reader, alarm, sunrise card, voice recorder).</p>
 <h2>Details</h2>
 <details>
 <summary><b>1. Repeater scan</b> <span class="st done">Built &middot; tested</span></summary>
@@ -696,6 +852,216 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <li><strong>"123" chip:</strong> Alt+C turns on the number/symbol layer, which until now only showed a short toast; if hit by accident, letters typed numbers with no visible reason. A cyan "123" now stays in the status bar (under the battery on Home) while it's on.</li>
 </ul>
 <p><strong>Changed from the proposal:</strong> the recovery was built without waiting for a report of what still works when the keyboard stops. It covers a stuck bus; if freezes have another cause, such a report would still help.</p>
+</details>
+<details>
+<summary><b>33. Notification levels per channel and @mentions</b></summary>
+<p><img loading="lazy" src="img/33-mentions.png" width="480" alt="Mockup: Channels list with a bell column showing all, mentions only and off, and a highlighted mention"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>What you get:</strong> each channel is set to <strong>All</strong> (as today), <strong>Mentions only</strong> or <strong>Off</strong>. In Mentions only, the channel stays quiet unless someone names you. Mentions of you are highlighted in the chat.</li>
+<li><strong>Where:</strong> a bell column on the Channels list; <strong>N</strong> on a channel (or Chat actions in it) steps through the three levels. Default is All, so nothing changes until you pick something.</li>
+<li><strong>Off</strong> is item 6's mute. A separate setting, <strong>Mentions alert in muted channels</strong>, lets a mention through an Off channel. It's off by default, so a muted channel stays silent as it does now.</li>
+<li><strong>Matching:</strong> the MeshCore apps write a mention as "@[Name]", so a mention is "@[" plus your node name (ignoring case); a plain "@Name" counts too. DMs always alert, as today.</li>
+<li>Stored with the mutes in <code>/mute.cfg</code>, by channel key.</li>
+<li><strong>Limits:</strong> it matches names, so two nodes with the same name both get the alert. No extra airtime.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://github.com/pelgraine/Meck" target="_blank" rel="noopener">Meck</a>, <a href="https://github.com/ALLFATHER-BV/wadamesh/releases" target="_blank" rel="noopener">Wadamesh releases</a>, <a href="https://mattermeshos.com" target="_blank" rel="noopener">MatterMesh OS</a>.</p>
+</details>
+<details>
+<summary><b>34. Flood region scopes</b></summary>
+<p><img loading="lazy" src="img/34-region-scopes.png" width="480" alt="Mockup: Region picker with a default region, region names from nearby repeaters, and a per-channel override"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>What you get:</strong> flood messages can be limited to a region, so repeaters outside it don't pass them on. You pick a default region, and any channel can use a different one.</li>
+<li><strong>Where:</strong> Settings → <strong>Region</strong>, with two tabs: <strong>Default</strong> and <strong>This channel</strong> (also from a channel's menu). Default is None (whole mesh), as today.</li>
+<li><strong>Already there:</strong> MeshDeck's MeshCore core stores a default scope (<code>default_scope_name</code> / <code>default_scope_key</code>), and the phone app can set it. This adds the T-Deck screen and the per-channel choice.</li>
+<li><strong>Region names:</strong> listed from nearby repeaters, with how many offer each one. <strong>S</strong> asks again. A name can also be typed by hand.</li>
+<li>The chat tab shows the region a channel uses, so a message that goes nowhere has a visible reason.</li>
+<li><strong>Airtime:</strong> asking repeaters costs airtime, so it's zero-hop, only when you press S or open the screen, and at most once every 30 s (as in item 1). Never on a timer.</li>
+<li><strong>Limits:</strong> it only helps where repeaters are set up with regions. Pick the wrong one and your messages stop at the first repeater.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://raw.githubusercontent.com/ALLFATHER-BV/wadamesh/main/REGIONS.md" target="_blank" rel="noopener">Wadamesh REGIONS.md</a>, Meck.</p>
+</details>
+<details>
+<summary><b>35. Editable quick replies, a text cursor and a character counter</b></summary>
+<p><img loading="lazy" src="img/35-quick-replies.png" width="480" alt="Mockup: Quick replies editor with a cursor in the text field and a 118/160 counter"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>Quick replies:</strong> Settings → <strong>Quick replies</strong> lists the 8 canned messages. Enter edits one; there's also "Reset to defaults". Today's 8 are the defaults. Saved in their own small file (<code>/replies.cfg</code>).</li>
+<li><strong>Cursor:</strong> a visible cursor in the message field and other text fields. Arrows move it by letter (left/right) and by line (up/down); typing and backspace work at the cursor.</li>
+<li><strong>Key decision:</strong> left/right switch chat tabs today. Two options: Alt + left/right moves the cursor, or left/right move the cursor only once the field has text and tabs switch while it's empty. The maintainer's choice.</li>
+<li><strong>Counter:</strong> "118/160" appears when a message gets near the limit, yellow and then red. On channels it counts your name too, since it's sent as "Name: text".</li>
+<li>No airtime or protocol change.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://github.com/pelgraine/Meck" target="_blank" rel="noopener">Meck</a> (saved messages), <a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a> (quick replies setting, cursor), Wadamesh (counter).</p>
+</details>
+<details>
+<summary><b>36. SD card from a PC without taking it out</b></summary>
+<p><img loading="lazy" src="img/36-sd-transfer.png" width="480" alt="Mockup: File transfer screen with a local address, a 6-digit code and the SD card file list"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>What you get:</strong> get trails, coverage logs, backups and maps on and off the SD card from a computer, without opening the T-Deck.</li>
+<li><strong>How:</strong> a <strong>File transfer</strong> app shows a local address (like http://192.168.4.1) and a 6-digit code. On a computer on the same Wi-Fi, open the address and type the code; the page lists the card and can download, upload and delete.</li>
+<li>It uses the web server the remote screen already runs. It only runs while the screen is open, with a new code each time, and stops when you leave.</li>
+<li><strong>On the device:</strong> the same app lists the card's folders and files with sizes and free space, and <strong>D</strong> deletes (with a confirm).</li>
+<li><strong>USB drive mode</strong> could come later. On the ESP32-S3 the USB port is also the serial console and companion link, so it would have to give those up while on. Worth discussing first.</li>
+<li><strong>Limits:</strong> plain HTTP on the local network, so the code is the only lock. Not during a map download. Big files are slow over the T-Deck's Wi-Fi.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a>, Wadamesh, Meck, MatterMesh OS.</p>
+</details>
+<details>
+<summary><b>37. SOS hotkey with a countdown</b></summary>
+<p><img loading="lazy" src="img/37-sos-hotkey.png" width="480" alt="Mockup: red SOS countdown screen saying Hold... 2, with a progress bar and let go to cancel"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>What you get:</strong> start an SOS from any screen by holding one key for about 2 s, without opening the SOS app.</li>
+<li><strong>Setting:</strong> Settings → <strong>SOS hotkey</strong>: off (default) / on. Which key is the maintainer's choice.</li>
+<li><strong>Countdown:</strong> holding the key opens a red "Hold... 2" screen with a bar and a beep each second. Letting go cancels and nothing is sent. At zero the beacon starts as from the SOS screen, on the channel last chosen there, with item 5's options.</li>
+<li><strong>No fix yet:</strong> if the GPS is off it's turned on. The beacon waits up to 2 min for a fix, then sends without a position and adds it once a fix comes.</li>
+<li><strong>Pocket presses:</strong> it needs a hold, not a press. A key already down when the screen wakes doesn't count. On the lock screen (item 7) it only works if <strong>Allow on lock screen</strong> is on (default off).</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://mattermeshos.com" target="_blank" rel="noopener">MatterMesh OS</a>.</p>
+</details>
+<details>
+<summary><b>38. Location privacy offset and setting the clock by hand</b></summary>
+<p><img loading="lazy" src="img/38-location-privacy.png" width="480" alt="Mockup: Settings with Location in adverts set to offset 250 m and a Set clock manually editor"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>Location in adverts:</strong> Settings → exact (default, as today) / offset 100 m / 250 m / 1 km / off. With an offset, adverts carry a point that far from you.</li>
+<li><strong>Same point every time:</strong> the direction and distance are picked once and saved, so many adverts can't be averaged back to your real spot. The offset moves with you.</li>
+<li>Your own map still shows where you really are. <strong>SOS always sends the exact position.</strong></li>
+<li><strong>Set clock manually:</strong> Settings → <strong>Set clock manually</strong> opens date and time fields. It's for when there's no GPS fix, Wi-Fi time or phone time; any of those replaces it when it arrives.</li>
+<li><strong>Clock chip (optional):</strong> if a DS3231 real-time clock is fitted on the I2C bus, MeshDeck reads the time from it at start-up and keeps it set. Without one, the manual time is lost at power-off.</li>
+<li><strong>Limits:</strong> 100 m in a village still points at a few houses. Your signal can still be located by other means.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://github.com/ALLFATHER-BV/wadamesh/releases" target="_blank" rel="noopener">Wadamesh releases</a>.</p>
+</details>
+<details>
+<summary><b>39. Contact favourites, type filters and nicknames</b></summary>
+<p><img loading="lazy" src="img/39-contact-filters.png" width="480" alt="Mockup: Contacts list with filter chips, starred favourites and a nickname with the real node name under it"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>Filters:</strong> chips at the top of Contacts: All / Chat / Repeater / Room / Sensor / Favourites. <strong>Tab</strong> steps through them, and the line under them shows "6 of 212".</li>
+<li><strong>Favourites:</strong> <strong>F</strong> stars a contact. Favourites sort first in every filter.</li>
+<li><strong>Nicknames:</strong> <strong>N</strong> gives a contact a local name. The node's own name shows under it. Nicknames show in chat, Heard and on the map, and are never sent.</li>
+<li><strong>Map:</strong> a "Favourites only" option.</li>
+<li>Saved in their own small file, by public key.</li>
+<li><strong>Limits:</strong> channel lines carry a name, not a key, so a nickname shows there only when the name matches a saved contact (as with blocking in item 6).</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://meshtastic.org/docs/configuration/device-uis/meshtasticui/" target="_blank" rel="noopener">Meshtastic MUI</a>, <a href="https://github.com/pelgraine/Meck" target="_blank" rel="noopener">Meck</a>, Wadamesh, MatterMesh OS.</p>
+</details>
+<details>
+<summary><b>40. Signal probe</b></summary>
+<p><img loading="lazy" src="img/40-signal-probe.png" width="480" alt="Mockup: Signal probe screen with SNR now, best and lost pings, and a live SNR graph"></p>
+<p><em>Mockup of a proposed feature; not built yet.</em></p>
+<ul>
+<li><strong>What you get:</strong> pick one node and watch its signal update while you move an antenna, turn the T-Deck or try a spot for a repeater.</li>
+<li><strong>Where:</strong> <strong>Signal probe</strong> in a contact's or repeater's menu, and <strong>P</strong> on a row in the repeater scan (item 1).</li>
+<li><strong>Shows:</strong> SNR now, RSSI, best so far, lost pings, and a graph of the last few minutes. A ping with no reply is a red x.</li>
+<li><strong>How often:</strong> every 15 s by default (<strong>+/-</strong> for 15 / 30 / 60 s, never faster than 15 s). <strong>M</strong> pings only when the GPS shows you've moved.</li>
+<li><strong>Airtime:</strong> each ping is one small packet and a reply, to one node, direct when a path is known. It stops when the screen goes off or you leave, and after 10 minutes unless you press a key.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://meshtastic.org/docs/configuration/device-uis/meshtasticui/" target="_blank" rel="noopener">Meshtastic MUI</a> (Signal Scanner), Wadamesh.</p>
+</details>
+<details>
+<summary><b>41. Text size and sunlight mode</b></summary>
+<ul>
+<li><strong>Text size:</strong> Normal / Large / Huge for the whole UI, not only chat. Large and Huge use the same font at 2x or a bigger font, with fewer rows on screen.</li>
+<li><strong>Sunlight mode:</strong> a high-contrast theme (black on white, or bright colours on black) for outdoors.</li>
+<li>Medium, because every screen's layout has to cope. Default Normal and today's theme.</li>
+</ul>
+<p><strong>Seen in:</strong> Wadamesh, Cairn, Meck.</p>
+</details>
+<details>
+<summary><b>42. Tap coordinates and #hashtags in chat</b></summary>
+<ul>
+<li>Coordinates in a message ("54.50000,-3.03125") are underlined. Selecting one opens it on the map.</li>
+<li>A #hashtag channel name in a message offers "Join channel".</li>
+<li>Works by touch and from Message info for keyboard users.</li>
+</ul>
+<p><strong>Seen in:</strong> Wadamesh.</p>
+</details>
+<details>
+<summary><b>43. Keyboard light pulse and tones per chat</b></summary>
+<ul>
+<li>The T-Deck has no notification LED or vibration motor. Instead, the keyboard light can pulse briefly when a message arrives with the screen off (off by default).</li>
+<li>A choice of tone for each channel and for DMs, so you can tell what arrived without looking.</li>
+<li>Follows the Sounds setting and item 33's levels.</li>
+</ul>
+<p><strong>Seen in:</strong> Meck.</p>
+</details>
+<details>
+<summary><b>44. Several saved Wi-Fi networks</b></summary>
+<ul>
+<li>Save a few networks (for example home, work and a phone hotspot). MeshDeck joins the strongest one it can see.</li>
+<li>The Wi-Fi screen lists them, with Forget. Passwords stay out of backups, as with item 8.</li>
+</ul>
+<p><strong>Seen in:</strong> Wadamesh.</p>
+</details>
+<details>
+<summary><b>45. 12-hour clock, imperial units and a world clock</b></summary>
+<ul>
+<li>Settings: <strong>Clock</strong> 24 h (default) / 12 h, and <strong>Units</strong> metric (default) / imperial for distances, heights and temperature.</li>
+<li><strong>World clock:</strong> one or two extra time zones on Home or the lock screen, using item 10's zone list.</li>
+</ul>
+<p><strong>Seen in:</strong> Cairn, Meck, Meshtastic BaseUI.</p>
+</details>
+<details>
+<summary><b>46. Random or changeable Bluetooth PIN</b></summary>
+<ul>
+<li>MeshDeck's README publishes the fixed pairing PIN 123456, so anyone in range can pair if Bluetooth is on.</li>
+<li>Settings → <strong>Bluetooth PIN</strong>: shows a random 6-digit PIN made on first start, with options to set your own or keep 123456.</li>
+<li>Existing paired phones keep working. Changing the PIN means pairing again.</li>
+</ul>
+<p><strong>Seen in:</strong> Meshtastic MUI.</p>
+</details>
+<details>
+<summary><b>47. Contact import and export</b></summary>
+<ul>
+<li>Export contacts to a JSON file on the SD card, in a format the MeshCore apps can read, and import one back.</li>
+<li>Import adds and updates; it never deletes. A summary says how many were added and changed.</li>
+</ul>
+<p><strong>Seen in:</strong> Meck.</p>
+</details>
+<details>
+<summary><b>48. Path editor and trace along a chosen route</b></summary>
+<ul>
+<li>Build a route by hand from repeaters you know, save it as a contact's path, or trace along it to see the SNR at each hop.</li>
+<li>For testing routes and finding the weak link. Traces cost airtime, so one at a time, by hand.</li>
+</ul>
+<p><strong>Seen in:</strong> Meck.</p>
+</details>
+<details>
+<summary><b>49. More contacts and Heard entries</b></summary>
+<ul>
+<li>Busy meshes fill the current Contacts and Heard lists. Keep more of them in PSRAM, or on the SD card.</li>
+<li>Needs care so saves stay safe (item 11) and lists stay fast.</li>
+</ul>
+<p><strong>Seen in:</strong> Meck.</p>
+</details>
+<details>
+<summary><b>50. Battery history kept across restarts</b></summary>
+<ul>
+<li>Item 3's history starts again after a restart. Saving it to flash or the SD card every so often would keep the 7-day graph.</li>
+<li>Writes are spaced out (for example every 30 min) to spare the flash.</li>
+</ul>
+<p><strong>Seen in:</strong> MatterMesh OS.</p>
+</details>
+<details>
+<summary><b>51. Offline topo layer for NewMaps</b></summary>
+<ul>
+<li>Contours, hillshade and trails drawn over NewMaps, from files on the SD card.</li>
+<li>Large: it needs a data source with a suitable licence, a download or conversion step, and drawing that stays fast.</li>
+</ul>
+<p><strong>Seen in:</strong> MatterMesh OS, Wadamesh.</p>
+</details>
+<details>
+<summary><b>52. Shutdown and hibernate from the menu</b></summary>
+<ul>
+<li><strong>Shut down</strong> and <strong>Hibernate</strong> (lowest-drain sleep until woken) from the quick panel or Settings, with a confirm.</li>
+<li>Saves everything first, like a normal power-off.</li>
+</ul>
+<p><strong>Seen in:</strong> Meck, Cairn.</p>
 </details>
 <h2>Still from the earlier ideas list in <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a></h2>
 <p>Chat filters (All / Channels / Direct / Unread), mesh clock for devices without GPS, contact sort and cleanup, map traffic pulses, set your position from a nearby node.</p>
