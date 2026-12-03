@@ -18,6 +18,7 @@ DataStore store(SPIFFS, rtc_clock);
 SerialBLEInterface serial_interface;
 
 #include "ui/UITask.h"
+#include "ui/GpsBaud.h"
 UITask ui_task(&board, &serial_interface);
 
 StdRNG fast_rng;
@@ -63,11 +64,27 @@ void setup() {
   sensors.begin();
 
 #if ENV_INCLUDE_GPS == 1
+  // A module at a different serial speed than the build's GPS_BAUD_RATE never
+  // gets a fix; find the speed it really uses (only when a GPS was found).
+  bool gps_found = false;
+  for (int i = 0; i < sensors.getNumSettings(); i++) {
+    const char* name = sensors.getSettingName(i);
+    if (name && strcmp(name, "gps") == 0) gps_found = true;
+  }
+  if (gps_found) {
+    ui_task.bootStatus("checking GPS...");
+    gpsBaudAutodetect();
+  }
   the_mesh.applyGpsPrefs();
 #endif
 
   ui_task.bootStatus("starting ui...");
   ui_task.begin(&the_mesh, &sensors, the_mesh.getNodePrefs());
+#if ENV_INCLUDE_GPS == 1
+  if (gpsBaudSwitched())
+    ui_task.termLog(C_TERM_SYS, "gps: module talks at %lu baud, switched to it",
+                    (unsigned long)gpsBaudDetected());
+#endif
 
   board.onBootComplete();
 }
