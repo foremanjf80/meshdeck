@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck roadmap preview</h1>
-  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261130m</strong> &middot; built 30 Nov 2026</p>
+  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261202p</strong> &middot; built 2 Dec 2026</p>
 
   <div class="banner">
     This is an <strong>unofficial preview build by foremanjf80</strong>, not the official MeshDeck release.
@@ -82,20 +82,27 @@
   <h2>What's in it</h2>
   <h3 class="sec">Roadmap features <span class="small">(details and screenshots on the <a href="roadmap/">roadmap</a>)</span></h3>
   <ul>
-    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
-    <li><strong>New, being tested:</strong> incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode, trails (GPX), coverage logging, GPS power saving. New options are off until you turn them on.</li>
+    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, trails (GPX), coverage logging, GPS power saving. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
+    <li><strong>Being tested:</strong> incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode. New options are off until you turn them on.</li>
+    <li><strong>New in this build:</strong> GPS power saving now really stops the T-Deck Plus GPS between fixes (the first version's sleep command was ignored by its u-blox module); delete a chat; Settings rows that open their own screen are cyan; Contacts responds faster on long lists; more free memory, with the mesh core moved to PSRAM.</li>
   </ul>
-  <h3 class="sec">Sent to MeshDeck, waiting for review</h3>
+  <h3 class="sec">Already merged into MeshDeck</h3>
   <ul>
-    <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), pick the channel, and send an SOS for a map pin. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></li>
-    <li><strong>Map pins:</strong> drop and name pins (camp, trailhead, repeater...), list them by distance, share to a channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a></li>
+    <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), and you pick the channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a></li>
     <li><strong>Message route in chat:</strong> long-press a message to see its hops, signal and the repeaters it came through. <a href="https://github.com/meshdeck-os/meshdeck/pull/38">#38</a></li>
-    <li><strong>Keyboard light:</strong> set it in Settings (off to 100%), kept after a restart, off while the screen sleeps; Alt+B still works. <a href="https://github.com/meshdeck-os/meshdeck/pull/39">#39</a></li>
-    <li><strong>DMs over many hops:</strong> wait 30 s for the reply before showing the red &#10007;, instead of about 4 s. <a href="https://github.com/meshdeck-os/meshdeck/pull/42">#42</a></li>
     <li><strong>Map menu and GPS Info:</strong> satellites, fix, set your position by panning the map. <a href="https://github.com/meshdeck-os/meshdeck/pull/31">#31</a></li>
-    <li><strong>Home:</strong> an All apps list, Home as your favourites, drag tiles to reorder. <a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a></li>
+    <li><strong>DMs over many hops:</strong> wait 30 s for the reply before showing the red &#10007;, instead of about 4 s. <a href="https://github.com/meshdeck-os/meshdeck/pull/42">#42</a></li>
     <li><strong>Fixes:</strong> Power saver and Large text now survive a reboot (<a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a>), toasts no longer lose their last letters (<a href="https://github.com/meshdeck-os/meshdeck/pull/34">#34</a>), no more "ghost" labels on the map (<a href="https://github.com/meshdeck-os/meshdeck/pull/36">#36</a>).</li>
   </ul>
+  <p class="small">These are already on the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>, which is rebuilt every time something is merged.</p>
+  <h3 class="sec">Sent to MeshDeck, waiting for review</h3>
+  <ul>
+    <li><strong>Screen and keyboard lights:</strong> even screen brightness steps, and a Keyboard light setting (off to 100%), kept after a restart, off while the screen sleeps; Alt+B still works. <a href="https://github.com/meshdeck-os/meshdeck/pull/39">#39</a></li>
+    <li><strong>Map pins:</strong> drop and name pins (camp, trailhead, repeater...), list them by distance, share to a channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a></li>
+    <li><strong>SOS for a pin:</strong> send an SOS for a map pin instead of your own position. <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></li>
+    <li><strong>Home:</strong> an All apps list, Home as your favourites, drag tiles to reorder. <a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a></li>
+  </ul>
+  <p class="small">Next, one at a time as these merge: repeater scan, delivery status, battery time left and GPS power saving, the ones the maintainer picked first.</p>
 
   <h2>Screenshots</h2>
   <p class="small">Taken on a T-Deck Plus. Pins and places are demo data; names and positions are replaced with made-up ones. Click a picture for full size.</p>
@@ -173,7 +180,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261130m.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261202p.</p>
 
   <h2>Going back</h2>
   <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
@@ -184,9 +191,9 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-preview-full.bin">meshdeck-preview-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>b790793a0bfae71eb8b75f0ad18eb84bb0b6167b78c06eac6b8e321866d15612</code></span></li>
+      <span class="small">SHA-256 <code>94aff20148cfdb3d1a165ae59cb8ca331595a5a559cd68b10f68d9361180b589</code></span></li>
     <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a>: the app only; copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
-      <span class="small">SHA-256 <code>20a577f8eaeb927f7dcffb697dafdccce0cf1b3e041cef12c4607ad6fa01fd42</code></span></li>
+      <span class="small">SHA-256 <code>3b9bd5075a20792c3b14501ca49bbbeb633c984da6eab04fcd9215bc6dec4c84</code></span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck.</li>
   </ul>
 </main>
