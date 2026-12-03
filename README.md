@@ -1,68 +1,53 @@
-# MeshDeck test build (foremanjf80)
+# MeshDeck roadmap preview (foremanjf80)
 
-This fork carries a **test build** of [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) for the LilyGo T-Deck, with features and fixes that are submitted upstream and waiting for review. Everything here is offered back to MeshDeck as pull requests; nothing is a separate project.
+This fork carries a **preview build** of [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) for the LilyGo T-Deck. It has features that are built and tested here and offered to MeshDeck one pull request at a time. It isn't a separate project: the maintainer decides what goes in, and MeshDeck stays MIT.
 
-**Flash it in your browser:** **[foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/)** (Chrome or Edge). "Flash test build" keeps your node, contacts and messages.
-**Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
+- **Flash it in your browser:** [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages.
+- **Roadmap:** [what's built, what's next, and why](https://foremanjf80.github.io/meshdeck/roadmap/), with screenshots and the status of every item.
+- **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), with a checklist you can paste back as a comment.
+- **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
 
-Current test build: **1.0.0_261128j** (branch [`combined-all`](https://github.com/foremanjf80/meshdeck/tree/combined-all)). Screenshots are from my T-Deck; my own node, Wi-Fi and private channel names, coordinates and distances are blanked.
+Current preview build: **1.0.0_261202p**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
 
-## What you get
+## Merged into MeshDeck
 
-### SOS you can't send by accident ([#37](https://github.com/meshdeck-os/meshdeck/pull/37))
-Only the big **Start SOS** button starts the beacon; a stray tap does nothing. Choose the channel (Public is marked) and see the exact message before sending. With map pins, you can also send an SOS **for a pin** instead of your own position ([#41](https://github.com/meshdeck-os/meshdeck/pull/41)): handy indoors, without GPS, or to report someone else's emergency.
+These are in MeshDeck's `main` and on the official flasher:
 
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/sosfix/form.png" width="380" alt="SOS screen with Send to and Start SOS"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/sos/sos-form.png" width="380" alt="SOS for a map pin">
+- **SOS you can't send by accident:** only the big Start SOS button starts it, on the channel you choose ([#37](https://github.com/meshdeck-os/meshdeck/pull/37)).
+- **Message route in chat:** long-press a message for its hops, signal and the repeaters it came through ([#38](https://github.com/meshdeck-os/meshdeck/pull/38)).
+- **Map menu and GPS Info:** satellites, fix, and set your position by panning the map ([#31](https://github.com/meshdeck-os/meshdeck/pull/31)).
+- **DMs over many hops** wait 30 s for the reply before showing ✗ ([#42](https://github.com/meshdeck-os/meshdeck/pull/42)).
+- **Fixes:** Power saver and Large chat text survive a reboot, with a SAVER label ([#30](https://github.com/meshdeck-os/meshdeck/pull/30)); toasts keep their last letters ([#34](https://github.com/meshdeck-os/meshdeck/pull/34)); no "ghost" map labels ([#36](https://github.com/meshdeck-os/meshdeck/pull/36)); a note for contributors that PRs leave the version number to the maintainer ([#43](https://github.com/meshdeck-os/meshdeck/pull/43)).
 
-### Map pins ([#40](https://github.com/meshdeck-os/meshdeck/pull/40))
-Drop a pin from the map menu or with a long-press, name it, pick a type (pin, camp, trailhead, repeater). Pins show on both maps, and the Pins list sorts them by distance. Share a pin to a channel, set it as your position, or send an SOS for it. Saved in flash and mirrored to the SD card (`/meshdeck/waypoints.csv`).
+## Waiting for review
 
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pins/pins-on-map.png" width="380" alt="Pins on the map"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pins/pin-list.png" width="380" alt="Pins list">
+| Pull request | What |
+|---|---|
+| [#39](https://github.com/meshdeck-os/meshdeck/pull/39) | Even screen brightness steps, and a Keyboard light setting |
+| [#40](https://github.com/meshdeck-os/meshdeck/pull/40) | Map pins: drop, name, list by distance, share |
+| [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | SOS for a map pin |
+| [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | Home: All apps list, Home as favourites, touch editing |
 
-### See how a message reached you ([#38](https://github.com/meshdeck-os/meshdeck/pull/38))
-Long-press a chat message to see its hops, signal and **the repeaters it came through**, with names where they match your contacts. Save the sender as a contact and trace the route from the same card. Hop counts in chat no longer show "?".
+<img src="https://foremanjf80.github.io/meshdeck/img/01-map-pins.png" width="380" alt="Map pins"> <img src="https://foremanjf80.github.io/meshdeck/img/07-all-apps.png" width="380" alt="All apps list">
 
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/msginfo/route.png" width="380" alt="Message info listing 11 repeaters">
+## Next: the roadmap
 
-### Map menu and GPS Info ([#31](https://github.com/meshdeck-os/meshdeck/pull/31))
-A menu on both maps: GPS Info (fix, satellites, altitude, where your position comes from), Center on me, and **set your position by panning the map**. It survives a reboot.
+On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). They'll go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
 
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr31/map-menu.png" width="380" alt="Map menu"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr31/gps-fix.png" width="380" alt="GPS Info with a live fix">
+- **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
+- **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat.
+- **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
+- **Outdoors:** trails (GPX), coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
+- **Being tested:** incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
 
-### Your own Home screen ([#32](https://github.com/meshdeck-os/meshdeck/pull/32))
-Home gets **Edit** and **Apps** buttons: Apps opens the **All apps** list, Home holds your favourites, and Edit lets you add, remove and drag tiles to reorder by touch.
+<img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/repeater-scan.png" width="380" alt="Repeater scan"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/lock-screen.png" width="380" alt="Lock screen">
+<img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/battery-charging.png" width="380" alt="Battery screen"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/quick-panel.png" width="380" alt="Quick panel">
 
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home.png" width="380" alt="Home screen with Edit and Apps buttons"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/all-apps.png" width="380" alt="All apps list"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/pr32/home-edit.png" width="380" alt="Edit Home">
-
-### Keyboard light in Settings ([#39](https://github.com/meshdeck-os/meshdeck/pull/39))
-Settings → **Keyboard light**: off, 25, 50, 75 or 100%. It comes back after a restart, goes off while the screen sleeps, and Alt+B still toggles it at your level.
-
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/kbdlight/settings.png" width="380" alt="Settings with Keyboard light">
-
-### Fixes
-- **DMs over many hops no longer show ✗ after 4 seconds**: a DM with no known route now waits 30 s for its reply, so it isn't marked failed while still on its way ([#42](https://github.com/meshdeck-os/meshdeck/pull/42)).
-- **Power saver and Large chat text now survive a reboot**, and a "SAVER" label shows when Power saver is on ([#30](https://github.com/meshdeck-os/meshdeck/pull/30)).
-- **Toasts keep their last letters**: "Cancelled" no longer shows as "Cancel..." ([#34](https://github.com/meshdeck-os/meshdeck/pull/34)).
-- **No more "ghost" labels** on the left of the map when many repeaters are in view ([#36](https://github.com/meshdeck-os/meshdeck/pull/36)):
-
-<img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/bugs/ghost-local.jpg" width="380" alt="Ghost labels before the fix"> <img src="https://raw.githubusercontent.com/foremanjf80/meshdeck/screenshots/bugs/wrap-after.png" width="380" alt="Map after the fix">
+Everything is written from scratch for MeshDeck: no code from GPL firmwares, and every new option is off until you turn it on. Details are on the [roadmap](https://foremanjf80.github.io/meshdeck/roadmap/).
 
 ## Feedback
-Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/issues/29) or on the pull request for the feature. Bugs, ideas and "this confused me" are all welcome.
 
-## Status upstream
-| Pull request | What | Status |
-|---|---|---|
-| [#37](https://github.com/meshdeck-os/meshdeck/pull/37) | SOS: Start button only, choose the channel | **merged** |
-| [#38](https://github.com/meshdeck-os/meshdeck/pull/38) | Message hops, signal and route in chat | in review |
-| [#30](https://github.com/meshdeck-os/meshdeck/pull/30) | Settings persist; SAVER label | in review |
-| [#31](https://github.com/meshdeck-os/meshdeck/pull/31) | Map menu, GPS Info, set position on the map | in review |
-| [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | All apps, Home favourites, touch editing | in review |
-| [#39](https://github.com/meshdeck-os/meshdeck/pull/39) | Settings → Keyboard light, Alt+B still works | in review |
-| [#34](https://github.com/meshdeck-os/meshdeck/pull/34) / [#36](https://github.com/meshdeck-os/meshdeck/pull/36) | Toast and map-label fixes | in review |
-| [#40](https://github.com/meshdeck-os/meshdeck/pull/40) / [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | Map pins; SOS from a pin ([#25](https://github.com/meshdeck-os/meshdeck/issues/25) phases 2 and 3) | in review |
-| [#42](https://github.com/meshdeck-os/meshdeck/pull/42) | Flood DMs wait 30 s before showing ✗ | in review |
-| [#43](https://github.com/meshdeck-os/meshdeck/pull/43) | AGENTS.md: PRs leave the version number to the maintainer (docs only) | in review |
+Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/issues/29) or on the pull request for the feature. Bugs, ideas and "this confused me" are all welcome.
 
 ---
 
