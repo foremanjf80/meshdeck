@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MeshDeck beta: GPS speed test build</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f7f9; --card: #ffffff; --fg: #1b1f24; --dim: #5b6470; --line: #d9dde3;
+    --accent: #2f7de1; --warn-bg: #fff4d6; --warn-fg: #6b4e00; --red: #c63d3d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1116; --card: #171b22; --fg: #e6eaf0; --dim: #9aa3af; --line: #2a313c;
+      --accent: #59a2ff; --warn-bg: #3a2f10; --warn-fg: #f3d27a; --red: #ff7b7b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+  .sub { color: var(--dim); margin: 0 0 16px; }
+  .banner { background: var(--warn-bg); color: var(--warn-fg); border-radius: 10px;
+            padding: 12px 14px; margin: 16px 0; }
+  .banner a { color: inherit; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 16px; margin: 12px 0; }
+  .card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+  .card p { margin: 4px 0 12px; color: var(--dim); }
+  button.flash { font: inherit; font-weight: 600; border: 0; border-radius: 8px;
+                 padding: 10px 18px; cursor: pointer; background: var(--accent); color: #fff; }
+  button.flash.danger { background: var(--red); }
+  ul { padding-left: 20px; margin: 6px 0; }
+  li { margin: 3px 0; }
+  a { color: var(--accent); }
+  code { font-size: 0.9em; background: var(--line); padding: 1px 5px; border-radius: 4px;
+         word-break: break-all; }
+  .small { font-size: 0.9rem; color: var(--dim); }
+  .unsupported { color: var(--red); font-weight: 600; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+           gap: 14px; margin: 12px 0; }
+  .shots figure { margin: 0; background: var(--card); border: 1px solid var(--line);
+                  border-radius: 12px; overflow: hidden; }
+  .shots img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3;
+               image-rendering: pixelated; background: #000; }
+  .shots figcaption { padding: 8px 12px 10px; font-size: 0.92rem; color: var(--dim); }
+  .shots figcaption strong { color: var(--fg); }
+.roadmap { display: block; text-decoration: none; color: inherit; background: var(--card); border: 2px solid var(--accent);
+             border-radius: 14px; padding: 16px 18px; margin: 18px 0; }
+  .roadmap:hover { background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+  .roadmap span { display: block; }
+  .rm-k { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .rm-t { font-size: 1.3rem; font-weight: 700; margin: 2px 0 4px; }
+  .rm-s { color: var(--dim); }
+  .rm-go { margin-top: 10px; font-weight: 700; color: var(--accent); }
+  .goal { margin: 0 0 8px; }
+  h3.sec { font-size: 1rem; margin: 14px 0 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MeshDeck beta: GPS speed test build</h1>
+  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261203gps</strong> &middot; built 3 Dec 2026</p>
+  <p>A test build for one change: <strong>the beta now finds the GPS's serial speed by itself</strong>. Until now the beta set the GPS to 9600 baud. That suits modules such as the CYPHER-M8K, but the T-Deck Plus's built-in GPS talks at 38400 and never got a fix. This build starts at 38400 and, if no valid NMEA arrives within about 1.5 s, switches to 9600 and keeps whichever works.</p>
+  <p>Apart from that it is MeshDeck's current <code>main</code> as the beta (voice calls included), from branch <a href="https://github.com/foremanjf80/meshdeck/tree/fix/gps-baud-autodetect"><code>fix/gps-baud-autodetect</code></a>. It is not an official release.</p>
+
+  <h2>What to check</h2>
+  <ul>
+    <li>After it starts, open <strong>Terminal</strong>. On a 9600 module you should see <code>gps: module talks at 9600 baud, switched to it</code>. At 38400 nothing is logged.</li>
+    <li>Settings &rarr; GPS info shows satellites and then a fix, as it did before.</li>
+    <li>Startup takes up to 3 s longer when it has to switch; otherwise there's no difference.</li>
+  </ul>
+  <p>Please report back on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
+
+  <h2 id="flash">Flash</h2>
+  <div class="card">
+    <h3>Upgrade (keeps your node)</h3>
+    <p>Keeps your identity, contacts, channels and messages. When it asks about erasing, <strong>leave "Erase device" unticked</strong> and press Next. Use Chrome or Edge on a computer and a USB-C data cable.</p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate" class="flash">Flash the GPS test build</button>
+      <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
+    </esp-web-install-button>
+  </div>
+  <p class="small">To go back, flash the beta from the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a> without erasing.</p>
+
+  <h2>Files</h2>
+  <ul>
+    <li><a href="meshdeck-beta-gps-full.bin">meshdeck-beta-gps-full.bin</a>: full image, offset <code>0x0</code> with esptool.<br>
+      <span class="small">SHA-256 <code>7c4f8d78a5fd999a6a20ce264407eff40fc6b0f3d949793de75d4e08ac6d1269</code></span></li>
+    <li><a href="meshdeck-beta-gps.bin">meshdeck-beta-gps.bin</a>: app only, for Settings &rarr; Update firmware from SD (as <code>/firmware.bin</code>).<br>
+      <span class="small">SHA-256 <code>7b222c94a2a233506e4a50e36080dfc681e4dff6d05d7f9772a2eb9173a2e5c6</code></span></li>
+  </ul>
+</main>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.0.1/dist/web/install-button.js?module"></script>
+</body>
+</html>
