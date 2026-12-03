@@ -27,18 +27,19 @@ These are in MeshDeck's `main` and on the official flasher:
 | [#40](https://github.com/meshdeck-os/meshdeck/pull/40) | Map pins: drop, name, list by distance, share |
 | [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | SOS for a map pin |
 | [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | Home: All apps list, Home as favourites, touch editing |
+| [#47](https://github.com/meshdeck-os/meshdeck/pull/47) | Repeater scan: every repeater in direct range, with the signal both ways |
 
 <img src="https://foremanjf80.github.io/meshdeck/img/01-map-pins.png" width="380" alt="Map pins"> <img src="https://foremanjf80.github.io/meshdeck/img/07-all-apps.png" width="380" alt="All apps list">
 
 ## Next: the roadmap
 
-On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). They'll go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
+On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). Repeater scan is open as [#47](https://github.com/meshdeck-os/meshdeck/pull/47); the rest go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
 
 - **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
 - **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat.
 - **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
-- **Outdoors:** trails (GPX), coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
-- **Being tested:** incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
+- **Outdoors:** coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
+- **Being tested:** trails (GPX), incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
 
 <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/repeater-scan.png" width="380" alt="Repeater scan"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/lock-screen.png" width="380" alt="Lock screen">
 <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/battery-charging.png" width="380" alt="Battery screen"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/quick-panel.png" width="380" alt="Quick panel">
