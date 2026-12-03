@@ -19,7 +19,7 @@ class WebServer;   // ESP32 web server (remote screen), included only in WebScre
 enum ScreenId : uint8_t {
   SCR_HOME = 0, SCR_CHAT, SCR_CONTACTS, SCR_MAP, SCR_NEWMAPS, SCR_LASTHEARD, SCR_REPEATERS,
   SCR_TRACE, SCR_NOISE, SCR_TERMINAL, SCR_SETTINGS, SCR_QR,
-  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_COUNT
+  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_COUNT
 };
 
 class Screen {
@@ -55,8 +55,16 @@ struct DeckSettings {
   int8_t  tz_offset;          // local time = UTC + tz_offset hours (-12..+14)
   uint8_t sos_disabled;       // 1 = hide/disable the SOS beacon tile
   uint8_t room_login_tries;   // auto-login attempts per room per boot (1..20, default 5)
-  uint8_t reserved[1];
+  uint8_t adv_move_10m;       // advert-on-move threshold in 10 m units, 0 = off (#10; was reserved[0])
+  // ---- end of the original 28-byte layout (DECKSET_V1_SIZE) ----
+  uint8_t ui_flags;           // UIF_* bits (#26: these used to sit in an out-of-bounds reserved[1])
+  uint8_t reserved[7];        // spare: add new fields here; older files load with them zeroed
 };
+#define DECKSET_V1_SIZE 28    // size of settings files written before #26
+#define UIF_PWRSAVE 0x01      // Power saver (#14)
+#define UIF_BIGTEXT 0x02      // Large chat text (#15)
+static_assert(offsetof(DeckSettings, ui_flags) == DECKSET_V1_SIZE,
+              "fields before ui_flags must keep the original on-disk layout");
 
 // ---- last heard ----
 #define HEARD_MAX 32
@@ -136,6 +144,7 @@ public:
   void onAckDelivered(uint32_t ack, const ContactInfo* contact, uint32_t trip_ms) override;
   void onAdvertSeen(const ContactInfo& contact, bool is_new, uint8_t path_len) override;
   void onRawRx(float snr, float rssi, int len) override;
+  void noteRxRoute(bool flood, uint8_t path_len, const uint8_t* path) override;
   void onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                      const uint8_t* path_snrs, uint8_t snr_count, float final_snr) override;
   void onSendTimeout() override;
@@ -204,9 +213,12 @@ public:
   uint32_t rxCount() const { return _rx_count; }
   void applyPreset(float freq, float bw, uint8_t sf, uint8_t cr);  // onboarding radio preset
   void finishOnboarding();             // mark configured + go home
-  void toggleSOS();                    // start/stop the SOS beacon
+  void toggleSOS();                    // stop the SOS beacon, or start it (own position, Public)
   bool sosActive() const { return _sos_active; }
   void sendSOSNow();
+  bool startSOSHere(int channel_idx);  // SOS screen: start the beacon on the chosen channel
+  int  sosChannel() const { return _sos_chan; }
+  void fmtOwnSOS(char* out, size_t n, double lat, double lon) const;
 
   // WiFi + connectivity (T-Deck Plus: built-in GPS, WiFi on the ESP32-S3)
   void loadWifi();
@@ -216,7 +228,23 @@ public:
   int  wifiState() const;              // 0 off, 1 connecting, 2 connected
   char* wifiSsid() { return _wifi_ssid; }
   char* wifiPass() { return _wifi_pass; }
-  bool  gpsFix() const { return sensors && (sensors->node_lat != 0 || sensors->node_lon != 0); }
+  // ---- GPS state (GPS Info screen, status bar, home screen) ----
+  // A manual position is written into the same sensors->node_lat/lon that GPS
+  // updates, so "a position is set" does NOT mean "GPS has a fix". These read
+  // the location provider itself.
+  enum GpsState : uint8_t { GPS_OFF = 0, GPS_NO_MODULE, GPS_SEARCHING, GPS_FIX, GPS_LOST };
+  GpsState gpsState() const;
+  bool  gpsFix() const { return gpsState() == GPS_FIX; }   // live satellite fix only
+  uint32_t gpsLastFixMs() const { return _gps_fix_ms; }   // millis() of last valid fix, 0 = never
+  bool  hasManualPos() const { return set.man_lat != 0 || set.man_lon != 0; }
+  void  setManualPos(double lat, double lon);   // saves; applied now unless GPS has a live fix
+  void  clearManualPos();
+
+  // ---- map hand-off (GPS Info -> Map / NewMaps) ----
+  enum MapReq : uint8_t { MAPREQ_NONE = 0, MAPREQ_CENTER, MAPREQ_PICK };
+  void  openMap(MapReq req);                     // back to the map we came from, or the last map used
+  MapReq takeMapRequest() { MapReq r = _map_req; _map_req = MAPREQ_NONE; return r; }
+  void  noteMapScreen(ScreenId id) { _last_map = id; }
   const char* downloadMapPack(const char* name);   // fetch a .mdm over WiFi to SD; nullptr = ok
   const char* downloadMapIndex(char* buf, size_t sz, int& outlen);  // fetch maps/index.txt over WiFi
   const char* prepareSD();                          // create /meshdeck-maps on the SD card
@@ -289,6 +317,9 @@ public:
   void fmtAgo(char* out, size_t sz, uint32_t epoch_then) const;
   // Contact out_path as "1a > 14 > 2b" (or "flood" / "direct")
   void fmtContactPath(char* out, size_t sz, const ContactInfo& ct) const;
+  // One hop of a route: "a3  HillTop" when exactly one contact's key starts
+  // with that hash, "a3  (2 matches)" when several do, else just "a3".
+  void fmtRouteHop(char* out, size_t sz, const uint8_t* hash, uint8_t hash_size);
   void drawStatusBar(const char* title);
 
   // number/symbol entry layer (works regardless of the keyboard chip's alt key)
@@ -409,6 +440,13 @@ private:
   uint8_t  _cpu_mhz = 240;          // current CPU clock, for the power saver (#14)
   bool _sos_active = false;
   uint32_t _sos_last = 0;
+  int  _sos_chan = 0;                              // mesh channel index (0 = Public)
+
+  // GPS fix tracking + map hand-off
+  uint32_t _gps_fix_ms = 0;                        // millis() of last valid fix (0 = never)
+  double   _gps_fix_lat = 0, _gps_fix_lon = 0;     // position at that fix
+  MapReq   _map_req = MAPREQ_NONE;
+  ScreenId _last_map = SCR_MAP;
 
   // WiFi
   char _wifi_ssid[33] = "";
@@ -427,6 +465,13 @@ private:
   WebServer* _web = nullptr;
   bool _remote_on = false;
   char _remote_url[40] = "";
+
+  // route of the packet being delivered to onContactMsg / onChannelMsg
+  bool    _rx_route_ok = false;
+  bool    _rx_route_flood = false;
+  uint8_t _rx_route_len = 0;
+  uint8_t _rx_route[MD_ROUTE_BYTES];
+  void    attachRxRoute(DeckThread* t, DeckMsg* m);
 
   // serial terminal input
   char _ser_line[96];

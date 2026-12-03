@@ -5,6 +5,7 @@
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
+#include <helpers/sensors/LocationProvider.h>
 #include <Utils.h>
 #include <SPIFFS.h>
 #include <RTClib.h>
@@ -78,19 +79,14 @@ void ellipsize(char* dst, size_t dst_sz, const char* src) {
     }
   }
   dst[wi] = 0;
-  // Ellipsize if we filled the buffer (source still had more)
+  // Ellipsize only if the source had more than fits. Text that exactly fills
+  // the buffer is complete and stays as it is.
   if (*r && dst_sz >= 4) {
     size_t keep = dst_sz - 4;  // room for "..." + NUL
     dst[keep] = '.';
     dst[keep + 1] = '.';
     dst[keep + 2] = '.';
     dst[keep + 3] = 0;
-  } else if (wi >= dst_sz - 1 && dst_sz >= 4) {
-    // truncated by buffer; add ellipsis
-    dst[dst_sz - 4] = '.';
-    dst[dst_sz - 3] = '.';
-    dst[dst_sz - 2] = '.';
-    dst[dst_sz - 1] = 0;
   }
 }
 
@@ -274,10 +270,24 @@ void UITask::fatalError(const char* msg) {
   c.fillScreen(C_BG);
   c.setTextSize(2);
   c.setTextColor(C_RED);
+  c.setTextWrap(true);              // long messages continue on the next line
   c.setCursor(20, 100);
   c.print("ERROR: ");
   c.print(msg);
   hw.push();
+}
+
+// Accept the current layout and the original 28-byte one (files saved before
+// #26). Bytes an older file doesn't have are left zeroed, so new fields start
+// at 0 / off. Requiring an exact sizeof() match would reset every setting the
+// first time the struct grows.
+static bool readSettings(File& f, DeckSettings& out) {
+  DeckSettings tmp;
+  memset(&tmp, 0, sizeof(tmp));
+  int n = f.read((uint8_t*)&tmp, sizeof(tmp));
+  if (n < DECKSET_V1_SIZE || tmp.magic != DECKSET_MAGIC) return false;
+  out = tmp;
+  return true;
 }
 
 void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
@@ -289,8 +299,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   bool loaded = false;
   File f = SPIFFS.open(SETTINGS_FILE, "r");
   if (f) {
-    DeckSettings tmp;
-    if (f.read((uint8_t*)&tmp, sizeof(tmp)) == sizeof(tmp) && tmp.magic == DECKSET_MAGIC) { set = tmp; loaded = true; }
+    loaded = readSettings(f, set);
     f.close();
   }
   // If SPIFFS held no valid config (fresh flash, or wiped by a Launcher reflash)
@@ -299,8 +308,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   if (!loaded && hw.sdBegin()) {
     File s = SD.open(SD_SETTINGS_FILE, "r");
     if (s) {
-      DeckSettings tmp;
-      if (s.read((uint8_t*)&tmp, sizeof(tmp)) == sizeof(tmp) && tmp.magic == DECKSET_MAGIC) { set = tmp; loaded = true; }
+      loaded = readSettings(s, set);
       s.close();
     }
     hw.sdEnd();
@@ -342,6 +350,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_WIFI]      = new WifiScreen(*this);
   _screens[SCR_CHANNELS]  = new ChannelsScreen(*this);
   _screens[SCR_VOICE]     = new VoiceScreen(*this);
+  _screens[SCR_GPS]       = new GpsInfoScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -1205,7 +1214,7 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
   // ---- store + UI ----
   DeckThread* t = store.forContact(from.id.pub_key, from.name);
   if (t) {
-    store.addMsg(t, sender_clean, body_clean, ts, 0, (int8_t)(snr * 4), path_len, 0);
+    attachRxRoute(t, store.addMsg(t, sender_clean, body_clean, ts, 0, (int8_t)(snr * 4), path_len, 0));
   } else {
     termLog(C_TERM_ERR, "store full - dropped msg from %s", from.name);
   }
@@ -1312,7 +1321,7 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
 
   DeckThread* t = store.forChannel(channel_idx, channel_name);
   if (t) {
-    store.addMsg(t, sender, body_clean, msg_ts, 0, (int8_t)(snr * 4), path_len, 0);
+    attachRxRoute(t, store.addMsg(t, sender, body_clean, msg_ts, 0, (int8_t)(snr * 4), path_len, 0));
   }
 
   termLog(C_TERM_RX, "[#%s] %s", channel_name, text);
@@ -1437,6 +1446,40 @@ const HeardEntry* UITask::heardAt(int i) const {
 }
 
 // ---------------------------------------------------------------- actions
+
+void UITask::noteRxRoute(bool flood, uint8_t path_len, const uint8_t* path) {
+  _rx_route_ok = true;
+  _rx_route_flood = flood;
+  _rx_route_len = path_len;
+  memset(_rx_route, 0, sizeof(_rx_route));
+  if (flood && path) {
+    size_t n = (size_t)(path_len & 63) * ((path_len >> 6) + 1);
+    memcpy(_rx_route, path, n < sizeof(_rx_route) ? n : sizeof(_rx_route));
+  }
+}
+
+void UITask::attachRxRoute(DeckThread* t, DeckMsg* m) {
+  if (!_rx_route_ok) return;
+  _rx_route_ok = false;                    // one route per received packet
+  if (t && m)
+    store.setRoute(t, m, _rx_route_flood ? ROUTE_FLOOD : ROUTE_DIRECT, _rx_route_len, _rx_route);
+}
+
+void UITask::fmtRouteHop(char* out, size_t sz, const uint8_t* hash, uint8_t hsz) {
+  char hex[12] = "";
+  for (uint8_t b = 0; b < hsz && b < 4; b++) snprintf(hex + b * 2, sizeof(hex) - b * 2, "%02x", hash[b]);
+  int matches = 0;
+  char name[32] = "";
+  int n = mesh ? mesh->getNumContacts() : 0;
+  for (int i = 0; i < n; i++) {
+    ContactInfo ct;
+    if (!mesh->getContactByIdx(i, ct) || memcmp(ct.id.pub_key, hash, hsz) != 0) continue;
+    if (++matches == 1) ellipsize(name, sizeof(name), ct.name);
+  }
+  if (matches == 1) snprintf(out, sz, "%s  %s", hex, name);
+  else if (matches > 1) snprintf(out, sz, "%s  (%d matches)", hex, matches);
+  else snprintf(out, sz, "%s", hex);
+}
 
 ContactInfo* UITask::contactByPrefix(const uint8_t* prefix6) {
   return mesh ? mesh->lookupContactByPubKey(prefix6, 6) : nullptr;
@@ -1570,6 +1613,52 @@ void UITask::repLogFrom(const ContactInfo& from, const char* text) {
 int UITask::batteryPercent() const { return Battery::percent(); }
 bool UITask::batteryCharging() const { return Battery::charging(); }
 
+UITask::GpsState UITask::gpsState() const {
+  if (!prefs || !prefs->gps_enabled) return GPS_OFF;
+  if (!sensors) return GPS_NO_MODULE;
+  // MeshCore only exposes the "gps" setting when a module sent data at boot.
+  const char* v = sensors->getSettingByKey("gps");
+  if (!v) return GPS_NO_MODULE;
+  if (v[0] != '1') return GPS_OFF;
+  LocationProvider* loc = sensors->getLocationProvider();
+  if (loc && loc->isValid()) return GPS_FIX;
+  return _gps_fix_ms ? GPS_LOST : GPS_SEARCHING;
+}
+
+void UITask::setManualPos(double lat, double lon) {
+  set.man_lat = (int32_t)lround(lat * 1000000.0);
+  set.man_lon = (int32_t)lround(lon * 1000000.0);
+  saveSettings();
+  // A live fix keeps winning (GPS overwrites node_lat/lon every update anyway);
+  // otherwise the manual position takes effect now (map "me", adverts, SOS).
+  if (sensors && !gpsFix()) {
+    sensors->node_lat = set.man_lat / 1000000.0;
+    sensors->node_lon = set.man_lon / 1000000.0;
+    // MeshCore restores node_lat/lon from its own prefs at boot, and the manual
+    // position is only applied when those are empty. Save them too, or a
+    // previously stored position comes back after a reboot.
+    if (mesh) mesh->savePrefs();
+  }
+}
+
+void UITask::clearManualPos() {
+  set.man_lat = set.man_lon = 0;
+  saveSettings();
+  if (sensors && !gpsFix()) {
+    // fall back to the last real fix this boot, else no position at all
+    sensors->node_lat = _gps_fix_ms ? _gps_fix_lat : 0;
+    sensors->node_lon = _gps_fix_ms ? _gps_fix_lon : 0;
+    if (mesh) mesh->savePrefs();         // don't bring the old position back at boot
+  }
+}
+
+void UITask::openMap(MapReq req) {
+  _map_req = req;
+  ScreenId under = _stack_len > 0 ? _stack[_stack_len - 1] : SCR_HOME;
+  if (under == SCR_MAP || under == SCR_NEWMAPS) back();   // came here from a map
+  else go(_last_map);
+}
+
 int UITask::meshBars() const {
   uint32_t now = epochNow();
   int n = 0;
@@ -1693,8 +1782,10 @@ void UITask::drawStatusBar(const char* title) {
   // battery
   int pct = batteryPercent();
   x -= 24;
-  c.drawRect(x, 5, 18, 9, C_FG_DIM);
-  c.fillRect(x + 18, 7, 2, 5, C_FG_DIM);
+  // cyan outline = Power saver on (#14); the fill keeps showing the level
+  const uint16_t outline = (set.ui_flags & UIF_PWRSAVE) ? C_CYAN : C_FG_DIM;
+  c.drawRect(x, 5, 18, 9, outline);
+  c.fillRect(x + 18, 7, 2, 5, outline);
   if (batteryCharging()) {
     // on USB power: the real level can't be measured, so show a bolt instead
     // of a (false) full bar
@@ -1808,7 +1899,7 @@ void UITask::loop() {
   // auto-advert on movement: flood an advert once we've moved past the set
   // distance (>=30 s apart), so trackers update without spamming while still. (#10)
   {
-    uint8_t mv = set.reserved[0];                  // threshold in units of 10 m; 0 = off
+    uint8_t mv = set.adv_move_10m;                  // threshold in units of 10 m; 0 = off
     if (mv > 0 && gpsFix() && sensors) {
       double lat = sensors->node_lat, lon = sensors->node_lon;
       if (_adv_last_lat == 0 && _adv_last_lon == 0) { _adv_last_lat = lat; _adv_last_lon = lon; }
@@ -1824,11 +1915,11 @@ void UITask::loop() {
     }
   }
 
-  // Power saver (#14): when enabled (reserved[1] bit0), drop the CPU to 80 MHz
+  // Power saver (#14): when enabled (UIF_PWRSAVE), drop the CPU to 80 MHz
   // while the screen is off and restore 240 MHz when it's on. 80 MHz still runs
   // WiFi/BLE and the LoRa SPI, so reachability is unaffected.
   {
-    uint8_t want = (set.reserved[1] & 1) ? (hw.isDisplayOn() ? 240 : 80) : 240;
+    uint8_t want = (set.ui_flags & UIF_PWRSAVE) ? (hw.isDisplayOn() ? 240 : 80) : 240;
     if (want != _cpu_mhz) { setCpuFrequencyMhz(want); _cpu_mhz = want; }
   }
 
@@ -1910,6 +2001,13 @@ void UITask::loop() {
     if (_auto_login_at && (int32_t)(millis() - _auto_login_at) >= 0) {
       _auto_login_at = 0;
       tryAutoLoginRooms();
+    }
+    // remember the last real GPS fix (for "fix lost N min ago" and clearManualPos)
+    if (gpsState() == GPS_FIX) {
+      LocationProvider* loc = sensors->getLocationProvider();
+      _gps_fix_ms = millis();
+      _gps_fix_lat = loc->getLatitude() / 1000000.0;
+      _gps_fix_lon = loc->getLongitude() / 1000000.0;
     }
     _screens[_cur]->tick1s();
 #ifdef MESHDECK_BETA
@@ -2157,28 +2255,46 @@ void UITask::finishOnboarding() {
 }
 
 void UITask::toggleSOS() {
-  if (set.sos_disabled) { toast("SOS is disabled in Settings", C_YELLOW); return; }
-  if (!_sos_active) {
-    // Require a real location before the beacon can arm: a live GPS fix if a
-    // module is connected, otherwise the manual position from Settings.
-    double lat, lon;
-    if (!ownPos(lat, lon)) {
-      toast("Set a location first (GPS or manual)", C_YELLOW);
-      hw.chimeError();
-      _dirty = true;
-      return;
-    }
-    _sos_active = true;
-    hw.chimeError();
-    _sos_last = 0;          // force an immediate first broadcast
-    sendSOSNow();
-    toast("SOS ACTIVE - broadcasting", C_RED);
-  } else {
+  if (_sos_active) {
     _sos_active = false;
+    _sos_chan = 0;
     toast("SOS cancelled", C_YELLOW);
     termLog(C_TERM_SYS, "SOS cancelled");
+    _dirty = true;
+    return;
   }
+  startSOSHere(0);          // Public
+}
+
+bool UITask::startSOSHere(int channel_idx) {
+  if (set.sos_disabled) { toast("SOS is disabled in Settings", C_YELLOW); return false; }
+  if (_sos_active) return false;
+  ChannelDetails ch;
+  if (channel_idx < 0 || !mesh || !mesh->getChannel(channel_idx, ch)) {
+    toast("No such channel", C_RED);
+    return false;
+  }
+  // Require a real location before the beacon can arm: a live GPS fix if a
+  // module is connected, otherwise the manual position from Settings.
+  double lat, lon;
+  if (!ownPos(lat, lon)) {
+    toast("Set a location first (GPS or manual)", C_YELLOW);
+    hw.chimeError();
+    _dirty = true;
+    return false;
+  }
+  _sos_chan = channel_idx;
+  _sos_active = true;
+  hw.chimeError();
+  _sos_last = 0;            // force an immediate first broadcast
+  sendSOSNow();
+  toast("SOS ACTIVE - broadcasting", C_RED);
   _dirty = true;
+  return true;
+}
+
+void UITask::fmtOwnSOS(char* out, size_t n, double lat, double lon) const {
+  snprintf(out, n, "SOS! %s needs help @ %.5f,%.5f", prefs ? prefs->node_name : "?", lat, lon);
 }
 
 void UITask::sendSOSNow() {
@@ -2186,16 +2302,12 @@ void UITask::sendSOSNow() {
   char msg[110];
   double lat, lon;
   if (ownPos(lat, lon)) {
-    char slat[16], slon[16];
-    snprintf(slat, sizeof(slat), "%.5f", lat);
-    snprintf(slon, sizeof(slon), "%.5f", lon);
-    snprintf(msg, sizeof(msg), "SOS! %s needs help @ %s,%s",
-             prefs ? prefs->node_name : "?", slat, slon);
+    fmtOwnSOS(msg, sizeof(msg), lat, lon);
   } else {
     snprintf(msg, sizeof(msg), "SOS! %s needs help (no GPS fix)",
              prefs ? prefs->node_name : "?");
   }
-  sendChannel(0, msg);   // public channel
+  sendChannel((uint8_t)_sos_chan, msg);   // Public unless the SOS screen chose another
   termLog(C_TERM_TX, "%s", msg);
 }
 
@@ -3136,49 +3248,3 @@ bool DiagScreen::nav(NavEvent e) {
   return false;   // BACK (hold) still propagates to leave the screen
 }
 
-// ---------------------------------------------------------------- SOS beacon screen
-
-void SOSScreen::draw() {
-  GFXcanvas16& c = ui.cv();
-  bool on = ui.sosActive();
-  c.fillScreen(on ? C_RED : C_BG);
-  ui.drawStatusBar("SOS Beacon");
-
-  c.setTextSize(3);
-  c.setTextColor(on ? 0xFFFF : C_RED);
-  c.setCursor(120, 60);
-  c.print("SOS");
-
-  c.setTextSize(1);
-  c.setTextColor(on ? 0xFFFF : C_FG_DIM);
-  c.setCursor(40, 108);
-  c.print(on ? "ACTIVE - broadcasting every 2 min" : "Emergency location beacon");
-
-  double lat, lon;
-  bool have_pos = ui.ownPos(lat, lon);
-  char loc[52];
-  if (have_pos) snprintf(loc, sizeof(loc), "pos: %.5f, %.5f", lat, lon);
-  else snprintf(loc, sizeof(loc), "no location - set GPS or manual in Settings");
-  c.setTextColor(on ? 0xFFFF : (have_pos ? C_FG_FAINT : C_YELLOW));
-  c.setCursor(40, 132);
-  c.print(loc);
-
-  c.setTextColor(on ? 0xFFFF : (have_pos ? C_ACCENT : C_FG_FAINT));
-  c.setCursor(70, 190);
-  c.print(on ? "Click to STOP" : have_pos ? "Click to START" : "Needs a location first");
-}
-
-bool SOSScreen::key(uint8_t k) {
-  if (k == 0x0D) { ui.toggleSOS(); return true; }
-  return false;
-}
-
-bool SOSScreen::nav(NavEvent e) {
-  if (e == NAV_SELECT) { ui.toggleSOS(); return true; }
-  return false;   // let BACK bubble up to leave the screen
-}
-
-bool SOSScreen::touch(const TouchEvent& e) {
-  if (e.kind == TouchEvent::TAP) { ui.toggleSOS(); return true; }
-  return false;
-}

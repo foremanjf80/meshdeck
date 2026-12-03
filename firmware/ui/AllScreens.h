@@ -3,6 +3,7 @@
  * All MeshDeck screen classes.
  */
 #include "UITask.h"
+#include "MapOverlay.h"
 #include <helpers/ContactInfo.h>
 
 // ---------------------------------------------------------------- Home
@@ -82,14 +83,26 @@ private:
   char    _add_name[32] = {0};
 
   // Long-press UI
-  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT };
+  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO };
   Overlay _overlay = OV_NONE;
   int _act_sel = 0;               // actions menu selection
   int _nactions = 0;              // active action count (channel-dependent)
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
-  enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR };
-  uint8_t _act_ids[6];
-  int buildActionList(const char* labels[6]);
+  enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO };
+  static const int CA_MAX = 7;
+  uint8_t _act_ids[CA_MAX];
+  int buildActionList(const char* labels[CA_MAX]);
+
+  // Message info: long-press a message (or Chat actions > Message info) to see
+  // its hops, signal and the repeaters it came through.
+  int  _info_idx = -1;            // msg index in the current thread
+  uint32_t _info_opened = 0;
+  void openMsgInfo(int msg_idx);
+  void drawMsgInfo();
+  bool infoContact(ContactInfo& out);   // the sender, if they're a known contact
+  bool infoHeard(ContactInfo& out);     // not a contact, but their advert was heard: can be saved
+  void infoTrace();
+  void infoSave();
   bool _pick_new_msg = false;     // contact picker mode: true = open DM, false = share
   bool openDMAt(int picker_i);    // open/create a DM thread for the picked contact (#6)
   void pickerChoose(int picker_i);
@@ -144,6 +157,7 @@ private:
   double _clat = 54.5, _clon = -3.0;   // UK default centre
   float _scale = 12.0f;                // px per degree lon
   bool _centered_once = false;
+  MapOverlay _ov;                      // map menu + "set my position" pick mode
 };
 
 // ---------------------------------------------------------------- NewMaps (OSM multi-layer vector)
@@ -194,6 +208,7 @@ private:
   char   _info_place[24] = {0};
   char   _info_coord[32] = {0};
   uint32_t _info_opened = 0;
+  MapOverlay _ov;                      // map menu + "set my position" pick mode
   bool zoomBy(int dir);
 };
 
@@ -381,13 +396,40 @@ private:
 
 // ---------------------------------------------------------------- SOS beacon
 
-class SOSScreen : public Screen {
+class GpsInfoScreen : public Screen {
 public:
-  SOSScreen(UITask& u) : Screen(u) {}
+  GpsInfoScreen(UITask& u) : Screen(u) {}
+  void enter() override { _sel = 0; }
   void draw() override;
   bool key(uint8_t c) override;
   bool nav(NavEvent e) override;
   bool touch(const TouchEvent& e) override;
+  void tick1s() override { ui.requestDraw(); }   // live satellite count / fix age
+private:
+  int  nActions() const;
+  void runAction(int i);
+  int  _sel = 0;
+};
+
+// SOS beacon. Idle: pick the channel, see the exact message, then press Start.
+// Active: any press stops it.
+class SOSScreen : public Screen {
+public:
+  SOSScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+private:
+  void activate(int field);
+  void drawActive();
+  void drawForm();
+  void drawChannels();
+  bool _picking = false;        // choosing the channel
+  int  _sel = 0;                // form focus: channel / start
+  int  _chan = 0;               // mesh channel index (0 = Public)
+  int  _lsel = 0, _top = 0, _drag_acc = 0;
 };
 
 // ---------------------------------------------------------------- Map download (WiFi)
