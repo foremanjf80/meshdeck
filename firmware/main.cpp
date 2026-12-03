@@ -20,7 +20,6 @@ SerialBLEInterface serial_interface;
 #include "ui/UITask.h"
 #include "ui/GpsPower.h"
 #include "ui/GpsBaud.h"
-void gpsDiagProbe(UITask& ui);   // LOCAL DIAGNOSTIC BUILD ONLY
 UITask ui_task(&board, &serial_interface);
 
 StdRNG fast_rng;
@@ -106,7 +105,6 @@ void setup() {
   if (gpsBaudSwitched())
     ui_task.termLog(C_TERM_SYS, "gps: module talks at %lu baud, switched to it",
                     (unsigned long)gpsBaudDetected());
-  if (gps_found) gpsDiagProbe(ui_task);   // LOCAL DIAGNOSTIC BUILD ONLY
 #endif
 
   board.onBootComplete();

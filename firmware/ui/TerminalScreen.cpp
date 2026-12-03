@@ -68,10 +68,7 @@ void TerminalScreen::execCommand(const char* line_in) {
 
   MyMesh* m = ui.mesh;
 
-  if (strcmp(line, "gpst") == 0) {          // LOCAL DIAGNOSTIC BUILD ONLY
-    extern void gpsDiagTest(UITask& ui, int n);
-    gpsDiagTest(ui, args ? atoi(args) : 0);
-  } else if (strcmp(line, "help") == 0) {
+  if (strcmp(line, "help") == 0) {
     ui.termLog(C_TERM_SYS, "advert | advertf | contacts | heard | noise | mem");
     ui.termLog(C_TERM_SYS, "send <name> <msg>   ch <idx> <msg>");
     ui.termLog(C_TERM_SYS, "login <name> <pwd>  resync <name>  cmd <name> <cli...>");
