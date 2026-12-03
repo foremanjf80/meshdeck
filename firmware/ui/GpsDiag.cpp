@@ -134,3 +134,56 @@ void gpsDiagProbe(UITask& ui) {
 #else
 void gpsDiagProbe(UITask&) {}
 #endif
+
+// ---- interactive tests: Terminal "gpst <n>" (LOCAL DIAGNOSTIC BUILD ONLY) ----
+#if ENV_INCLUDE_GPS == 1
+static void ubxSendP(uint8_t cls, uint8_t id, const uint8_t* p, uint16_t len) {
+  uint8_t h[6] = { 0xB5, 0x62, cls, id, (uint8_t)(len & 0xFF), (uint8_t)(len >> 8) };
+  uint8_t a = 0, b = 0;
+  for (int i = 2; i < 6; i++) { a += h[i]; b += a; }
+  for (uint16_t i = 0; i < len; i++) { a += p[i]; b += a; }
+  Serial1.write(h, 6);
+  if (len) Serial1.write(p, len);
+  Serial1.write(a); Serial1.write(b);
+  Serial1.flush();
+}
+
+static void put32(uint8_t* p, uint32_t v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
+
+void gpsDiagTest(UITask& ui, int n) {
+  const char* what = "?";
+  while (Serial1.available()) Serial1.read();
+  if (n == 1) {        // PMREQ 16 B: backup|force, wake on UART RX, 30 s
+    uint8_t p[16] = { 0 }; put32(p + 4, 30000); put32(p + 8, 0x06); put32(p + 12, 0x08);
+    ubxSendP(0x02, 0x41, p, 16); what = "PMREQ16 bk+force uartrx 30s";
+  } else if (n == 2) { // PMREQ 8 B (no version): 30 s, backup|force
+    uint8_t p[8] = { 0 }; put32(p, 30000); put32(p + 4, 0x06);
+    ubxSendP(0x02, 0x41, p, 8); what = "PMREQ8 bk+force 30s";
+  } else if (n == 3) { // CFG-RST controlled GNSS stop
+    uint8_t p[4] = { 0, 0, 0x08, 0 }; ubxSendP(0x06, 0x04, p, 4); what = "CFG-RST GNSS stop";
+  } else if (n == 4) { // CFG-RST controlled GNSS start
+    uint8_t p[4] = { 0, 0, 0x09, 0 }; ubxSendP(0x06, 0x04, p, 4); what = "CFG-RST GNSS start";
+  } else if (n == 5) { // wake bytes
+    static const uint8_t ff[8] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+    Serial1.write(ff, 8); Serial1.flush(); what = "wake 0xFF x8";
+  } else if (n == 6) { // PMREQ 16 B, timer wake only, 30 s
+    uint8_t p[16] = { 0 }; put32(p + 4, 30000); put32(p + 8, 0x06); put32(p + 12, 0);
+    ubxSendP(0x02, 0x41, p, 16); what = "PMREQ16 bk+force timer-only 30s";
+  } else {
+    ui.termLog(C_TERM_SYS, "gpst 1 PMREQ16  2 PMREQ8  3 stop  4 start  5 wake  6 PMREQ16 timer");
+    return;
+  }
+  // bytes heard per second for 6 s (a sleeping module sends nothing)
+  uint32_t per[6] = { 0 };
+  const uint32_t t0 = millis();
+  while (millis() - t0 < 6000) {
+    while (Serial1.available()) { Serial1.read(); per[(millis() - t0) / 1000 < 6 ? (millis() - t0) / 1000 : 5]++; }
+    delay(5);
+  }
+  ui.termLog(C_TERM_SYS, "gpst %d %s", n, what);
+  ui.termLog(C_TERM_SYS, "  bytes/s: %lu %lu %lu %lu %lu %lu", (unsigned long)per[0], (unsigned long)per[1],
+             (unsigned long)per[2], (unsigned long)per[3], (unsigned long)per[4], (unsigned long)per[5]);
+}
+#else
+void gpsDiagTest(UITask&, int) {}
+#endif
