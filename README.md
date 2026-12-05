@@ -39,8 +39,8 @@ On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picke
 - **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
 - **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat.
 - **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
-- **Outdoors:** coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
-- **Being tested:** trails (GPX), incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
+- **Outdoors:** trails (GPX), coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
+- **Being tested:** incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
 
 <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/repeater-scan.png" width="380" alt="Repeater scan"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/lock-screen.png" width="380" alt="Lock screen">
 <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/battery-charging.png" width="380" alt="Battery screen"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/quick-panel.png" width="380" alt="Quick panel">
