@@ -3,6 +3,7 @@
 This fork carries a **preview build** of [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) for the LilyGo T-Deck. It has features that are built and tested here and offered to MeshDeck one pull request at a time. It isn't a separate project: the maintainer decides what goes in, and MeshDeck stays MIT.
 
 - **Flash it in your browser:** [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages.
+- **With voice:** the same preview as a beta build, with push-to-talk calls and a Voice self-test: [foremanjf80.github.io/meshdeck/#beta](https://foremanjf80.github.io/meshdeck/#beta).
 - **Roadmap:** [what's built, what's next, and why](https://foremanjf80.github.io/meshdeck/roadmap/), with screenshots and the status of every item.
 - **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), with a checklist you can paste back as a comment.
 - **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
