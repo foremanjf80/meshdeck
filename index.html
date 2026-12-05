@@ -83,6 +83,7 @@
   <h3 class="sec">Roadmap features <span class="small">(details and screenshots on the <a href="roadmap/">roadmap</a>)</span></h3>
   <ul>
     <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, coverage logging, GPS power saving. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
+    <li><strong>Voice (beta build only, <a href="#beta">below</a>):</strong> push-to-talk calls and the Voice self-test with a Codec2 mode chooser.</li>
     <li><strong>Being tested:</strong> trails (GPX), incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode. New options are off until you turn them on.</li>
     <li><strong>New in this build:</strong> GPS power saving now really stops the T-Deck Plus GPS between fixes (the first version's sleep command was ignored by its u-blox module); delete a chat; Settings rows that open their own screen are cyan; Contacts responds faster on long lists; more free memory, with the mesh core moved to PSRAM.</li>
   </ul>
@@ -181,7 +182,16 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261202p.</p>
+  <div class="card" id="beta">
+    <h3>Upgrade to the preview with voice (beta)</h3>
+    <p>The same preview plus MeshDeck's beta voice features: push-to-talk calls between two T-Decks (Codec2 1200, one hop at most), and a <strong>Voice self-test</strong> in Settings that records 3 s in the Codec2 mode you choose (700C to 3200), plays it back and shows the airtime, without transmitting. Voice is still being field-tested, so expect rough edges. Keeps your node; <strong>leave "Erase device" unticked</strong>.</p>
+    <esp-web-install-button manifest="manifest-beta.json">
+      <button slot="activate" class="flash">Upgrade to the preview with voice</button>
+      <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
+      <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
+    </esp-web-install-button>
+  </div>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261202p. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
 
   <h2>Going back</h2>
   <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
@@ -195,7 +205,9 @@
       <span class="small">SHA-256 <code>94aff20148cfdb3d1a165ae59cb8ca331595a5a559cd68b10f68d9361180b589</code></span></li>
     <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a>: the app only; copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
       <span class="small">SHA-256 <code>3b9bd5075a20792c3b14501ca49bbbeb633c984da6eab04fcd9215bc6dec4c84</code></span></li>
-    <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck.</li>
+    <li><a href="meshdeck-preview-beta-full.bin">meshdeck-preview-beta-full.bin</a> and <a href="meshdeck-preview-beta.bin">meshdeck-preview-beta.bin</a>: the same two files for the voice (beta) build.<br>
+      <span class="small">SHA-256 <code>b91c88b9c8b378380605cbd0f29dfb789fa60f8581f43c6c79d9161d7ec29358</code> (full) and <code>41b8bb8ed282e0c1e9ff2287a729d02e28280028fa7fb3d838472e9c04d91f52</code> (app)</span></li>
+    <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck. Both builds come from the same source; the voice build is the <code>MeshDeck_TDeck_868_beta</code> environment. It includes the Codec2 speech codec, which is LGPL-2.1: its source and licence are in <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview/firmware/codec2"><code>firmware/codec2</code></a>.</li>
   </ul>
 </main>
 <script type="module" src="https://unpkg.com/esp-web-tools@10.0.1/dist/web/install-button.js?module"></script>

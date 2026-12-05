@@ -72,7 +72,7 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <div class="strip"><div class="in"><span>MeshDeck &middot; roadmap preview</span><span><a href="../">Flash the preview build</a> &middot; <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
 <h1>MeshDeck roadmap</h1>
-<p class="sub">Updated 2 Dec 2026. Every feature marked <em>Built</em> is in the <a href="../">roadmap preview build</a>.</p>
+<p class="sub">Updated 4 Dec 2026. Every feature marked <em>Built</em> is in the <a href="../">roadmap preview build</a>.</p>
 <div class="try">
   <div><span class="try-k">Try it now</span>
   <span class="try-t">Roadmap preview build 1.0.0_261202p</span>
@@ -255,7 +255,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 </tbody>
 </table></div>
-<p><strong>Done so far, in the beta only:</strong></p>
+<p><strong>Done so far, in the beta only</strong> (try it with the preview with voice, https://foremanjf80.github.io/meshdeck/#beta, Upgrade keeps your node):</p>
 <ul>
 <li><strong>Voice self-test</strong> (Settings → Voice self-test): pick a Codec2 mode (700C, 1200, 1300, 1600, 2400 or 3200), record 3 s, and hear it back. It shows the bit rate, airtime per packet and per second of speech, and whether the mode fits a live call. Nothing is transmitted. 1200 (what calls use) needs about 0.55 s of airtime per second of speech at SF7/62.5 kHz; 2400 and 3200 are too slow for live calls but could suit voice notes.</li>
 <li><strong>Memory:</strong> voice and Wi-Fi now work at the same time. The mesh object and several buffers moved to PSRAM, the Codec2 tables stay in flash, and the codec's stack is reserved at boot. Internal RAM taken up front by the firmware dropped from 76% to 36% in the beta.</li>
