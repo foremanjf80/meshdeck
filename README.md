@@ -29,12 +29,14 @@ These are in MeshDeck's `main` and on the official flasher:
 | [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | SOS for a map pin |
 | [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | Home: All apps list, Home as favourites, touch editing |
 | [#47](https://github.com/meshdeck-os/meshdeck/pull/47) | Repeater scan: every repeater in direct range, with the signal both ways |
+| [#48](https://github.com/meshdeck-os/meshdeck/pull/48) | Trails: record a GPS track as GPX and see it on both maps |
+| [#49](https://github.com/meshdeck-os/meshdeck/pull/49) | Named time zones with daylight saving |
 
 <img src="https://foremanjf80.github.io/meshdeck/img/01-map-pins.png" width="380" alt="Map pins"> <img src="https://foremanjf80.github.io/meshdeck/img/07-all-apps.png" width="380" alt="All apps list">
 
 ## Next: the roadmap
 
-On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). Repeater scan is open as [#47](https://github.com/meshdeck-os/meshdeck/pull/47); the rest go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
+On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). Repeater scan is open as [#47](https://github.com/meshdeck-os/meshdeck/pull/47), trails as [#48](https://github.com/meshdeck-os/meshdeck/pull/48) and named time zones as [#49](https://github.com/meshdeck-os/meshdeck/pull/49); the rest go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
 
 - **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
 - **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat.
