@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck roadmap preview</h1>
-  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261202p</strong> &middot; built 2 Dec 2026</p>
+  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261206p</strong> &middot; built 6 Dec 2026</p>
 
   <div class="banner">
     This is an <strong>unofficial preview build by foremanjf80</strong>, not the official MeshDeck release.
@@ -82,10 +82,11 @@
   <h2>What's in it</h2>
   <h3 class="sec">Roadmap features <span class="small">(details and screenshots on the <a href="roadmap/">roadmap</a>)</span></h3>
   <ul>
-    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, trails (GPX), coverage logging, GPS power saving. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
-    <li><strong>Voice (beta build only, <a href="#beta">below</a>):</strong> push-to-talk calls and the Voice self-test with a Codec2 mode chooser.</li>
+    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, trails (GPX), coverage logging, GPS power saving, the Files app on the device. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
+    <li><strong>Voice (beta build only, <a href="#beta">below</a>):</strong> push-to-talk calls and the Voice self-test with a Codec2 mode chooser, a Raw option and microphone gain.</li>
     <li><strong>Being tested:</strong> incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode. New options are off until you turn them on.</li>
-    <li><strong>New in this build:</strong> GPS power saving now really stops the T-Deck Plus GPS between fixes (the first version's sleep command was ignored by its u-blox module); delete a chat; Settings rows that open their own screen are cyan; Contacts responds faster on long lists; more free memory, with the mesh core moved to PSRAM.</li>
+    <li><strong>New in this build:</strong> a <strong>Files</strong> app to browse, measure and delete on the SD card, on the T-Deck or from a browser (upload and download too); <strong>copy, paste and resend</strong> in chat (copy any message from Message info, paste it from Quick messages, and resend a channel message no repeater was heard repeating); the Lock screen setting now reads <em>off / on, no PIN / on with PIN</em>. Voice build: the microphone gain now defaults to 24&nbsp;dB, which sounds cleaner.</li>
+    <li><strong>In the previous build:</strong> GPS power saving that really stops the T-Deck Plus GPS between fixes, delete a chat, cyan Settings rows that open their own screen, faster Contacts on long lists, more free memory.</li>
   </ul>
   <h3 class="sec">Already merged into MeshDeck</h3>
   <ul>
@@ -105,7 +106,7 @@
     <li><strong>Repeater scan:</strong> every repeater in direct range, with how well it hears you and you hear it. <a href="https://github.com/meshdeck-os/meshdeck/pull/47">#47</a></li>
     <li><strong>Trails:</strong> record a GPS track as GPX on the SD card and see it on both maps. <a href="https://github.com/meshdeck-os/meshdeck/pull/48">#48</a></li>
     <li><strong>Named time zones:</strong> 25 zones with daylight saving, so the clock stays right all year. <a href="https://github.com/meshdeck-os/meshdeck/pull/49">#49</a></li>
-    <li><strong>Files:</strong> browse, measure and delete on the SD card, on the device and from a browser (coming to this preview with the next build). <a href="https://github.com/meshdeck-os/meshdeck/pull/50">#50</a></li>
+    <li><strong>Files:</strong> browse, measure and delete on the SD card, on the device and from a browser (in this preview). <a href="https://github.com/meshdeck-os/meshdeck/pull/50">#50</a></li>
   </ul>
   <p class="small">Next, one at a time as these merge: delivery status, battery time left and GPS power saving, from the maintainer's first picks.</p>
 
@@ -187,14 +188,14 @@
   </div>
   <div class="card" id="beta">
     <h3>Upgrade to the preview with voice (beta)</h3>
-    <p>The same preview plus MeshDeck's beta voice features: push-to-talk calls between two T-Decks (Codec2 1200, one hop at most), and a <strong>Voice self-test</strong> in Settings that records 3 s in the Codec2 mode you choose (700C to 3200), plays it back and shows the airtime, without transmitting. Voice is still being field-tested, so expect rough edges. Keeps your node; <strong>leave "Erase device" unticked</strong>.</p>
+    <p>The same preview plus MeshDeck's beta voice features: push-to-talk calls between two T-Decks (Codec2 1200, one hop at most), and a <strong>Voice self-test</strong> in Settings that records 3 s in the Codec2 mode you choose (700C to 3200, or Raw to hear the microphone alone), plays it back and shows the airtime, without transmitting. Voice is still being field-tested, so expect rough edges. Keeps your node; <strong>leave "Erase device" unticked</strong>.</p>
     <esp-web-install-button manifest="manifest-beta.json">
       <button slot="activate" class="flash">Upgrade to the preview with voice</button>
       <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261202p. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261206p. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
 
   <h2>Going back</h2>
   <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
