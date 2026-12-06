@@ -396,6 +396,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _lock = new LockScreen(*this);
   _lock->load();
   _screens[SCR_SOSALERT]  = new SosAlertScreen(*this);
+  _screens[SCR_FILES]     = new FilesScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -2217,6 +2218,8 @@ void UITask::loop() {
   store.loop();
   CovLog::tick();                          // coverage log: write a batch to SD when due
   if (_web) _web->handleClient();          // remote screen web server
+  if (_cur == SCR_FILES)                   // SD file manager: time-sliced card work
+    static_cast<FilesScreen*>(_screens[SCR_FILES])->poll();
 
   // noise floor sampling (4x/sec)
   if (millis() - _last_noise_sample > 250) {
