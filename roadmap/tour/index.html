@@ -74,7 +74,7 @@ kbd{font:500 13px "IBM Plex Mono",monospace;background:var(--raised);border:1px 
 <div class="strip"><div class="in"><span>MeshDeck · feature tour</span><span><a href="../">Roadmap</a> · <a href="../../#flash">Flash the preview</a> · <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
   <h1>Feature tour of the MeshDeck preview</h1>
-  <p class="sub">Every capability in preview build <b>1.0.0_261206p</b>, by area: what it does, where to find it, how to try it and what to expect. Mark each one as you go (kept in this browser), then copy the results into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> or on the feature's pull request. Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.</p>
+  <p class="sub">Every capability in preview build <b>1.0.0_261206q</b>, by area: what it does, where to find it, how to try it and what to expect. Mark each one as you go (kept in this browser), then copy the results into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> or on the feature's pull request. Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.</p>
   <div class="board">
     <div id="bars"></div>
     <div class="tot">
@@ -167,7 +167,7 @@ function paint(){let p=0,f=0,s=0;
  document.getElementById("bars").innerHTML=A.map(a=>`<div class="area"><a href="#${a.id}">${esc(a.name)}</a><div class="bar">${a.items.map(it=>`<i class="${(st[it.k]||{}).v||""}" title="${esc(it[0])}"></i>`).join("")}</div><span class="cnt">${a.items.filter(it=>(st[it.k]||{}).v).length}/${a.items.length}</span></div>`).join("");}
 document.addEventListener("click",e=>{const b=e.target.closest(".mk button");if(!b)return;const k=b.dataset.k;st[k]=st[k]||{};st[k].v=st[k].v===b.dataset.v?"":b.dataset.v;save();paint();if(st[k].v==="fail")document.getElementById("n-"+k).focus();});
 document.addEventListener("input",e=>{if(!e.target.id||!e.target.id.startsWith("n-"))return;const k=e.target.id.slice(2);st[k]=st[k]||{};st[k].note=e.target.value;save();});
-document.getElementById("copy").addEventListener("click",async()=>{const L=["MeshDeck preview 1.0.0_261206p feature tour results"];
+document.getElementById("copy").addEventListener("click",async()=>{const L=["MeshDeck preview 1.0.0_261206q feature tour results"];
  A.forEach(a=>{L.push("","## "+a.name);a.items.forEach(it=>{const r=st[it.k]||{};L.push(`- ${it[0]} (${LAB[it[1]](it[2])}): ${(r.v||"not tried").toUpperCase()}${r.note?" - "+r.note:""}`)})});
  const t=L.join("\n"),o=document.getElementById("out");o.value=t;
  try{await navigator.clipboard.writeText(t);document.getElementById("copied").hidden=false;o.hidden=true}catch(err){o.hidden=false;o.focus();o.select();document.getElementById("copied").hidden=true}});
