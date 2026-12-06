@@ -26,6 +26,7 @@ static const AppDef APPS[] = {
   { "WiFi",      SCR_WIFI,      C_ACCENT, 'W', false },
   { "Channels",  SCR_CHANNELS,  C_ORANGE, '#', false },
   { "Quick",     SCR_QUICK,     C_YELLOW, 'Q', false },   // Quick panel (#19)
+  { "Files",     SCR_FILES,     C_CYAN,   'F', false },   // SD card files (roadmap 36)
 };
 #define N_APPS ((int)(sizeof(APPS) / sizeof(APPS[0])))
 
