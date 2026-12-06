@@ -141,8 +141,12 @@ private:
   bool infoHeard(ContactInfo& out);     // not a contact, but their advert was heard: can be saved
   void infoTrace();
   void infoSave();
-  void infoResend();                    // r: resend a Not delivered DM
+  void infoResend();                    // r: resend a Not delivered DM / unheard channel msg
   bool infoCanResend();
+  void infoCopy();                      // c: copy the message text (paste from Quick messages)
+  void infoStep(int dir);               // trackball: older (-1) / newer (+1) message
+  int  cannedRows();                    // quick messages rows (+1 Paste row when copied)
+  void pickCanned(int row);
   int  newestOut(bool failed_only);     // newest outgoing msg index in this thread, or -1
   void drawDeleteConfirm();
   void deleteCurrent();
