@@ -8,7 +8,7 @@ This fork carries a **preview build** of [MeshDeck OS](https://github.com/meshde
 - **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), with a checklist you can paste back as a comment.
 - **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
 
-Current preview build: **1.0.0_261206p**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
+Current preview build: **1.0.0_261206q**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
 
 ## Merged into MeshDeck
 
