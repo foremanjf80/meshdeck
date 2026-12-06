@@ -8,7 +8,7 @@ This fork carries a **preview build** of [MeshDeck OS](https://github.com/meshde
 - **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), with a checklist you can paste back as a comment.
 - **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
 
-Current preview build: **1.0.0_261202p**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
+Current preview build: **1.0.0_261206p**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
 
 ## Merged into MeshDeck
 
@@ -40,8 +40,8 @@ These are in MeshDeck's `main` and on the official flasher:
 On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). Repeater scan is open as [#47](https://github.com/meshdeck-os/meshdeck/pull/47), trails as [#48](https://github.com/meshdeck-os/meshdeck/pull/48), named time zones as [#49](https://github.com/meshdeck-os/meshdeck/pull/49) and a Files app for the SD card as [#50](https://github.com/meshdeck-os/meshdeck/pull/50); the rest go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
 
 - **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
-- **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat.
-- **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
+- **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat, copy, paste and resend.
+- **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, a Files app for the SD card (on the device and from a browser), touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
 - **Outdoors:** trails (GPX), coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
 - **Being tested:** incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
 
