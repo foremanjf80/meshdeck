@@ -8,7 +8,7 @@ This fork carries a **preview build** of [MeshDeck OS](https://github.com/meshde
 - **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), with a checklist you can paste back as a comment.
 - **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
 
-Current preview build: **1.0.0_261206q**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
+Current preview build: **1.0.0_261208d**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
 
 ## Merged into MeshDeck
 
@@ -41,7 +41,7 @@ On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picke
 
 - **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
 - **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat, copy, paste and resend.
-- **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, a Files app for the SD card (on the device and from a browser), touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
+- **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, a Files app for the SD card (on the device and from a browser), firmware updates over Wi-Fi without a cable, touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
 - **Outdoors:** trails (GPX), coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
 - **Being tested:** incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
 
