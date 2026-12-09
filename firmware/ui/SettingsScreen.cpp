@@ -32,7 +32,7 @@ static const char* LABELS[SI_COUNT] = {
   "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
   "Share battery with", "Share position with", "Share sensors with",
   "DM retries", "Room auto-login tries",
-  "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware from SD", "About"
+  "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware", "About"
 };
 
 #define S_ROW_H 18
@@ -636,12 +636,9 @@ void SettingsScreen::select() {
     case SI_RESTORE:
       ui.go(SCR_RESTORE);    // lists the backups; restoring asks twice
       break;
-    case SI_SDUPDATE: {
-      ui.toast("Reading SD card...", C_YELLOW);
-      const char* err = ui.hw.updateFromSD();   // only returns on failure
-      ui.toast(err, C_RED);
+    case SI_SDUPDATE:
+      ui.go(SCR_UPDATE);     // from a browser (WiFi) or the SD card
       break;
-    }
     case SI_ABOUT:
       ui.termLog(C_TERM_SYS, "MeshDeck v%s | MeshCore %s | built " FIRMWARE_BUILD_DATE, MESHDECK_VERSION, FIRMWARE_VERSION);
       ui.termLog(C_TERM_SYS, "License: MIT (MeshDeck) - see LICENSE / THIRD_PARTY.md");
