@@ -1,0 +1,184 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MeshDeck preview test plan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0a0c10);--card:light-dark(#fff,#141922);--raised:light-dark(#eef2f7,#1c2230);--ink:light-dark(#141821,#e6eaf0);--dim:light-dark(#5a6472,#9aa3b0);--line:light-dark(#d9dfe7,#2a3242);--acc:light-dark(#1f6fd1,#409cff);--ok:light-dark(#178a4b,#46c878);--bad:light-dark(#c63d3d,#f05a5a);--skip:light-dark(#9aa3b0,#5a6472);--todo:light-dark(#e3e8ef,#232a38)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
+a{color:var(--acc)}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:var(--dim);margin:0 0 20px}
+.nav{margin:0 0 10px;font-size:15px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.sess{display:grid;grid-template-columns:150px minmax(0,1fr) 52px;gap:12px;align-items:center;margin:7px 0}
+.sess a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:flex;gap:2px;height:16px}
+.bar i{flex:1;border-radius:3px;background:var(--todo)}
+.bar i.pass{background:var(--ok)}.bar i.fail{background:var(--bad)}.bar i.skip{background:var(--skip)}
+.cnt{font:500 13px "IBM Plex Mono",monospace;color:var(--dim);text-align:right}
+.tot{text-align:right}
+.big{font:700 clamp(36px,6vw,56px)/1 "IBM Plex Sans";letter-spacing:-.02em}
+.big small{font-size:.4em;color:var(--dim);font-weight:500}
+.tally{display:flex;gap:14px;justify-content:flex-end;margin:8px 0 12px;font-size:14px;color:var(--dim)}
+.tally b{color:var(--ink)}
+.tally .p b{color:var(--ok)}.tally .f b{color:var(--bad)}
+.btn{font:600 15px "IBM Plex Sans";border-radius:8px;padding:10px 16px;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:#fff;min-height:44px}
+.btn.ghost{background:transparent;color:var(--acc)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.note-top{margin:14px 0 0;color:var(--dim);font-size:14px}
+section{margin-top:34px}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 2px}
+.when{color:var(--dim);margin:0 0 12px;font-size:15px}
+.warn{background:color-mix(in srgb,var(--bad) 12%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 14px;padding:14px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row.pass{box-shadow:inset 4px 0 var(--ok)}.row.fail{box-shadow:inset 4px 0 var(--bad)}.row.skip{box-shadow:inset 4px 0 var(--skip);opacity:.75}
+.num{font:500 14px "IBM Plex Mono",monospace;color:var(--dim);padding-top:2px}
+.t{font-weight:600}
+.tag{font:500 12px "IBM Plex Mono",monospace;color:var(--acc);margin-left:6px;white-space:nowrap}
+.do,.exp{margin:3px 0 0;font-size:15px}
+.exp{color:var(--dim)}
+.exp b{color:var(--ink);font-weight:600}
+.mk{display:flex;gap:6px;align-items:flex-start}
+.mk button{font:600 14px "IBM Plex Sans";min-width:58px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--ink);cursor:pointer}
+.mk button.on[data-v=pass]{background:var(--ok);border-color:var(--ok);color:#fff}
+.mk button.on[data-v=fail]{background:var(--bad);border-color:var(--bad);color:#fff}
+.mk button.on[data-v=skip]{background:var(--skip);border-color:var(--skip);color:#fff}
+.nt{grid-column:2/4}
+.nt input{width:100%;font:16px "IBM Plex Sans";padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#out{width:100%;min-height:160px;font:13px "IBM Plex Mono",monospace;margin-top:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+@media(max-width:700px){.board{grid-template-columns:minmax(0,1fr)}.tot{text-align:left}.tally,.acts{justify-content:flex-start}.sess{grid-template-columns:110px minmax(0,1fr) 46px}.row{grid-template-columns:34px minmax(0,1fr)}.mk{grid-column:2}.nt{grid-column:2}}
+</style></head><body>
+
+<div class="band"><div class="wrap">
+  <p class="nav"><a href="../">Flash the preview</a> &middot; <a href="../roadmap/">Roadmap</a> &middot; <a href="../roadmap/tour/">Feature tour</a></p>
+  <h1>MeshDeck preview test plan</h1>
+  <p class="sub">Build 1.0.0_261208d (session F needs the build with voice) &middot; 51 checks in 6 sessions. Mark each check as you go; your progress stays in this browser. When you're done, press Copy results and paste them into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
+  <div class="board">
+    <div id="sessbars"></div>
+    <div class="tot">
+      <div class="big" id="done">0<small> / 51</small></div>
+      <div class="tally"><span class="p">pass <b id="np">0</b></span><span class="f">fail <b id="nf">0</b></span><span>skip <b id="ns">0</b></span></div>
+      <div class="acts"><button class="btn" id="copy">Copy results</button><button class="btn ghost" id="reset">Reset</button></div>
+    </div>
+  </div>
+  <p class="note-top" id="copied" hidden>Results copied. Paste them into a comment on #29.</p>
+  <textarea id="out" hidden readonly aria-label="Results to paste"></textarea>
+  <div id="sessions"></div>
+</div></div>
+
+<script>
+{
+const S=[
+ {id:"A",name:"Desk, on your own",when:"About 15 minutes, T-Deck in hand, no other node needed.",items:[
+  ["Settings touch","R29","In Settings, drag the list up and down. Tap a row once, then tap it again.","Drag scrolls. <b>First tap only highlights</b>, second tap acts. On Brightness, tapping the left or right end of the value changes it."],
+  ["Radio picker, one tap","R28","Settings → Radio preset setup, then tap Keep current once.","It applies straight away with one tap, and nothing about your radio changes."],
+  ["Home letter shortcuts","R31","On Home press C, go back, then press S twice and Enter.","C opens Chat. S selects Settings, the second S moves to SOS, <b>Enter opens</b> the selected one."],
+  ["Quick panel","R19","Swipe down from the status bar. Close it, then press Alt+Q. Toggle Sounds and move the brightness slider.","Both open the Quick panel. Sounds toggles, brightness changes live."],
+  ["Number mode marker","R32","Press Alt+C, look at the status bar and Home, then Alt+C again.","A <b>123</b> box shows while number mode is on and disappears after."],
+  ["Noise views and traffic log","R16 R17","Open Noise, press 1, 2, 3, then Enter. In the traffic log press Enter on a row, and left/right.","80 s / 10 min / 1 h views with busy % and bars. Traffic log lists packets; details open; left/right filters by type."],
+  ["Map download asks first","R27","Settings → Download maps (WiFi), roll to a region, press Enter once, then roll the trackball.","First Enter shows <b>confirm?</b> instead of downloading. Rolling cancels it."],
+  ["Lock screen","R7","Settings → Lock screen: roll to 'on, no PIN'. Let the screen sleep, wake it, click. Then roll to 'on with PIN' (set one), restart, enter a wrong PIN 5 times, then the right one.","A short message says what each choice means. Clock, unread and battery on the lock; with no PIN a click unlocks. With a PIN it's asked <b>at boot too</b>; 5 wrong PINs → 30 s wait. Set it back to off afterwards if you don't want it."],
+  ["Backup to SD","R8","Settings → Back up to SD → Back up.","Warning about the private key first, then a new folder in /meshdeck/backup/. (Restore is tested in session E.)"],
+  ["Battery menu fix","fix","Settings → Battery, then Back.","Only the Battery screen opens (no Time zone screen after it); Back returns to Settings."],
+  ["Repeater scan","R1 · PR #47","Repeaters → S. Wait about 15 s. Press S again straight away.","Each repeater in direct range with <b>Hears you</b> and <b>You hear</b> SNR and a Contact/Heard/New tag. A second S within 30 s says when the next scan is allowed."],
+  ["Named time zones","R10 · PR #49","Settings → Time zone. Pick your zone, then restart.","25 zones with the time in each; the line under the list says what's in force and when it next changes. The clock is right after the restart."],
+  ["Delete a chat","new","Chat → a test DM tab → menu → Delete chat → confirm.","A clear confirmation first; the tab and its messages go, the contact stays."],
+  ["Cyan Settings rows","new","Scroll through Settings.","Rows that open a screen of their own (Radio preset setup, Time zone, Battery, GPS info, Lock PIN, Download maps, Back up, Restore) are <b>cyan</b>."],
+  ["Contacts on a long list","new","Open Contacts, scroll quickly, then Backspace.","Scrolling keeps up with no lag; Backspace goes back."],
+  ["Files on the device","R36 · PR #50","Home → All apps → Files. Open folders, press S on a folder to measure it, F for free space, then D on a test file and confirm.","Folder sizes and free space fill in while the screen stays usable. Delete asks first (a second check for node backups), and the file is gone."],
+  ["Files from a browser","R36 · PR #50","Connect WiFi, open Files, press W. On a computer open the address shown, type the 6-digit code from the T-Deck. Upload a small test file, download it, then delete it.","The page lists the SD card. Upload, download and delete work, and the T-Deck shows what the browser is doing. 5 wrong codes block the browser for 30 s."],
+  ["Update over WiFi","R53","Download the next preview's meshdeck-preview.bin (not the -full.bin). Settings → Update firmware, press W if the Remote screen is off, open the address shown in a browser, type the code, choose the file, Install.","The page names the version in the file and asks first; the page and the T-Deck both show progress. It restarts on the new version (Update firmware shows it, and the other slot: app0 ↔ app1) with contacts and settings kept. A -full.bin or an older build is <b>refused, and nothing changes</b>."],
+  ["Update from the SD card","R53","Copy meshdeck-preview.bin to the SD card as /firmware.bin. Settings → Update firmware → S → Enter.","'Install from SD?' with the file size, then a progress bar, then it restarts on the new version with everything kept."]
+ ]},
+ {id:"B",name:"On the mesh",when:"30 to 60 minutes of normal use. Needs other people on your channels and one contact who can be in range or offline.",items:[
+  ["Open at the first unread","R9","Stay on Home until 3+ messages arrive in a channel, then open Chat.","Blue <b>N new</b> line above the first new message. While scrolled up, a 'v N more' pill; click jumps to newest."],
+  ["Mute a channel","R6","Channels → a busy channel → menu → Mute. Wait for messages. Then Unmute.","No beep, no popup, a <b>muted</b> tag, and it stops adding to the red badge."],
+  ["Repeats collapsed","R6","Watch for someone sending the same text twice.","One line marked <b>x2</b>, no second notification."],
+  ["Delivered","R2","DM a contact who is in range.","'Waiting Ns' counting up, then green <b>Delivered</b> with hops and time."],
+  ["Not delivered, tap to resend","R2","DM a contact who is offline. When it fails, tap the bubble.","Red <b>Not delivered – tap to resend</b>; tapping puts the same bubble back to Waiting (no duplicate)."],
+  ["Heard by repeaters","R2","Send a message on a channel near a repeater.","Under it, <b>heard x1</b> or more within a few seconds, or 'no repeat heard' after ~35 s."],
+  ["DM retries","R13","Settings → DM retries: 1. DM an offline contact. Afterwards set it back to off.","Yellow <b>Retry 1/1</b>, then Not delivered. Message info says it was sent twice."],
+  ["Telemetry","R12","Contacts → a contact → menu → Telemetry.","'Requesting…', then readings, or a clear timeout after ~20 s (repeaters often need a login)."],
+  ["Repeater admin","R18","Repeaters → log in to a repeater you manage → Status, Neighbours, Actions, Console. Don't press reboot.","Status shows battery, uptime, noise; Neighbours lists SNRs; Console still works."],
+  ["Block a node","R6","Contacts → a test contact → menu → Block. Then Unblock.","Its DMs and channel lines are hidden, with a red <b>blocked</b> tag; Unblock brings channel lines back."],
+  ["Copy, paste and resend","new","Long-press a message (or menu → Sent message info), roll up/down to another message, press c. With the box empty press Enter: the top row is Paste. If a channel message shows 'no repeat heard', use menu → Resend unheard message.","'Copied' toast; Paste fills the box to check or edit before Enter. Resend sends a new copy at the bottom of the chat."]
+ ]},
+ {id:"C",name:"Outdoors with GPS",when:"A 20 to 30 minute walk with a clear sky, plus an hour unplugged for the battery estimate.",items:[
+  ["GPS power saving","R30","Settings → GPS module → every 5 min. Watch Home. Set it back to on afterwards.","Home shows yellow <b>GPS searching</b>, then cyan <b>GPS sleeping, next 5m</b>, and gets a fix again after waking. Orange 'GPS no sleep' means the GPS ignored the sleep command."],
+  ["Record a trail","R14","Map → m → Start trail. Walk. Then m → Stop trail, and m → Trails…","<b>REC</b> in the status bar, a line on Map and NewMaps, and the trail in the list with distance and time."],
+  ["Power saving pauses for trails","R30 R14","Start a trail with GPS on 'every 5 min'.","Terminal says power save is paused, and the trail keeps getting points."],
+  ["Coverage log","R15","Map → m → GPS info → Coverage log: on. Walk a while, then turn it off.","'Lines today' goes up; a CSV appears in /meshdeck/coverage/ on the SD card."],
+  ["Battery time left","R3","Unplug and use the T-Deck for an hour.","Home shows <b>~Xh left</b>, the Battery screen shows drain and a graph."],
+  ["Trail: hide, show and delete","R14 · PR #48","Map → m → Trails… → a trail → Hide from map, Show on map, then Delete a test trail.","The line disappears and comes back; Delete asks first, then the trail is gone from the list and the card."],
+  ["GPS speed check at boot","new","Restart near a window, then open GPS info.","Satellites and a fix within a minute or two. (A 9600-baud add-on GPS shows 'switched to it' in the Terminal.)"]
+ ]},
+ {id:"D",name:"SOS, with a second node",when:"Needs another T-Deck on this preview build (yours or a friend's). Use a private test channel, not Public.",warn:"Use a private test channel. Other firmwares and the phone apps show drill messages as plain text, which could alarm people on Public.",items:[
+  ["Send a drill","R5","SOS → Send to: your test channel → Drill. Then stop it.","Orange beacon; messages start 'DRILL -'. After stopping, a button offers to send 'drill over'."],
+  ["Receive a drill","R4","The other node starts a Drill on the test channel. Press Acknowledge.","Orange <b>DRILL</b> alert with a short double beep, not the alarm. The sender's beacon stops with 'Acknowledged by…'."],
+  ["SOS over the lock screen","R4 R7","Turn your lock on, let the screen sleep. The other node sends a real-format drill/SOS on the test channel.","The alert shows <b>over the lock</b>; Silence and Acknowledge work; closing returns to the lock."],
+  ["MECP option","R5","Settings → SOS format: MECP. Send a drill. Set it back to MeshDeck.","Messages start 'MECP/3/D01'; the other node still shows the drill alert."],
+  ["SOS alerts off","R4","Settings → SOS alerts: off. Other node sends a drill. Turn alerts back on.","No alarm or alert screen; the message still appears in chat."]
+ ]},
+ {id:"E",name:"Last: the risky ones",when:"Back up first: Settings → Back up to SD card, and if you can, a full flash read over USB.",warn:"Back up before this session. Restore replaces your contacts and channels with the backup's.",items:[
+  ["Restore from SD","R8","Settings → Restore from SD → the backup from session A → confirm twice.","It reboots; contacts, channels, pins and settings are as they were."],
+  ["Bluetooth off and on","R19","Quick panel → Bluetooth off, then on.","Phone app disconnects, then reconnects after it's back on."],
+  ["Keyboard recovery","R32","Over the next days, if the keyboard ever stops responding, wait a second and try again; check Terminal.","It recovers by itself, and Terminal shows a red 'I2C bus reset' line. (The freeze seen so far needs a power cycle, so this one may stay a skip.)"]
+ ]},
+ {id:"F",name:"Voice (beta build)",when:"Needs the preview with voice: flasher → Upgrade to the preview with voice. Calls need a second T-Deck on a voice build.",items:[
+  ["Voice self-test","V","Settings → Voice self-test. Pick 1200 with left/right, Enter to record 3 s.","It plays back as a call would sound, with bit rate, airtime and a verdict. Nothing is transmitted."],
+  ["Compare modes","V","Pick 3200 and press C, then 700C and C.","The same recording replays in each mode, with its own airtime and verdict."],
+  ["Raw playback","V","Pick Raw (7), Enter to record, then 2 and C.","Raw plays the recording uncompressed; 1200 replays the same words through Codec2."],
+  ["Mic gain","V","Press G to step the gain, record Raw at a few levels.","The header shows 'Mic NNdB'; Mic peak shows the gain and turns red when clipping."],
+  ["Voice call","V1","With a second T-Deck on a voice build: call it from Contacts, hold the talk key, then release and listen.","Both sides hear each other one way at a time; the call ends cleanly."],
+  ["Voice and Wi-Fi together","V","Wi-Fi on, then the voice self-test.","It records and plays back with Wi-Fi on (it used to fail with 'Microphone I2S start failed')."]
+ ]}
+];
+const KEY="mdtest-public";
+let st={};
+try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){st={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let n=0;
+S.forEach(s=>s.items.forEach(it=>{n++;it.k=s.id+(s.items.indexOf(it)+1);it.n=n}));
+const all=S.flatMap(s=>s.items);
+document.getElementById("sessions").innerHTML=S.map(s=>`
+ <section id="s${s.id}"><h2>${s.id}. ${esc(s.name)}</h2><p class="when">${esc(s.when)}</p>${s.warn?`<div class="warn">${esc(s.warn)}</div>`:""}
+ <div class="list">${s.items.map(it=>`
+  <div class="row" id="r-${it.k}"><div class="num">${it.n}</div>
+   <div><div class="t">${esc(it[0])}<span class="tag">${esc(it[1])}</span></div><p class="do">${esc(it[2])}</p><p class="exp">Expect: ${it[3]}</p></div>
+   <div class="mk">${["pass","fail","skip"].map(v=>`<button type="button" data-k="${it.k}" data-v="${v}" aria-pressed="false">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div>
+   <div class="nt"><input id="n-${it.k}" placeholder="Note (what you saw, if it failed)" aria-label="Note for check ${it.n}"></div>
+  </div>`).join("")}</div></section>`).join("");
+function paint(){
+ let p=0,f=0,sk=0;
+ all.forEach(it=>{const v=(st[it.k]||{}).v||"";const r=document.getElementById("r-"+it.k);r.className="row "+v;
+  r.querySelectorAll(".mk button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  const inp=document.getElementById("n-"+it.k);if(document.activeElement!==inp)inp.value=(st[it.k]||{}).note||"";
+  if(v==="pass")p++;else if(v==="fail")f++;else if(v==="skip")sk++;});
+ document.getElementById("np").textContent=p;document.getElementById("nf").textContent=f;document.getElementById("ns").textContent=sk;
+ document.getElementById("done").innerHTML=(p+f+sk)+"<small> / "+all.length+"</small>";
+ document.getElementById("sessbars").innerHTML=S.map(s=>{const d=s.items.filter(it=>(st[it.k]||{}).v).length;
+  return `<div class="sess"><a href="#s${s.id}">${s.id}. ${esc(s.name)}</a><div class="bar">${s.items.map(it=>`<i class="${(st[it.k]||{}).v||""}" title="${esc(it[0])}"></i>`).join("")}</div><span class="cnt">${d}/${s.items.length}</span></div>`}).join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".mk button");if(!b)return;const k=b.dataset.k;st[k]=st[k]||{};
+ st[k].v=st[k].v===b.dataset.v?"":b.dataset.v;save();paint();if(st[k].v==="fail")document.getElementById("n-"+k).focus();});
+document.addEventListener("input",e=>{if(!e.target.id.startsWith("n-"))return;const k=e.target.id.slice(2);st[k]=st[k]||{};st[k].note=e.target.value;save();});
+document.getElementById("copy").addEventListener("click",async()=>{
+ const lines=["MeshDeck preview 1.0.0_261208d test results"];
+ S.forEach(s=>{lines.push("",s.id+". "+s.name);s.items.forEach(it=>{const r=st[it.k]||{};lines.push(`${it.n}. ${it[0]} (${it[1]}): ${(r.v||"not done").toUpperCase()}${r.note?" - "+r.note:""}`)})});
+ const txt=lines.join("\n");const out=document.getElementById("out");out.value=txt;
+ try{await navigator.clipboard.writeText(txt);document.getElementById("copied").hidden=false;out.hidden=true}
+ catch(err){out.hidden=false;out.focus();out.select();document.getElementById("copied").hidden=true}
+});
+let armed=false;
+document.getElementById("reset").addEventListener("click",e=>{if(!armed){armed=true;e.target.textContent="Tap again to clear";setTimeout(()=>{armed=false;e.target.textContent="Reset"},3000);return}
+ st={};save();armed=false;e.target.textContent="Reset";paint();});
+paint();
+}
+</script>
+</body></html>
