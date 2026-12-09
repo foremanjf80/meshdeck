@@ -68,16 +68,16 @@ struct FwState {
   uint32_t piece_n, piece_off, piece_total;
   bool     piece_ok, raw_seen;
   int      up_st;
-  char     up_err[128];
+  char     up_err[192];
   // last result, shown on the screen
-  char     msg[128];
+  char     msg[192];
   uint16_t msg_col;
 };
 
 static FwState    s;
 static UITask*    u_ui = nullptr;
 static WebServer* u_web = nullptr;
-static char       s_err[128];         // fw*() error text
+static char       s_err[192];         // fw*() error text
 
 static bool isBackKey(uint8_t k) { return k == 0x1B || k == 0x08 || k == 0x7F || k == '`'; }
 
@@ -281,7 +281,7 @@ static void sendJson(int st, const char* body) {
 
 // messages are ours or Update.errorString(): keep them JSON-safe anyway
 static void sendErr(int st, const char* msg) {
-  char buf[180];
+  char buf[256];
   size_t o = snprintf(buf, sizeof(buf), "{\"err\":\"");
   for (const char* p = msg; *p && o + 4 < sizeof(buf); p++)
     buf[o++] = (*p == '"' || *p == '\\' || (uint8_t)*p < 0x20) ? '\'' : *p;
@@ -509,7 +509,8 @@ void UpdateScreen::tick1s() { ui.requestDraw(); }   // WiFi / remote screen stat
 
 void UpdateScreen::startRemote() {
   if (ui.wifiState() != 2) { ui.toast("Connect WiFi first (WiFi app)", C_YELLOW); return; }
-  if (!ui.remoteScreenOn()) ui.startRemoteScreen();   // same as WiFi > Remote screen
+  if (ui.remoteScreenOn()) { ui.toast("Remote screen is already on - use the address shown", C_ACCENT); return; }
+  ui.startRemoteScreen();                      // same as WiFi > Remote screen
 }
 
 bool UpdateScreen::key(uint8_t k) {
@@ -623,22 +624,30 @@ void UpdateScreen::drawIdle() {
   c.print("If anything fails, this version stays.");
   y += 16;
 
-  if (s.msg[0]) {
-    char shown[54];
-    ellipsize(shown, sizeof(shown), s.msg);
+  if (s.msg[0]) {                              // last result, wrapped at spaces
+    const size_t W = 50;                       // characters per line
+    char ln[W + 1];
+    const char* p = s.msg;
     c.setTextColor(s.msg_col);
-    c.setCursor(8, y);
-    c.print(shown);
-    if (strlen(s.msg) > 53) {                  // long errors: a second line
-      ellipsize(shown, sizeof(shown), s.msg + 52);
-      c.setCursor(8, y + 11);
-      c.print(shown);
+    for (int i = 0; *p && i < 5; i++, y += 11) {
+      size_t n = strlen(p);
+      if (n > W) {
+        n = W;
+        while (n > W / 2 && p[n] != ' ') n--;   // break at the last space that fits
+        if (p[n] != ' ') n = W;
+      }
+      memcpy(ln, p, n);
+      ln[n] = 0;
+      c.setCursor(8, y);
+      c.print(ln);
+      p += n;
+      while (*p == ' ') p++;
     }
   }
 
   c.setTextColor(C_FG_FAINT);
   c.setCursor(8, SCREEN_H - 11);
-  c.print("W=browser  S=SD card  back=close");
+  c.print(ui.remoteScreenOn() ? "S=SD card  back=close" : "W=browser  S=SD card  back=close");
 }
 
 void UpdateScreen::drawConfirm() {
