@@ -72,12 +72,12 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <div class="strip"><div class="in"><span>MeshDeck &middot; roadmap preview</span><span><a href="../">Flash the preview build</a> &middot; <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
 <h1>MeshDeck roadmap</h1>
-<p class="sub">Updated 6 Dec 2026. Every feature marked <em>Built</em> is in the <a href="../">roadmap preview build</a>.</p>
+<p class="sub">Updated 8 Dec 2026. Every feature marked <em>Built</em> is in the <a href="../">roadmap preview build</a>.</p>
 <div class="try">
   <div><span class="try-k">Try it now</span>
-  <span class="try-t">Roadmap preview build 1.0.0_261206q</span>
-  <span class="try-s">22 features tested on a T-Deck Plus, 5 more being tested. Flash it from Chrome or Edge on a computer.</span></div>
-  <div class="try-b"><a class="btn" href="../#flash">Upgrade (keeps your node)</a><a class="btn alt" href="../#flash">Fresh install</a><a class="btn alt" href="tour/">Feature tour (38 checks)</a></div>
+  <span class="try-t">Roadmap preview build 1.0.0_261208d</span>
+  <span class="try-s">23 features tested on a T-Deck Plus, 5 more being tested. Flash it from Chrome or Edge on a computer.</span></div>
+  <div class="try-b"><a class="btn" href="../#flash">Upgrade (keeps your node)</a><a class="btn alt" href="../#flash">Fresh install</a><a class="btn alt" href="tour/">Feature tour (39 checks)</a></div>
 </div>
 <h2 id="why">Why this roadmap</h2>
 <p>The T-Deck now has several firmwares, and the leading ones move fast. Some are closed source, and some charge for features. This roadmap is about bringing MeshDeck, which is free and open source under the MIT licence and built on MeshCore, which is open source too, level with the leading T-Deck firmwares quickly, so that the open option is also the best one from the start.</p>
@@ -527,6 +527,13 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <td>Turn the T-Deck off, or into its lowest-drain sleep, from a menu</td>
 <td>Meck, Cairn</td>
 <td>Small</td>
+</tr>
+<tr>
+<td>53</td>
+<td><strong>Firmware update over Wi-Fi:</strong> install a new version from a browser on the same Wi-Fi, without a cable <span class="st done">Built &middot; tested</span></td>
+<td>Updating meant a USB cable and a computer with Chrome, or copying a file to the SD card. Built and tested, see below</td>
+<td><a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a> (its phone app updates over Wi-Fi)</td>
+<td>Medium</td>
 </tr>
 </tbody>
 </table></div>
@@ -1085,6 +1092,18 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <li>Saves everything first, like a normal power-off.</li>
 </ul>
 <p><strong>Seen in:</strong> Meck, Cairn.</p>
+</details>
+<details>
+<summary><b>53. Firmware update over Wi-Fi</b> <span class="st done">Built &middot; tested</span></summary>
+<ul>
+<li><strong>Built and tested</strong> on a T-Deck Plus, in the preview from 1.0.0_261208d; the branch is <code>feature/wifi-update</code>, stacked on the Files PR (<a href="https://github.com/meshdeck-os/meshdeck/issues/50">#50</a>). The PR waits until the queue moves.</li>
+<li><strong>Settings → Update firmware</strong> replaces "Update firmware from SD". With Wi-Fi and the Remote screen on it shows <code>http://&lt;ip&gt;/update</code> and a 6-digit code, new each time. The page shows the version in the chosen file and asks before it starts; both the page and the T-Deck show progress. <strong>S</strong> installs <code>/firmware.bin</code> from the SD card the same way.</li>
+<li><strong>Safe by design:</strong> the new version is written to the T-Deck's second app slot while the current one runs. Only when every byte is in, the file carries a MeshDeck version mark, and ESP-IDF's image check (checksum and SHA-256) passes does it switch slots and restart. A wrong file, a dropped connection, Back or a power cut leaves the running version in place. Settings, contacts, channels and messages are untouched.</li>
+<li><strong>Refused before anything is written:</strong> a <code>-full.bin</code> flash image (it starts with the bootloader), firmware for another chip, and anything that isn't an app image. Files without the version mark (other firmware, or MeshDeck builds older than this one) are refused at the end; use the web flasher for those.</li>
+<li><strong>Tested:</strong> three installs over Wi-Fi (two from a script, one from Chrome), each restarting on the new version with everything kept; the refusals above, a wrong code, pieces out of order, a piece sent twice, and a transfer stopped half way (after 30 s: "nothing installed").</li>
+<li><strong>Limits:</strong> plain HTTP on the local network, so the code is the only lock, as in Files. About 30 s for a 2.2 MB update.</li>
+</ul>
+<p><strong>Seen in:</strong> <a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a> (firmware updates over Wi-Fi from its phone app). Built from that description only.</p>
 </details>
 <h2>Still from the earlier ideas list in <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a></h2>
 <p>Chat filters (All / Channels / Direct / Unread), mesh clock for devices without GPS, contact sort and cleanup, map traffic pulses, set your position from a nearby node.</p>

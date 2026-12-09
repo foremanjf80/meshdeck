@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck roadmap preview</h1>
-  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261206q</strong> &middot; built 6 Dec 2026</p>
+  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261208d</strong> &middot; built 8 Dec 2026</p>
 
   <div class="banner">
     This is an <strong>unofficial preview build by foremanjf80</strong>, not the official MeshDeck release.
@@ -82,11 +82,11 @@
   <h2>What's in it</h2>
   <h3 class="sec">Roadmap features <span class="small">(details and screenshots on the <a href="roadmap/">roadmap</a>)</span></h3>
   <ul>
-    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, trails (GPX), coverage logging, GPS power saving, the Files app (on the device and from a browser). Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
+    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, trails (GPX), coverage logging, GPS power saving, the Files app (on the device and from a browser), firmware updates over WiFi. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
     <li><strong>Voice (beta build only, <a href="#beta">below</a>):</strong> push-to-talk calls and the Voice self-test with a Codec2 mode chooser, a Raw option and microphone gain.</li>
     <li><strong>Being tested:</strong> incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode. New options are off until you turn them on.</li>
-    <li><strong>New in this build:</strong> a <strong>Files</strong> app to browse, measure and delete on the SD card, on the T-Deck or from a browser (upload and download too); <strong>copy, paste and resend</strong> in chat (copy any message from Message info, paste it from Quick messages, and resend a channel message no repeater was heard repeating); the Lock screen setting now reads <em>off / on, no PIN / on with PIN</em>. Voice build: the microphone gain now defaults to 24&nbsp;dB, which sounds cleaner.</li>
-    <li><strong>In the previous build:</strong> GPS power saving that really stops the T-Deck Plus GPS between fixes, delete a chat, cyan Settings rows that open their own screen, faster Contacts on long lists, more free memory.</li>
+    <li><strong>New in this build:</strong> <strong>update without a cable.</strong> Settings &rarr; Update firmware installs a new version from a browser over WiFi (open the address it shows, type its code, choose the <code>.bin</code>) or from the SD card. The new version is written next to the running one and only takes over once it has all arrived and checked out; a wrong file or a dropped connection leaves your T-Deck as it was. From this build on, later previews can be installed this way.</li>
+    <li><strong>In the previous build:</strong> the <strong>Files</strong> app (browse, measure and delete on the SD card, on the T-Deck or from a browser, with upload and download), <strong>copy, paste and resend</strong> in chat, clearer Lock screen choices, and a cleaner 24&nbsp;dB microphone default in the voice build.</li>
   </ul>
   <h3 class="sec">Already merged into MeshDeck</h3>
   <ul>
@@ -195,7 +195,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261206q. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261208d. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
 
   <h2>Going back</h2>
   <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
@@ -206,11 +206,11 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-preview-full.bin">meshdeck-preview-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>94aff20148cfdb3d1a165ae59cb8ca331595a5a559cd68b10f68d9361180b589</code></span></li>
-    <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a>: the app only; copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
-      <span class="small">SHA-256 <code>3b9bd5075a20792c3b14501ca49bbbeb633c984da6eab04fcd9215bc6dec4c84</code></span></li>
+      <span class="small">SHA-256 <code>5f3a5f97cd48700487f5ec3999c59ff2dd8990c249c72989c2dd0a8360789e31</code></span></li>
+    <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a>: the app only. On a T-Deck already running 1.0.0_261208d or later, install it without a cable: Settings &rarr; Update firmware, then either open the address it shows in a browser on the same WiFi, or copy the file to the SD card as <code>/firmware.bin</code> and press S. Older builds: copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
+      <span class="small">SHA-256 <code>5773703c9ec898aa489e6c3b735dc371ea5d941a0ae6bb11f9038ef142020004</code></span></li>
     <li><a href="meshdeck-preview-beta-full.bin">meshdeck-preview-beta-full.bin</a> and <a href="meshdeck-preview-beta.bin">meshdeck-preview-beta.bin</a>: the same two files for the voice (beta) build.<br>
-      <span class="small">SHA-256 <code>b91c88b9c8b378380605cbd0f29dfb789fa60f8581f43c6c79d9161d7ec29358</code> (full) and <code>41b8bb8ed282e0c1e9ff2287a729d02e28280028fa7fb3d838472e9c04d91f52</code> (app)</span></li>
+      <span class="small">SHA-256 <code>a20c691520cc0e0ad84f9c7effcf7a3698997ff291e9ffcab228fd170d1cf6ba</code> (full) and <code>7ef049add6d4c8abb02fb0983a5eaa4252a5ab73fb6830a632c07caa1dea0390</code> (app)</span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck. Both builds come from the same source; the voice build is the <code>MeshDeck_TDeck_868_beta</code> environment. It includes the Codec2 speech codec, which is LGPL-2.1: its source and licence are in <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview/firmware/codec2"><code>firmware/codec2</code></a>.</li>
   </ul>
 </main>
