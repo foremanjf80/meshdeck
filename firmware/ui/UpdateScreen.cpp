@@ -509,7 +509,7 @@ void UpdateScreen::tick1s() { ui.requestDraw(); }   // WiFi / remote screen stat
 
 void UpdateScreen::startRemote() {
   if (ui.wifiState() != 2) { ui.toast("Connect WiFi first (WiFi app)", C_YELLOW); return; }
-  if (ui.remoteScreenOn()) { ui.toast("Remote screen is already on - use the address shown", C_ACCENT); return; }
+  if (ui.remoteScreenOn()) { ui.toast("Remote screen is already on", C_ACCENT); return; }
   ui.startRemoteScreen();                      // same as WiFi > Remote screen
 }
 
