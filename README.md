@@ -1,12 +1,11 @@
-# MeshDeck roadmap work (foremanjf80)
+# MeshDeck nightly (foremanjf80)
 
-This fork is where the MeshDeck roadmap features were built and tested before going to [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) one pull request at a time. **They have all been merged**, so there's no separate preview build any more: use official MeshDeck.
+This fork is where MeshDeck roadmap features are built and tested before going to [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) one pull request at a time. Every roadmap feature so far **has been merged**, so official MeshDeck is the build to use. This fork also publishes the **nightly**: official MeshDeck plus the work still on its way in.
 
-- **Flash official MeshDeck:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages. It's rebuilt from MeshDeck's `main` on every merge, so it has every roadmap feature, even though its version still reads 1.0.0 until the next release.
+- **Flash official MeshDeck (recommended):** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages. It's rebuilt from MeshDeck's `main` on every merge, so it has every roadmap feature, even though its version still reads 1.0.0 until the next release.
 - **Roadmap:** [what's built, what's next, and why](https://foremanjf80.github.io/meshdeck/roadmap/), with screenshots and the pull request for every item.
 - **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), and the [test plan](https://foremanjf80.github.io/meshdeck/testplan/) (52 checks, results go to [#29](https://github.com/meshdeck-os/meshdeck/issues/29)).
-- **Coming from the preview build?** Flash official MeshDeck with Upgrade, or install its [meshdeck.bin](https://meshdeck-os.github.io/meshdeck/meshdeck.bin) from Settings &rarr; Update firmware. In All apps, Quick and Files swap places.
-- **Not in MeshDeck yet:** the beta's Voice self-test and GPS serial speed auto-detect. The retired preview files are still on [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/) for reference.
+- **Nightly (bleeding edge):** [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/), currently `1.0.0_261211-nightly`: official `main` plus GPS serial speed auto-detect and the beta's Voice self-test. For testers; expect rough edges. Source: branch [`nightly`](https://github.com/foremanjf80/meshdeck/tree/nightly).
 
 This fork's `main` follows MeshDeck's `main`; only this note is added. Ideas and bug reports are most useful as [issues on MeshDeck](https://github.com/meshdeck-os/meshdeck/issues).
 
