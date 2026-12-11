@@ -1,13 +1,13 @@
 {
-  "name": "MeshDeck roadmap preview 1.0.0_261210a with voice (beta)",
-  "version": "1.0.0_261210a-beta",
+  "name": "MeshDeck nightly 1.0.0_261211-nightly with voice (beta)",
+  "version": "1.0.0_261211-nightly-beta",
   "new_install_prompt_erase": true,
   "builds": [
     {
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "meshdeck-preview-beta-full.bin",
+          "path": "meshdeck-nightly-beta-full.bin",
           "offset": 0
         }
       ]
