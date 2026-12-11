@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MeshDeck roadmap preview - Web Flasher</title>
+<title>MeshDeck roadmap: now in official MeshDeck</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -62,53 +62,35 @@
 </head>
 <body>
 <main>
-  <h1>MeshDeck roadmap preview</h1>
-  <p class="sub">For the LilyGo T-Deck &middot; version <strong>1.0.0_261210a</strong> &middot; built 10 Dec 2026</p>
+  <h1>MeshDeck roadmap: now in official MeshDeck</h1>
+  <p class="sub">For the LilyGo T-Deck &middot; updated 11 Dec 2026</p>
 
-  <div class="banner">
-    This is an <strong>unofficial preview build by foremanjf80</strong>, not the official MeshDeck release.
-    It has features that are still waiting for review upstream, and roadmap features once they've been tested on a T-Deck. The official flasher is at
-    <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a>.
-  </div>
-
-  <a class="roadmap" href="roadmap/">
-    <span class="rm-k">Roadmap</span>
-    <span class="rm-t">What's in this build, what's next, and why</span>
-    <span class="rm-s">Every feature with screenshots, its status (tested / being tested / planned) and the pull requests already sent to MeshDeck.</span>
-    <span class="rm-go">Open the roadmap &rarr;</span>
+  <a class="roadmap" href="https://meshdeck-os.github.io/meshdeck/">
+    <span class="rm-k">Flash official MeshDeck</span>
+    <span class="rm-t">Every roadmap feature has been merged</span>
+    <span class="rm-s">The features this preview used to carry are now in MeshDeck itself. The official flasher is rebuilt from MeshDeck's main branch every time something is merged, so it has them today, even though its version still reads 1.0.0 until the next release.</span>
+    <span class="rm-go">Open the official flasher &rarr;</span>
   </a>
-  <p class="goal">New to the preview? The <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through every capability: where to find it, how to try it and what to expect, with a checklist. To test it properly, the <a href="testplan/"><strong>test plan</strong></a> has 52 checks in six sessions, and copies your results for a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
+  <div class="banner">
+    The <strong>roadmap preview build is retired</strong> and no longer updated. Please use the
+    <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>: choose Upgrade and leave "Erase device" unticked to keep your node, contacts and messages.
+  </div>
+  <p class="goal">The <a href="roadmap/"><strong>roadmap</strong></a> shows every feature with screenshots and its pull request, the <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through each one, and the <a href="testplan/"><strong>test plan</strong></a> has 52 checks whose results you can post on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
   <p class="goal"><strong>The goal:</strong> bring MeshDeck, which is free and open source (MIT, built on the open-source MeshCore), level with the leading T-Deck firmwares quickly, so the open option is also the best one from the start.</p>
-  <h2>What's in it</h2>
-  <h3 class="sec">Roadmap features <span class="small">(details and screenshots on the <a href="roadmap/">roadmap</a>)</span></h3>
+
+  <h2>What landed in MeshDeck</h2>
   <ul>
-    <li><strong>Tested on a T-Deck Plus:</strong> repeater scan, battery time left and Battery screen, named time zones, safer saves, clearer Path mode, map downloads that work, screen brightness fix, mute and block, lock screen, open chats at the first unread message, telemetry, DM retries, traffic log, Noise statistics, repeater admin tabs, Quick panel, touch in Settings and the radio picker, Home letter shortcuts, trails (GPX), coverage logging, GPS power saving, the Files app (on the device and from a browser), firmware updates over WiFi. Mostly tested: delivery status, SD backup (restore not yet), keyboard recovery.</li>
-    <li><strong>Voice (beta build only, <a href="#beta">below</a>):</strong> push-to-talk calls and the Voice self-test with a Codec2 mode chooser, a Raw option and microphone gain.</li>
-    <li><strong>Being tested:</strong> incoming SOS alert, optional MECP SOS format with auto-stop and Drill mode. New options are off until you turn them on.</li>
-    <li><strong>New in this build:</strong> <strong>a quicker Remote screen.</strong> With Bluetooth switched off, the T-Deck now answers the Remote screen, Files and Update pages in about 10&nbsp;ms instead of 100&ndash;200&nbsp;ms: WiFi stays fully awake while the Remote screen is on and goes back to saving power when it's off. To allow this, Bluetooth switched off in the Quick panel now stays fully off from startup and starts when you switch it on. With Bluetooth on (the phone app), WiFi works as before.</li>
-    <li><strong>In the previous build:</strong> <strong>update without a cable.</strong> Settings &rarr; Update firmware installs a new version from a browser over WiFi or from the SD card; a wrong file or a dropped connection leaves your T-Deck as it was. A T-Deck on 1.0.0_261208d can install this build that way.</li>
+    <li><strong>Chat:</strong> open at the first unread message, mute channels and block nodes, Delivered / Waiting / Not delivered with "heard xN", automatic DM retries, copy, paste and resend, delete a single chat. <a href="https://github.com/meshdeck-os/meshdeck/pull/64">#64</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/71">#71</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/74">#74</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/76">#76</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/77">#77</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/58">#58</a></li>
+    <li><strong>Device:</strong> All apps and Home favourites, Home letter shortcuts, battery time left and a Battery screen, lock screen with an optional PIN, Quick panel, SD card backup and restore, a Files app (on the device and from a browser), firmware updates over WiFi, a quicker Remote screen, named time zones, safer saves, touch in Settings. <a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/69">#69</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/59">#59</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/65">#65</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/66">#66</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/67">#67</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/50">#50</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/51">#51</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/70">#70</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/49">#49</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/52">#52</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/57">#57</a></li>
+    <li><strong>Radio and mesh:</strong> repeater scan, repeater admin, Noise views, Traffic log, contact telemetry, clearer Path mode, one-tap radio picker, incoming SOS alerts with an optional MECP format and Drill mode. <a href="https://github.com/meshdeck-os/meshdeck/pull/47">#47</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/75">#75</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/62">#62</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/63">#63</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/72">#72</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/56">#56</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/55">#55</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/68">#68</a></li>
+    <li><strong>GPS and maps:</strong> GPX trails, coverage logging, GPS power saving, map download errors explained. <a href="https://github.com/meshdeck-os/meshdeck/pull/48">#48</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/73">#73</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/60">#60</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/61">#61</a></li>
+    <li><strong>Fixes and glue:</strong> keyboard bus recovery, Backspace leaving Map download, and three follow-ups where features meet (for example, the lock screen never covers an incoming SOS, and about 88 KB of internal RAM moved to PSRAM). <a href="https://github.com/meshdeck-os/meshdeck/pull/54">#54</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/53">#53</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/78">#78</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/79">#79</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/80">#80</a></li>
   </ul>
-  <h3 class="sec">Already merged into MeshDeck</h3>
+  <p class="small">Earlier merges: SOS start button and channel <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a>, message route <a href="https://github.com/meshdeck-os/meshdeck/pull/38">#38</a>, Map menu and GPS Info <a href="https://github.com/meshdeck-os/meshdeck/pull/31">#31</a>, longer DM wait <a href="https://github.com/meshdeck-os/meshdeck/pull/42">#42</a>, screen and keyboard lights <a href="https://github.com/meshdeck-os/meshdeck/pull/39">#39</a>, map pins <a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a>, SOS for a pin <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a>, and fixes <a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/34">#34</a>, <a href="https://github.com/meshdeck-os/meshdeck/pull/36">#36</a>. The <a href="roadmap/#upstream">roadmap</a> lists every PR.</p>
+  <h3 class="sec">Not in official MeshDeck yet</h3>
   <ul>
-    <li><strong>SOS:</strong> only the big Start button starts it (no more accidental SOS to Public), and you pick the channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/37">#37</a></li>
-    <li><strong>Message route in chat:</strong> long-press a message to see its hops, signal and the repeaters it came through. <a href="https://github.com/meshdeck-os/meshdeck/pull/38">#38</a></li>
-    <li><strong>Map menu and GPS Info:</strong> satellites, fix, set your position by panning the map. <a href="https://github.com/meshdeck-os/meshdeck/pull/31">#31</a></li>
-    <li><strong>DMs over many hops:</strong> wait 30 s for the reply before showing the red &#10007;, instead of about 4 s. <a href="https://github.com/meshdeck-os/meshdeck/pull/42">#42</a></li>
-    <li><strong>Fixes:</strong> Power saver and Large text now survive a reboot (<a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a>), toasts no longer lose their last letters (<a href="https://github.com/meshdeck-os/meshdeck/pull/34">#34</a>), no more "ghost" labels on the map (<a href="https://github.com/meshdeck-os/meshdeck/pull/36">#36</a>).</li>
-    <li><strong>Screen and keyboard lights:</strong> even screen brightness steps, and a Keyboard light setting (off to 100%), kept after a restart, off while the screen sleeps; Alt+B still works. <a href="https://github.com/meshdeck-os/meshdeck/pull/39">#39</a></li>
-    <li><strong>Map pins:</strong> drop and name pins (camp, trailhead, repeater...), list them by distance, share to a channel. <a href="https://github.com/meshdeck-os/meshdeck/pull/40">#40</a></li>
-    <li><strong>SOS for a pin:</strong> send an SOS for a map pin instead of your own position. <a href="https://github.com/meshdeck-os/meshdeck/pull/41">#41</a></li>
+    <li><strong>Voice self-test</strong> (beta) and <strong>GPS serial speed auto-detect</strong>: built and tested, still waiting to be sent. Push-to-talk voice calls themselves are in MeshDeck's beta build on the official flasher.</li>
   </ul>
-  <p class="small">These are already on the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>, which is rebuilt every time something is merged.</p>
-  <h3 class="sec">Sent to MeshDeck, waiting for review</h3>
-  <ul>
-    <li><strong>Home:</strong> an All apps list, Home as your favourites, drag tiles to reorder. <a href="https://github.com/meshdeck-os/meshdeck/pull/32">#32</a></li>
-    <li><strong>Repeater scan:</strong> every repeater in direct range, with how well it hears you and you hear it. <a href="https://github.com/meshdeck-os/meshdeck/pull/47">#47</a></li>
-    <li><strong>Trails:</strong> record a GPS track as GPX on the SD card and see it on both maps. <a href="https://github.com/meshdeck-os/meshdeck/pull/48">#48</a></li>
-    <li><strong>Named time zones:</strong> 25 zones with daylight saving, so the clock stays right all year. <a href="https://github.com/meshdeck-os/meshdeck/pull/49">#49</a></li>
-    <li><strong>Files:</strong> browse, measure and delete on the SD card, on the device and from a browser (in this preview). <a href="https://github.com/meshdeck-os/meshdeck/pull/50">#50</a></li>
-  </ul>
-  <p class="small">Next, one at a time as these merge: delivery status, battery time left and GPS power saving, from the maintainer's first picks.</p>
 
   <h2>Screenshots</h2>
   <p class="small">Taken on a T-Deck Plus. Pins and places are demo data; names and positions are replaced with made-up ones. Click a picture for full size.</p>
@@ -159,61 +141,23 @@
       <figcaption><strong>Keyboard light:</strong> in Settings, off to 100%. Kept after a restart, off while the screen sleeps.</figcaption></figure>
   </div>
 
-  <h2>Before you flash</h2>
+  <h2>Moving from the preview to official MeshDeck</h2>
   <ul>
-    <li>Use <strong>Chrome or Edge on a computer</strong> and a USB-C <strong>data</strong> cable.</li>
-    <li>It's a preview build with features still being tested: if your node matters to you, note down your channel keys first (or use Settings &rarr; Back up to SD after flashing).</li>
-    <li>If the T-Deck doesn't show up in the port list: switch it off, hold the trackball button in, switch it on, release, and try again.</li>
+    <li><strong>With a cable:</strong> open the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a> in Chrome or Edge on a computer, choose Upgrade, and <strong>leave "Erase device" unticked</strong>. Your node, contacts, channels, messages and settings are kept.</li>
+    <li><strong>Without a cable</strong> (preview 1.0.0_261208d or later): download <a href="https://meshdeck-os.github.io/meshdeck/meshdeck.bin">meshdeck.bin</a> from the official site, then on the T-Deck open Settings &rarr; Update firmware, open the address it shows in a browser on the same WiFi, type the code and install. Or copy it to the SD card as <code>/firmware.bin</code> and press S.</li>
+    <li>What changes: Settings &rarr; About shows the official version (still 1.0.0 for now); in All apps, Quick and Files swap places; the voice self-test and GPS speed auto-detect are not there yet.</li>
   </ul>
-
-  <h2 id="flash">Flash</h2>
-  <div class="card">
-    <h3>Upgrade (keeps your node)</h3>
-    <p>For T-Decks already running MeshDeck or another MeshCore firmware. Keeps your identity, contacts, channels and messages.
-      When it asks about erasing, <strong>leave "Erase device" unticked</strong> and press Next.</p>
-    <esp-web-install-button manifest="manifest.json">
-      <button slot="activate" class="flash">Upgrade to the roadmap preview</button>
-      <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
-      <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
-    </esp-web-install-button>
-  </div>
-  <div class="card">
-    <h3>Fresh install (erases everything)</h3>
-    <p>Only when coming from Meshtastic or other non-MeshCore firmware, or to start over. This always erases the device: the node's identity, contacts and messages are wiped.</p>
-    <esp-web-install-button manifest="manifest-fresh.json">
-      <button slot="activate" class="flash danger">Fresh install of the roadmap preview</button>
-      <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
-      <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
-    </esp-web-install-button>
-  </div>
-  <div class="card" id="beta">
-    <h3>Upgrade to the preview with voice (beta)</h3>
-    <p>The same preview plus MeshDeck's beta voice features: push-to-talk calls between two T-Decks (Codec2 1200, one hop at most), and a <strong>Voice self-test</strong> in Settings that records 3 s in the Codec2 mode you choose (700C to 3200, or Raw to hear the microphone alone), plays it back and shows the airtime, without transmitting. Voice is still being field-tested, so expect rough edges. Keeps your node; <strong>leave "Erase device" unticked</strong>.</p>
-    <esp-web-install-button manifest="manifest-beta.json">
-      <button slot="activate" class="flash">Upgrade to the preview with voice</button>
-      <span slot="unsupported" class="unsupported">Your browser can't flash. Use Chrome or Edge on a computer.</span>
-      <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
-    </esp-web-install-button>
-  </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261210a. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
-
-  <h2>Going back</h2>
-  <p>Flash the official release from <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a> and choose <strong>not</strong> to erase: your node, contacts and messages carry over. Pins are kept on the SD card for next time.</p>
 
   <h2>Feedback</h2>
-  <p>Comments on the <a href="https://github.com/meshdeck-os/meshdeck/issues/29">overview issue (#29)</a>, or on the PR for the feature, are the most useful. Thank you for testing!</p>
+  <p>Comments on the <a href="https://github.com/meshdeck-os/meshdeck/issues/29">overview issue (#29)</a>, or <a href="https://github.com/meshdeck-os/meshdeck/issues">a new issue on MeshDeck</a>, are the most useful. Thank you for testing!</p>
 
-  <h2>Other ways to install</h2>
-  <ul>
-    <li><a href="meshdeck-preview-full.bin">meshdeck-preview-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>9e1bbe8112a2d3c7bc6d813235ed6e81a4c94b04fdeba3567f03ef867751e32b</code></span></li>
-    <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a>: the app only. On a T-Deck already running 1.0.0_261208d or later, install it without a cable: Settings &rarr; Update firmware, then either open the address it shows in a browser on the same WiFi, or copy the file to the SD card as <code>/firmware.bin</code> and press S. Older builds: copy it to the SD card as <code>/firmware.bin</code>, then Settings &rarr; Update firmware from SD.<br>
-      <span class="small">SHA-256 <code>bab9d2af5f4f4b17fce93eb87b60b2bd023a677beed0ace900f5a93d66ff1462</code></span></li>
-    <li><a href="meshdeck-preview-beta-full.bin">meshdeck-preview-beta-full.bin</a> and <a href="meshdeck-preview-beta.bin">meshdeck-preview-beta.bin</a>: the same two files for the voice (beta) build.<br>
-      <span class="small">SHA-256 <code>63691ff9e595a3028f33c6aa8e5943c39158174454097a2553427a11e3357409</code> (full) and <code>d9f025d17192f84b589c75550333371da13cbc8155622acc78118116c4b826b3</code> (app)</span></li>
-    <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck. Both builds come from the same source; the voice build is the <code>MeshDeck_TDeck_868_beta</code> environment. It includes the Codec2 speech codec, which is LGPL-2.1: its source and licence are in <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview/firmware/codec2"><code>firmware/codec2</code></a>.</li>
+  <h2>Retired preview files</h2>
+  <p class="small">Kept for reference only; not updated and not recommended. The last preview was 1.0.0_261210a, from branch <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview"><code>roadmap-preview</code></a> on foremanjf80/meshdeck (its voice build includes the LGPL-2.1 Codec2 codec, source and licence in <a href="https://github.com/foremanjf80/meshdeck/tree/roadmap-preview/firmware/codec2"><code>firmware/codec2</code></a>).</p>
+  <ul class="small">
+    <li><a href="meshdeck-preview-full.bin">meshdeck-preview-full.bin</a> (full image, offset <code>0x0</code>) &middot; SHA-256 <code>9e1bbe8112a2d3c7bc6d813235ed6e81a4c94b04fdeba3567f03ef867751e32b</code></li>
+    <li><a href="meshdeck-preview.bin">meshdeck-preview.bin</a> (app only) &middot; SHA-256 <code>bab9d2af5f4f4b17fce93eb87b60b2bd023a677beed0ace900f5a93d66ff1462</code></li>
+    <li><a href="meshdeck-preview-beta-full.bin">meshdeck-preview-beta-full.bin</a> &middot; <code>63691ff9e595a3028f33c6aa8e5943c39158174454097a2553427a11e3357409</code>; <a href="meshdeck-preview-beta.bin">meshdeck-preview-beta.bin</a> &middot; <code>d9f025d17192f84b589c75550333371da13cbc8155622acc78118116c4b826b3</code></li>
   </ul>
 </main>
-<script type="module" src="https://unpkg.com/esp-web-tools@10.0.1/dist/web/install-button.js?module"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MeshDeck preview test plan</title>
+<title>MeshDeck roadmap test plan</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0a0c10);--card:light-dark(#fff,#141922);--raised:light-dark(#eef2f7,#1c2230);--ink:light-dark(#141821,#e6eaf0);--dim:light-dark(#5a6472,#9aa3b0);--line:light-dark(#d9dfe7,#2a3242);--acc:light-dark(#1f6fd1,#409cff);--ok:light-dark(#178a4b,#46c878);--bad:light-dark(#c63d3d,#f05a5a);--skip:light-dark(#9aa3b0,#5a6472);--todo:light-dark(#e3e8ef,#232a38)}
@@ -55,9 +55,9 @@ h2{font-size:22px;letter-spacing:-.01em;margin:0 0 2px}
 </style></head><body>
 
 <div class="band"><div class="wrap">
-  <p class="nav"><a href="../">Flash the preview</a> &middot; <a href="../roadmap/">Roadmap</a> &middot; <a href="../roadmap/tour/">Feature tour</a></p>
-  <h1>MeshDeck preview test plan</h1>
-  <p class="sub">Build 1.0.0_261210a (session F needs the build with voice) &middot; 52 checks in 6 sessions. Mark each check as you go; your progress stays in this browser. When you're done, press Copy results and paste them into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
+  <p class="nav"><a href="https://meshdeck-os.github.io/meshdeck/">Official flasher</a> &middot; <a href="../roadmap/">Roadmap</a> &middot; <a href="../roadmap/tour/">Feature tour</a></p>
+  <h1>MeshDeck roadmap test plan</h1>
+  <p class="sub">For official MeshDeck from the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>, which has every roadmap feature (its version still reads 1.0.0 until the next release) &middot; 52 checks in 6 sessions. Mark each check as you go; your progress stays in this browser. When you're done, press Copy results and paste them into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
   <div class="board">
     <div id="sessbars"></div>
     <div class="tot">
@@ -92,8 +92,8 @@ const S=[
   ["Contacts on a long list","new","Open Contacts, scroll quickly, then Backspace.","Scrolling keeps up with no lag; Backspace goes back."],
   ["Files on the device","R36 · PR #50","Home → All apps → Files. Open folders, press S on a folder to measure it, F for free space, then D on a test file and confirm.","Folder sizes and free space fill in while the screen stays usable. Delete asks first (a second check for node backups), and the file is gone."],
   ["Files from a browser","R36 · PR #50","Connect WiFi, open Files, press W. On a computer open the address shown, type the 6-digit code from the T-Deck. Upload a small test file, download it, then delete it.","The page lists the SD card. Upload, download and delete work, and the T-Deck shows what the browser is doing. 5 wrong codes block the browser for 30 s."],
-  ["Update over WiFi","R53","Download the next preview's meshdeck-preview.bin (not the -full.bin). Settings → Update firmware, press W if the Remote screen is off, open the address shown in a browser, type the code, choose the file, Install.","The page names the version in the file and asks first; the page and the T-Deck both show progress. It restarts on the new version (Update firmware shows it, and the other slot: app0 ↔ app1) with contacts and settings kept. A -full.bin or an older build is <b>refused, and nothing changes</b>."],
-  ["Update from the SD card","R53","Copy meshdeck-preview.bin to the SD card as /firmware.bin. Settings → Update firmware → S → Enter.","'Install from SD?' with the file size, then a progress bar, then it restarts on the new version with everything kept."],
+  ["Update over WiFi","R53","Download meshdeck.bin from the official flasher site, meshdeck-os.github.io/meshdeck/meshdeck.bin (not meshdeck-full.bin). Settings → Update firmware, press W if the Remote screen is off, open the address shown in a browser, type the code, choose the file, Install.","The page names the version in the file and asks first; the page and the T-Deck both show progress. It restarts on the new version (Update firmware shows it, and the other slot: app0 ↔ app1) with contacts and settings kept. A -full.bin or an older build is <b>refused, and nothing changes</b>."],
+  ["Update from the SD card","R53","Copy that meshdeck.bin to the SD card as /firmware.bin. Settings → Update firmware → S → Enter.","'Install from SD?' with the file size, then a progress bar, then it restarts on the new version with everything kept."],
   ["Quick Remote screen","new","Quick panel: switch Bluetooth off, then restart. Connect WiFi, turn on the Remote screen on the WiFi screen, and open the address shown on a computer. Press arrow keys on the page. Then switch Bluetooth on in the Quick panel.","Keys act <b>straight away</b> (a ping from the computer answers in about 10 ms, not 100–200 ms). Switching Bluetooth on <b>keeps the T-Deck running</b> and the phone app can connect; replies are a little slower until the next restart with Bluetooth off."]
  ]},
  {id:"B",name:"On the mesh",when:"30 to 60 minutes of normal use. Needs other people on your channels and one contact who can be in range or offline.",items:[
@@ -118,7 +118,7 @@ const S=[
   ["Trail: hide, show and delete","R14 · PR #48","Map → m → Trails… → a trail → Hide from map, Show on map, then Delete a test trail.","The line disappears and comes back; Delete asks first, then the trail is gone from the list and the card."],
   ["GPS speed check at boot","new","Restart near a window, then open GPS info.","Satellites and a fix within a minute or two. (A 9600-baud add-on GPS shows 'switched to it' in the Terminal.)"]
  ]},
- {id:"D",name:"SOS, with a second node",when:"Needs another T-Deck on this preview build (yours or a friend's). Use a private test channel, not Public.",warn:"Use a private test channel. Other firmwares and the phone apps show drill messages as plain text, which could alarm people on Public.",items:[
+ {id:"D",name:"SOS, with a second node",when:"Needs another T-Deck on current MeshDeck (yours or a friend's). Use a private test channel, not Public.",warn:"Use a private test channel. Other firmwares and the phone apps show drill messages as plain text, which could alarm people on Public.",items:[
   ["Send a drill","R5","SOS → Send to: your test channel → Drill. Then stop it.","Orange beacon; messages start 'DRILL -'. After stopping, a button offers to send 'drill over'."],
   ["Receive a drill","R4","The other node starts a Drill on the test channel. Press Acknowledge.","Orange <b>DRILL</b> alert with a short double beep, not the alarm. The sender's beacon stops with 'Acknowledged by…'."],
   ["SOS over the lock screen","R4 R7","Turn your lock on, let the screen sleep. The other node sends a real-format drill/SOS on the test channel.","The alert shows <b>over the lock</b>; Silence and Acknowledge work; closing returns to the lock."],
@@ -130,7 +130,7 @@ const S=[
   ["Bluetooth off and on","R19","Quick panel → Bluetooth off, then on.","Phone app disconnects, then reconnects after it's back on."],
   ["Keyboard recovery","R32","Over the next days, if the keyboard ever stops responding, wait a second and try again; check Terminal.","It recovers by itself, and Terminal shows a red 'I2C bus reset' line. (The freeze seen so far needs a power cycle, so this one may stay a skip.)"]
  ]},
- {id:"F",name:"Voice (beta build)",when:"Needs the preview with voice: flasher → Upgrade to the preview with voice. Calls need a second T-Deck on a voice build.",items:[
+ {id:"F",name:"Voice (beta build)",when:"The voice self-test (the first four checks and the last) is not in official MeshDeck yet; it is only in the retired preview with voice (files at the bottom of foremanjf80.github.io/meshdeck). Calls need two T-Decks on MeshDeck's beta (voice) build from the official flasher.",items:[
   ["Voice self-test","V","Settings → Voice self-test. Pick 1200 with left/right, Enter to record 3 s.","It plays back as a call would sound, with bit rate, airtime and a verdict. Nothing is transmitted."],
   ["Compare modes","V","Pick 3200 and press C, then 700C and C.","The same recording replays in each mode, with its own airtime and verdict."],
   ["Raw playback","V","Pick Raw (7), Enter to record, then 2 and C.","Raw plays the recording uncompressed; 1200 replays the same words through Codec2."],
@@ -170,7 +170,7 @@ document.addEventListener("click",e=>{const b=e.target.closest(".mk button");if(
  st[k].v=st[k].v===b.dataset.v?"":b.dataset.v;save();paint();if(st[k].v==="fail")document.getElementById("n-"+k).focus();});
 document.addEventListener("input",e=>{if(!e.target.id.startsWith("n-"))return;const k=e.target.id.slice(2);st[k]=st[k]||{};st[k].note=e.target.value;save();});
 document.getElementById("copy").addEventListener("click",async()=>{
- const lines=["MeshDeck preview 1.0.0_261210a test results"];
+ const lines=["MeshDeck roadmap test plan results (official flasher build)"];
  S.forEach(s=>{lines.push("",s.id+". "+s.name);s.items.forEach(it=>{const r=st[it.k]||{};lines.push(`${it.n}. ${it[0]} (${it[1]}): ${(r.v||"not done").toUpperCase()}${r.note?" - "+r.note:""}`)})});
  const txt=lines.join("\n");const out=document.getElementById("out");out.value=txt;
  try{await navigator.clipboard.writeText(txt);document.getElementById("copied").hidden=false;out.hidden=true}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MeshDeck preview: feature tour</title>
+<title>MeshDeck: feature tour</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 /* VOICE work: a guided tour for developers reviewing the preview build
@@ -71,10 +71,10 @@ kbd{font:500 13px "IBM Plex Mono",monospace;background:var(--raised);border:1px 
 </style>
 </head>
 <body>
-<div class="strip"><div class="in"><span>MeshDeck · feature tour</span><span><a href="../">Roadmap</a> · <a href="../../#flash">Flash the preview</a> · <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
+<div class="strip"><div class="in"><span>MeshDeck · feature tour</span><span><a href="../">Roadmap</a> · <a href="https://meshdeck-os.github.io/meshdeck/">Official flasher</a> · <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
-  <h1>Feature tour of the MeshDeck preview</h1>
-  <p class="sub">Every capability in preview build <b>1.0.0_261210a</b>, by area: what it does, where to find it, how to try it and what to expect. Mark each one as you go (kept in this browser), then copy the results into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> or on the feature's pull request. Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.</p>
+  <h1>Feature tour of the MeshDeck roadmap features</h1>
+  <p class="sub">Every roadmap capability, now merged into official MeshDeck: flash it from the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a> (its version still reads 1.0.0 until the next release). By area: what it does, where to find it, how to try it and what to expect. Mark each one as you go (kept in this browser), then copy the results into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> or on the feature's pull request. Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.</p>
   <div class="board">
     <div id="bars"></div>
     <div class="tot">
@@ -85,8 +85,8 @@ kbd{font:500 13px "IBM Plex Mono",monospace;background:var(--raised);border:1px 
   </div>
   <p class="note" id="copied" hidden>Copied. Paste it into a GitHub comment.</p>
   <textarea id="out" hidden readonly aria-label="Results to paste"></textarea>
-  <div class="legend"><span><span class="st pr">PR #38</span> sent to MeshDeck, waiting for review</span><span><span class="st done">Roadmap · tested</span> on a T-Deck Plus</span><span><span class="st testing">Roadmap · testing</span> new, being tested</span><span><span class="st partial">Roadmap · mostly tested</span> one part still to test</span></div>
-  <p class="note">Unofficial preview by foremanjf80. Each feature is (or will be) its own pull request to meshdeck-os/meshdeck; nothing here is merged until the maintainer accepts it. New options are off until you turn them on. For SOS drills use a private test channel, not Public.</p>
+  <div class="legend"><span><span class="st done">In MeshDeck · tested</span> merged, tested on a T-Deck Plus</span><span><span class="st partial">In MeshDeck · mostly tested</span> merged, one part still to test</span></div>
+  <p class="note">Unofficial guide by foremanjf80. Every feature here has been merged into meshdeck-os/meshdeck and is on the official flasher. New options are off until you turn them on. For SOS drills use a private test channel, not Public.</p>
   <div id="areas"></div>
   <p class="foot">Built in the open, MIT, written from scratch for MeshDeck (no code from GPL firmwares). Details for every item are on the <a href="../">roadmap</a>.</p>
 </main>
@@ -140,14 +140,14 @@ const A=[
   ["Safer saves","done","R11","Contacts, channels and settings are written to a temporary file and swapped in, so a reset mid-save can't wipe them.","Automatic","Change a contact and a setting, restart.","Both kept.",""],
   ["Backup and restore to SD","partial","R8","Back up identity, contacts, channels, settings, pins and options to the SD card, and restore them. Warns that the backup holds your private key; the Wi-Fi password is left out.","Settings → Back up to SD / Restore from SD","Back up, then (with care) restore.","A new folder in /meshdeck/backup/; restore reboots with everything back.",R+"backup-confirm.png"],
   ["Files","pr","#50","Browse the SD card, measure folders, check free space and delete, on the T-Deck or from a browser on the same WiFi, with a 6-digit code.","Home → All apps → Files; <kbd>w</kbd> for the browser","Open a folder, press s on it, then d on a test file. Press w and open the address shown on a computer.","Sizes fill in while the screen stays usable; delete asks first (twice for node backups). The browser page can upload, download and delete.",""],
-  ["Update firmware over WiFi","done","R53","Install a new MeshDeck version without a cable, from a browser on the same WiFi or from the SD card. A wrong file or a dropped connection leaves the T-Deck as it was.","Settings → Update firmware; <kbd>w</kbd> for the browser","Press w, open the address shown on a computer or phone, type the code and choose the next preview's meshdeck-preview.bin.","The page names the version in the file and asks first; both show progress, then the T-Deck restarts on the new version with contacts and settings kept.",""]]}
+  ["Update firmware over WiFi","done","R53","Install a new MeshDeck version without a cable, from a browser on the same WiFi or from the SD card. A wrong file or a dropped connection leaves the T-Deck as it was.","Settings → Update firmware; <kbd>w</kbd> for the browser","Press w, open the address shown on a computer or phone, type the code and choose meshdeck.bin from the official flasher site (meshdeck-os.github.io/meshdeck/meshdeck.bin).","The page names the version in the file and asks first; both show progress, then the T-Deck restarts on the new version with contacts and settings kept.",""]]}
 ];
 const KEY="mdtour-261130m";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){st={}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const keys=t=>esc(t).replace(/&lt;kbd&gt;(.*?)&lt;\/kbd&gt;/g,"<kbd>$1</kbd>");
-const LAB={merged:t=>"In MeshDeck \u00b7 "+t,pr:t=>"PR "+t,done:t=>t==="new"?"New \u00b7 tested":"Roadmap "+t+" \u00b7 tested",partial:t=>"Roadmap "+t+" · mostly tested",testing:t=>t==="new"?"New \u00b7 testing":"Roadmap "+t+" \u00b7 testing"};
+const LAB={merged:t=>"In MeshDeck \u00b7 "+t,pr:t=>"In MeshDeck \u00b7 "+t,done:t=>"In MeshDeck \u00b7 "+(t==="new"?"":t+" \u00b7 ")+"tested",partial:t=>"In MeshDeck \u00b7 "+(t==="new"?"":t+" \u00b7 ")+"mostly tested",testing:t=>"In MeshDeck \u00b7 "+(t==="new"?"":t+" \u00b7 ")+"mostly tested"};
 let n=0;A.forEach(a=>a.items.forEach((it,i)=>{it.k=a.id+i;it.n=++n}));
 const all=A.flatMap(a=>a.items);
 document.getElementById("areas").innerHTML=A.map(a=>`<section id="${a.id}"><h2>${esc(a.name)}</h2>${a.items.map(it=>`
@@ -169,7 +169,7 @@ function paint(){let p=0,f=0,s=0;
  document.getElementById("bars").innerHTML=A.map(a=>`<div class="area"><a href="#${a.id}">${esc(a.name)}</a><div class="bar">${a.items.map(it=>`<i class="${(st[it.k]||{}).v||""}" title="${esc(it[0])}"></i>`).join("")}</div><span class="cnt">${a.items.filter(it=>(st[it.k]||{}).v).length}/${a.items.length}</span></div>`).join("");}
 document.addEventListener("click",e=>{const b=e.target.closest(".mk button");if(!b)return;const k=b.dataset.k;st[k]=st[k]||{};st[k].v=st[k].v===b.dataset.v?"":b.dataset.v;save();paint();if(st[k].v==="fail")document.getElementById("n-"+k).focus();});
 document.addEventListener("input",e=>{if(!e.target.id||!e.target.id.startsWith("n-"))return;const k=e.target.id.slice(2);st[k]=st[k]||{};st[k].note=e.target.value;save();});
-document.getElementById("copy").addEventListener("click",async()=>{const L=["MeshDeck preview 1.0.0_261210a feature tour results"];
+document.getElementById("copy").addEventListener("click",async()=>{const L=["MeshDeck feature tour results (official flasher build)"];
  A.forEach(a=>{L.push("","## "+a.name);a.items.forEach(it=>{const r=st[it.k]||{};L.push(`- ${it[0]} (${LAB[it[1]](it[2])}): ${(r.v||"not tried").toUpperCase()}${r.note?" - "+r.note:""}`)})});
  const t=L.join("\n"),o=document.getElementById("out");o.value=t;
  try{await navigator.clipboard.writeText(t);document.getElementById("copied").hidden=false;o.hidden=true}catch(err){o.hidden=false;o.focus();o.select();document.getElementById("copied").hidden=true}});
