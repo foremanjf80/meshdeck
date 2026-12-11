@@ -57,11 +57,11 @@ h2{font-size:22px;letter-spacing:-.01em;margin:0 0 2px}
 <div class="band"><div class="wrap">
   <p class="nav"><a href="../">Flash the preview</a> &middot; <a href="../roadmap/">Roadmap</a> &middot; <a href="../roadmap/tour/">Feature tour</a></p>
   <h1>MeshDeck preview test plan</h1>
-  <p class="sub">Build 1.0.0_261208d (session F needs the build with voice) &middot; 51 checks in 6 sessions. Mark each check as you go; your progress stays in this browser. When you're done, press Copy results and paste them into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
+  <p class="sub">Build 1.0.0_261210a (session F needs the build with voice) &middot; 52 checks in 6 sessions. Mark each check as you go; your progress stays in this browser. When you're done, press Copy results and paste them into a comment on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
   <div class="board">
     <div id="sessbars"></div>
     <div class="tot">
-      <div class="big" id="done">0<small> / 51</small></div>
+      <div class="big" id="done">0<small> / 52</small></div>
       <div class="tally"><span class="p">pass <b id="np">0</b></span><span class="f">fail <b id="nf">0</b></span><span>skip <b id="ns">0</b></span></div>
       <div class="acts"><button class="btn" id="copy">Copy results</button><button class="btn ghost" id="reset">Reset</button></div>
     </div>
@@ -93,7 +93,8 @@ const S=[
   ["Files on the device","R36 · PR #50","Home → All apps → Files. Open folders, press S on a folder to measure it, F for free space, then D on a test file and confirm.","Folder sizes and free space fill in while the screen stays usable. Delete asks first (a second check for node backups), and the file is gone."],
   ["Files from a browser","R36 · PR #50","Connect WiFi, open Files, press W. On a computer open the address shown, type the 6-digit code from the T-Deck. Upload a small test file, download it, then delete it.","The page lists the SD card. Upload, download and delete work, and the T-Deck shows what the browser is doing. 5 wrong codes block the browser for 30 s."],
   ["Update over WiFi","R53","Download the next preview's meshdeck-preview.bin (not the -full.bin). Settings → Update firmware, press W if the Remote screen is off, open the address shown in a browser, type the code, choose the file, Install.","The page names the version in the file and asks first; the page and the T-Deck both show progress. It restarts on the new version (Update firmware shows it, and the other slot: app0 ↔ app1) with contacts and settings kept. A -full.bin or an older build is <b>refused, and nothing changes</b>."],
-  ["Update from the SD card","R53","Copy meshdeck-preview.bin to the SD card as /firmware.bin. Settings → Update firmware → S → Enter.","'Install from SD?' with the file size, then a progress bar, then it restarts on the new version with everything kept."]
+  ["Update from the SD card","R53","Copy meshdeck-preview.bin to the SD card as /firmware.bin. Settings → Update firmware → S → Enter.","'Install from SD?' with the file size, then a progress bar, then it restarts on the new version with everything kept."],
+  ["Quick Remote screen","new","Quick panel: switch Bluetooth off, then restart. Connect WiFi, turn on the Remote screen on the WiFi screen, and open the address shown on a computer. Press arrow keys on the page. Then switch Bluetooth on in the Quick panel.","Keys act <b>straight away</b> (a ping from the computer answers in about 10 ms, not 100–200 ms). Switching Bluetooth on <b>keeps the T-Deck running</b> and the phone app can connect; replies are a little slower until the next restart with Bluetooth off."]
  ]},
  {id:"B",name:"On the mesh",when:"30 to 60 minutes of normal use. Needs other people on your channels and one contact who can be in range or offline.",items:[
   ["Open at the first unread","R9","Stay on Home until 3+ messages arrive in a channel, then open Chat.","Blue <b>N new</b> line above the first new message. While scrolled up, a 'v N more' pill; click jumps to newest."],
@@ -169,7 +170,7 @@ document.addEventListener("click",e=>{const b=e.target.closest(".mk button");if(
  st[k].v=st[k].v===b.dataset.v?"":b.dataset.v;save();paint();if(st[k].v==="fail")document.getElementById("n-"+k).focus();});
 document.addEventListener("input",e=>{if(!e.target.id.startsWith("n-"))return;const k=e.target.id.slice(2);st[k]=st[k]||{};st[k].note=e.target.value;save();});
 document.getElementById("copy").addEventListener("click",async()=>{
- const lines=["MeshDeck preview 1.0.0_261208d test results"];
+ const lines=["MeshDeck preview 1.0.0_261210a test results"];
  S.forEach(s=>{lines.push("",s.id+". "+s.name);s.items.forEach(it=>{const r=st[it.k]||{};lines.push(`${it.n}. ${it[0]} (${it[1]}): ${(r.v||"not done").toUpperCase()}${r.note?" - "+r.note:""}`)})});
  const txt=lines.join("\n");const out=document.getElementById("out");out.value=txt;
  try{await navigator.clipboard.writeText(txt);document.getElementById("copied").hidden=false;out.hidden=true}
