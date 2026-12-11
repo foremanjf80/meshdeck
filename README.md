@@ -1,62 +1,16 @@
-# MeshDeck roadmap preview (foremanjf80)
+# MeshDeck roadmap work (foremanjf80)
 
-This fork carries a **preview build** of [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) for the LilyGo T-Deck. It has features that are built and tested here and offered to MeshDeck one pull request at a time. It isn't a separate project: the maintainer decides what goes in, and MeshDeck stays MIT.
+This fork is where the MeshDeck roadmap features were built and tested before going to [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) one pull request at a time. **They have all been merged**, so there's no separate preview build any more: use official MeshDeck.
 
-- **Flash it in your browser:** [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages.
-- **With voice:** the same preview as a beta build, with push-to-talk calls and a Voice self-test: [foremanjf80.github.io/meshdeck/#beta](https://foremanjf80.github.io/meshdeck/#beta).
-- **Roadmap:** [what's built, what's next, and why](https://foremanjf80.github.io/meshdeck/roadmap/), with screenshots and the status of every item.
-- **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), with a checklist you can paste back as a comment.
-- **Official release:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/). Flash it any time to go back, without erasing.
+- **Flash official MeshDeck:** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages. It's rebuilt from MeshDeck's `main` on every merge, so it has every roadmap feature, even though its version still reads 1.0.0 until the next release.
+- **Roadmap:** [what's built, what's next, and why](https://foremanjf80.github.io/meshdeck/roadmap/), with screenshots and the pull request for every item.
+- **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), and the [test plan](https://foremanjf80.github.io/meshdeck/testplan/) (52 checks, results go to [#29](https://github.com/meshdeck-os/meshdeck/issues/29)).
+- **Coming from the preview build?** Flash official MeshDeck with Upgrade, or install its [meshdeck.bin](https://meshdeck-os.github.io/meshdeck/meshdeck.bin) from Settings &rarr; Update firmware. In All apps, Quick and Files swap places.
+- **Not in MeshDeck yet:** the beta's Voice self-test and GPS serial speed auto-detect. The retired preview files are still on [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/) for reference.
 
-Current preview build: **1.0.0_261208d**, from branch [`roadmap-preview`](https://github.com/foremanjf80/meshdeck/tree/roadmap-preview). Screenshots are from a T-Deck Plus; names and positions are replaced with made-up ones.
-
-## Merged into MeshDeck
-
-These are in MeshDeck's `main` and on the official flasher:
-
-- **SOS you can't send by accident:** only the big Start SOS button starts it, on the channel you choose ([#37](https://github.com/meshdeck-os/meshdeck/pull/37)).
-- **Message route in chat:** long-press a message for its hops, signal and the repeaters it came through ([#38](https://github.com/meshdeck-os/meshdeck/pull/38)).
-- **Map menu and GPS Info:** satellites, fix, and set your position by panning the map ([#31](https://github.com/meshdeck-os/meshdeck/pull/31)).
-- **DMs over many hops** wait 30 s for the reply before showing ✗ ([#42](https://github.com/meshdeck-os/meshdeck/pull/42)).
-- **Fixes:** Power saver and Large chat text survive a reboot, with a SAVER label ([#30](https://github.com/meshdeck-os/meshdeck/pull/30)); toasts keep their last letters ([#34](https://github.com/meshdeck-os/meshdeck/pull/34)); no "ghost" map labels ([#36](https://github.com/meshdeck-os/meshdeck/pull/36)); a note for contributors that PRs leave the version number to the maintainer ([#43](https://github.com/meshdeck-os/meshdeck/pull/43)).
-
-## Waiting for review
-
-| Pull request | What |
-|---|---|
-| [#39](https://github.com/meshdeck-os/meshdeck/pull/39) | Even screen brightness steps, and a Keyboard light setting |
-| [#40](https://github.com/meshdeck-os/meshdeck/pull/40) | Map pins: drop, name, list by distance, share |
-| [#41](https://github.com/meshdeck-os/meshdeck/pull/41) | SOS for a map pin |
-| [#32](https://github.com/meshdeck-os/meshdeck/pull/32) | Home: All apps list, Home as favourites, touch editing |
-| [#47](https://github.com/meshdeck-os/meshdeck/pull/47) | Repeater scan: every repeater in direct range, with the signal both ways |
-| [#48](https://github.com/meshdeck-os/meshdeck/pull/48) | Trails: record a GPS track as GPX and see it on both maps |
-| [#49](https://github.com/meshdeck-os/meshdeck/pull/49) | Named time zones with daylight saving |
-| [#50](https://github.com/meshdeck-os/meshdeck/pull/50) | Files: browse, measure and delete on the SD card, on the device and from a browser |
-
-<img src="https://foremanjf80.github.io/meshdeck/img/01-map-pins.png" width="380" alt="Map pins"> <img src="https://foremanjf80.github.io/meshdeck/img/07-all-apps.png" width="380" alt="All apps list">
-
-## Next: the roadmap
-
-On [#29](https://github.com/meshdeck-os/meshdeck/issues/29) the maintainer picked three to come first: **repeater scan**, **clearer delivery status** and **battery time left**, plus **GPS power saving** for [#14](https://github.com/meshdeck-os/meshdeck/issues/14). Repeater scan is open as [#47](https://github.com/meshdeck-os/meshdeck/pull/47), trails as [#48](https://github.com/meshdeck-os/meshdeck/pull/48), named time zones as [#49](https://github.com/meshdeck-os/meshdeck/pull/49) and a Files app for the SD card as [#50](https://github.com/meshdeck-os/meshdeck/pull/50); the rest go in one PR at a time as the queue clears. The preview build already has these and more, all tested on a T-Deck Plus unless marked:
-
-- **Mesh tools:** repeater scan (signal both ways), repeater admin tabs (status, neighbours, actions), telemetry, traffic log, Noise statistics.
-- **Chat:** delivery status with resend (mostly tested), open at the first unread message, mute and block, DM retries, delete a chat, copy, paste and resend.
-- **Device:** battery time left with a Battery screen, lock screen with optional PIN, Quick panel, named time zones, Home letter shortcuts, a Files app for the SD card (on the device and from a browser), firmware updates over Wi-Fi without a cable, touch in Settings and the radio picker, safer saves, SD backup (restore not yet tested).
-- **Outdoors:** trails (GPX), coverage logging, GPS power saving that wakes the GPS every 5–60 minutes for a fix.
-- **Being tested:** incoming SOS alert, optional MECP SOS format, auto-stop and Drill mode.
-
-<img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/repeater-scan.png" width="380" alt="Repeater scan"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/lock-screen.png" width="380" alt="Lock screen">
-<img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/battery-charging.png" width="380" alt="Battery screen"> <img src="https://foremanjf80.github.io/meshdeck/roadmap/img/shots/quick-panel.png" width="380" alt="Quick panel">
-
-Everything is written from scratch for MeshDeck: no code from GPL firmwares, and every new option is off until you turn it on. Details are on the [roadmap](https://foremanjf80.github.io/meshdeck/roadmap/).
-
-## Feedback
-
-Comment on the [overview issue (#29)](https://github.com/meshdeck-os/meshdeck/issues/29) or on the pull request for the feature. Bugs, ideas and "this confused me" are all welcome.
+This fork's `main` follows MeshDeck's `main`; only this note is added. Ideas and bug reports are most useful as [issues on MeshDeck](https://github.com/meshdeck-os/meshdeck/issues).
 
 ---
-
-*Everything below is the original MeshDeck README.*
 
 # MeshDeck OS
 
