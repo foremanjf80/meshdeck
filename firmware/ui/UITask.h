@@ -7,19 +7,26 @@
 #include "../AbstractUITask.h"
 #include "DeckHW.h"
 #include "MessageStore.h"
+#include "MuteList.h"
+#include "DeliveryTrack.h"
 #include "SDMap.h"
 #include "NewMap.h"
+#include "Waypoints.h"
+#include "Trails.h"
 #include "Theme.h"
 #include <helpers/SensorManager.h>
 
 class MyMesh;
 class UITask;
 class WebServer;   // ESP32 web server (remote screen), included only in WebScreen.cpp
+class WiFiClientSecure;
+class HTTPClient;
+class LockScreen;   // lock screen overlay (LockScreen.h)
 
 enum ScreenId : uint8_t {
   SCR_HOME = 0, SCR_CHAT, SCR_CONTACTS, SCR_MAP, SCR_NEWMAPS, SCR_LASTHEARD, SCR_REPEATERS,
   SCR_TRACE, SCR_NOISE, SCR_TERMINAL, SCR_SETTINGS, SCR_QR,
-  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_COUNT
+  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_APPS, SCR_PINS, SCR_FILES, SCR_UPDATE, SCR_TRAILS, SCR_TZ, SCR_BATTERY, SCR_TRAFFIC, SCR_QUICK, SCR_TELEMETRY, SCR_BACKUP, SCR_RESTORE, SCR_SOSALERT, SCR_COUNT
 };
 
 class Screen {
@@ -58,11 +65,15 @@ struct DeckSettings {
   uint8_t adv_move_10m;       // advert-on-move threshold in 10 m units, 0 = off (#10; was reserved[0])
   // ---- end of the original 28-byte layout (DECKSET_V1_SIZE) ----
   uint8_t ui_flags;           // UIF_* bits (#26: these used to sit in an out-of-bounds reserved[1])
-  uint8_t reserved[7];        // spare: add new fields here; older files load with them zeroed
+  uint8_t kb_light;           // keyboard backlight level 0 (off)..KBL_LEVELS-1; 0 in older files
+  uint8_t tz_zone;            // named time zone (TimeZones.h) index + 1; 0 = fixed tz_offset
+  uint8_t reserved[5];        // spare: add new fields here; older files load with them zeroed
 };
 #define DECKSET_V1_SIZE 28    // size of settings files written before #26
 #define UIF_PWRSAVE 0x01      // Power saver (#14)
 #define UIF_BIGTEXT 0x02      // Large chat text (#15)
+#define KBL_LEVELS  5         // Keyboard light: off, 25%, 50%, 75%, 100%
+static inline uint8_t kbLightDuty(uint8_t level) { return level >= 4 ? 255 : level * 64; }
 static_assert(offsetof(DeckSettings, ui_flags) == DECKSET_V1_SIZE,
               "fields before ui_flags must keep the original on-disk layout");
 
@@ -86,6 +97,16 @@ struct TermLine { uint16_t color; char text[TERM_COLS]; };
 
 // ---- noise history ----
 #define NOISE_SAMPLES 320
+
+// ---- channel activity: one bucket per minute, last hour ----
+#define CHAN_MINUTES 60
+struct ChanMinute {
+  uint32_t rx_ms;     // estimated airtime of packets we received
+  uint32_t tx_ms;     // measured airtime of our own transmissions
+  uint16_t pkts;      // packets received
+  uint16_t ncnt;      // noise floor samples taken
+  int32_t  nsum;      // sum of those samples (dBm)
+};
 // ---- ChatScreen layout constants (needed because draw() lives here) ----
 #define TAB_H      16
 #define INPUT_H    22
@@ -144,10 +165,17 @@ public:
   void onAckDelivered(uint32_t ack, const ContactInfo* contact, uint32_t trip_ms) override;
   void onAdvertSeen(const ContactInfo& contact, bool is_new, uint8_t path_len) override;
   void onRawRx(float snr, float rssi, int len) override;
+  void onRawRxBytes(float snr, float rssi, const uint8_t* raw, int len) override;
   void noteRxRoute(bool flood, uint8_t path_len, const uint8_t* path) override;
+  void onDiscoverResp(uint8_t node_type, const uint8_t* pub_key, int8_t snr_in4,
+                      int8_t snr_out4, uint32_t tag) override;
+  void onAdminResponse(const ContactInfo& from, uint32_t tag, const uint8_t* data, uint8_t len) override;
+  void onPacketRx(const mesh::Packet* pkt, int len, float rssi, uint32_t air_ms) override;
   void onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                      const uint8_t* path_snrs, uint8_t snr_count, float final_snr) override;
+  void onTelemetryResponse(const ContactInfo& from, const uint8_t* lpp, uint8_t len) override;
   void onSendTimeout() override;
+  void onOwnFloodEcho(const uint8_t* hash, uint8_t path_len, const uint8_t* path) override;
   void logF(const char* fmt, ...) override;
 
   // ---- services for screens ----
@@ -156,6 +184,8 @@ public:
   MessageStore store;
   SDMaps sdmaps;               // classic high-detail coastline packs (.mdm)
   NewMaps newmaps;             // NewMaps multi-layer OSM packs (.mdv)
+  Waypoints pins;              // map pins (#25 phase 2); save with pins.save(hw)
+  Trails trails;               // GPS trail recording + the trail shown on the maps (roadmap 14)
   void reloadSDMaps();         // rescan the card (Settings action)
   MyMesh* mesh = nullptr;
   SensorManager* sensors = nullptr;
@@ -163,6 +193,7 @@ public:
   DeckSettings set;
 
   void go(ScreenId id);
+  ScreenId current() const { return _cur; }   // the screen on display
   void back();
   void goHome();
   void toast(const char* msg, uint16_t color = C_ACCENT);
@@ -216,9 +247,41 @@ public:
   void toggleSOS();                    // stop the SOS beacon, or start it (own position, Public)
   bool sosActive() const { return _sos_active; }
   void sendSOSNow();
-  bool startSOSHere(int channel_idx);  // SOS screen: start the beacon on the chosen channel
-  int  sosChannel() const { return _sos_chan; }
+  // #25 phase 3: the SOS screen chooses where (own position or a map pin) and
+  // which channel. Both start the same 2-minute beacon; stop it with toggleSOS().
+  // drill: clearly marked practice messages ("DRILL - SOS! ..." / MECP D01).
+  bool startSOSHere(int channel_idx, bool drill = false);
+  bool startSOSAt(double lat, double lon, const char* label, int channel_idx, bool drill = false);
+  void openSOSFor(int pin_idx);        // SOS screen with "Where" set to this pin
   void fmtOwnSOS(char* out, size_t n, double lat, double lon) const;
+  // The exact beacon text in the chosen SOS format (Settings: MeshDeck or MECP).
+  // pin_label nullptr = own position; have_pos false = "no GPS fix".
+  void fmtSOSBeacon(char* out, size_t n, const char* pin_label, bool have_pos,
+                    double lat, double lon, bool drill, bool mecp) const;
+  // Roadmap #5: the beacon can end by itself (acknowledged / after N sends).
+  bool sosDrill() const { return _sos_drill; }
+  int  sosSends() const { return _sos_sends; }
+  bool sosHeardIn(bool dm, uint8_t chan) const { return _sos_active && (dm || chan == _sos_chan); }
+  void sosAcked(const char* by);       // someone acknowledged our SOS: stop the beacon
+  bool sosEnded() const { return _sos_ended; }    // stopped, "I am OK" not sent or dismissed
+  const char* sosEndWhy() const { return _sos_end_why; }
+  bool sosEndDrill() const { return _sos_end_drill; }
+  void sosSendOk();                    // "I am OK" (MECP B03) / "drill over" to the beacon channel
+  void sosDismissEnd() { _sos_ended = false; _dirty = true; }
+  bool sosAtPin() const { return _sos_pin; }
+  const char* sosLabel() const { return _sos_label; }
+  int  sosChannel() const { return _sos_chan; }
+  void sosPinPos(double& lat, double& lon) const { lat = _sos_lat; lon = _sos_lon; }
+  void fmtPinSOS(char* out, size_t n, const char* label, double lat, double lon) const;
+
+  // Quick panel (#19): one screen of toggles. Opened with a swipe down from
+  // the top edge, or QUICK_PANEL_KEY (UITask.cpp).
+  void toggleQuickPanel();             // open it, or close it if it's showing
+  // Bluetooth companion (phone app link). MeshCore can stop and restart the BLE
+  // service at runtime; the choice is kept in /bluetooth.cfg (on by default).
+  bool bluetoothOn() const;
+  bool bluetoothLinked() const;        // a phone app is connected
+  void setBluetooth(bool on);          // applies now and saves
 
   // WiFi + connectivity (T-Deck Plus: built-in GPS, WiFi on the ESP32-S3)
   void loadWifi();
@@ -241,11 +304,20 @@ public:
   void  clearManualPos();
 
   // ---- map hand-off (GPS Info -> Map / NewMaps) ----
-  enum MapReq : uint8_t { MAPREQ_NONE = 0, MAPREQ_CENTER, MAPREQ_PICK };
+  enum MapReq : uint8_t { MAPREQ_NONE = 0, MAPREQ_CENTER, MAPREQ_PICK, MAPREQ_GOTO };
   void  openMap(MapReq req);                     // back to the map we came from, or the last map used
+  void  openMapAt(double lat, double lon);       // same, centred on a point (MAPREQ_GOTO)
   MapReq takeMapRequest() { MapReq r = _map_req; _map_req = MAPREQ_NONE; return r; }
+  void  mapGotoPoint(double& lat, double& lon) const { lat = _map_goto_lat; lon = _map_goto_lon; }
+
+  // ---- map pins (Map / NewMaps -> Pins screen) ----
+  void  dropPin(double lat, double lon);         // open the "new pin" editor for this spot
+  void  openPin(int idx);                        // open one pin's actions
   void  noteMapScreen(ScreenId id) { _last_map = id; }
   const char* downloadMapPack(const char* name);   // fetch a .mdm over WiFi to SD; nullptr = ok
+  const char* mapHostCheck(const char* what);   // nullptr if the map server's name resolves
+  const char* mapHttpFail(const char* what, int code, WiFiClientSecure* tls = nullptr, uint32_t ms = 0);   // readable reason + Terminal log
+  int mapGet(HTTPClient& http, WiFiClientSecure& client, const char* url, uint32_t& ms);   // GET, 15 s to connect, one retry
   const char* downloadMapIndex(char* buf, size_t sz, int& outlen);  // fetch maps/index.txt over WiFi
   const char* prepareSD();                          // create /meshdeck-maps on the SD card
 
@@ -253,6 +325,20 @@ public:
   bool sendDM(const uint8_t* pub_prefix, const char* text);       // to contact by 6-byte prefix
   bool sendChannel(uint8_t channel_idx, const char* text);
   void openThread(int thread_idx);                                // jumps to chat screen
+  // delivery status (DeliveryTrack.cpp): live detail for recent sends, or nullptr
+  DTEntry* delivery(const DeckMsg* m) { return dtrack.find(m); }
+  bool deleteChatThread(int idx) {            // Chat > Delete this chat
+    DeckThread* t = store.thread(idx);
+    if (!t) return false;
+    dtrack.threadRemoved(t, store.numThreads());
+    return store.removeThread(idx);
+  }
+  bool deliveryLive(const DeckThread* t) { return dtrack.live(t); }
+  bool resendDM(DeckThread* t, DeckMsg* m);                       // a Not delivered DM, in place
+  // automatic DM retries after no ACK: 0 = off (default), up to DM_RETRIES_MAX
+  static constexpr uint8_t DM_RETRIES_MAX = 3;
+  uint8_t dmRetries() const { return _dm_retries; }
+  void setDmRetries(uint8_t n);                                   // saved to /dmretry.cfg
 
   // channels (mesh slot indices; empty slots have blank name + zero secret)
   int  channelCount();                                            // occupied slots only
@@ -274,6 +360,16 @@ public:
   bool rekeyChannel(int mesh_idx, const char* psk_base64);        // empty = new random key
   bool removeChannel(int mesh_idx);                               // clear slot (companion-compatible)
   void openQR(const char* url);
+
+  // mute / block (roadmap #6, persisted in /mute.cfg)
+  MuteList mutes;
+  uint32_t channelMuteKey(int mesh_idx);          // 0 = no such channel
+  bool channelMuted(int mesh_idx);
+  void setChannelMuted(int mesh_idx, bool on);    // toasts the result
+  bool threadMuted(DeckThread* t);                // muted channel thread
+  bool contactBlocked(const uint8_t* pub6) const { return mutes.isBlocked(pub6, 6); }
+  void setContactBlocked(const ContactInfo& c, bool on);  // toasts the result
+  int  unreadBadgeCount();                        // unread, not counting muted channels
   int  pendingThread() const { return _pending_thread; }
   void clearPendingThread() { _pending_thread = -1; }
   const char* qrUrl() const { return _qr_url; }
@@ -291,6 +387,13 @@ public:
   // noise
   const int8_t* noiseRing(int& head) const { head = _noise_head; return _noise; }
   int lastNoise() const { return _last_noise; }
+  // channel activity ring: cur = bucket of the running minute, count = valid
+  // buckets (incl. cur, max CHAN_MINUTES), cur_ms = time spent in the running minute
+  const ChanMinute* chanRing(int& cur, int& count, uint32_t& cur_ms) const {
+    cur = _chan_cur; count = _chan_count;
+    cur_ms = _chan_count ? millis() - _chan_start : 0;
+    return _chan;
+  }
   float lastRxRssi() const { return _last_rx_rssi; }
   float lastRxSnr() const { return _last_rx_snr; }
   uint32_t lastRxMillis() const { return _last_rx_millis; }
@@ -298,6 +401,7 @@ public:
   // trace / voice (contact-oriented actions)
   bool startTrace(const ContactInfo& target);
   bool startVoiceCall(const ContactInfo& to);   // Contacts -> Call... (beta PTT)
+  void openTelemetry(const ContactInfo& c);      // Contacts -> Telemetry (sends a request)
   TraceResult trace;
 
   // repeater console (CLI responses from repeaters)
@@ -313,6 +417,8 @@ public:
   bool ownPos(double& lat, double& lon) const;
   uint32_t epochNow() const;
   uint32_t localEpoch() const;                    // epochNow() + timezone offset
+  int32_t utcOffsetAt(uint32_t utc) const;   // time zone offset (seconds) in force at that UTC time
+  uint32_t toLocal(uint32_t utc) const;      // UTC epoch -> local wall-clock epoch
   void fmtClock(char* out, size_t sz) const;      // "14:05" (local)
   void fmtAgo(char* out, size_t sz, uint32_t epoch_then) const;
   // Contact out_path as "1a > 14 > 2b" (or "flood" / "direct")
@@ -322,14 +428,22 @@ public:
   void fmtRouteHop(char* out, size_t sz, const uint8_t* hash, uint8_t hash_size);
   void drawStatusBar(const char* title);
 
+  // lock screen (roadmap #7): drawn over the current screen and given all input
+  // while it shows; see LockScreen.h. Settings uses lock() for its rows.
+  LockScreen* lock() { return _lock; }
+  bool lockNow();                      // Home '0': lock now; false if the lock is off
+  bool lockShowing() const;            // the lock is covering the current screen
+
   // number/symbol entry layer (works regardless of the keyboard chip's alt key)
   void toggleSym() { _sym_shift = !_sym_shift; _dirty = true; }
   bool symShift() const { return _sym_shift; }
+  void drawSymBadge(int x, int y);   // "123" chip (21x12) while the layer is on
 
   // remote screen: mirror the display to a browser over WiFi and accept input
   void startRemoteScreen();
   void stopRemoteScreen();
   bool remoteScreenOn() const { return _remote_on; }
+  static bool loadBluetoothOn();      // /bluetooth.cfg (read at boot by main.cpp too)
   const char* remoteScreenURL();
   // input injected by the web client (consumed in dispatchInput)
   volatile uint8_t _inj_key = 0;
@@ -347,11 +461,13 @@ public:
 
 private:
   void dispatchInput();
+  bool quickSwipe(const TouchEvent& te);   // swipe down from the top edge -> Quick panel
   void drawAll();
   void notifyPopupDraw();
   void checkDim();
 
   Screen* _screens[SCR_COUNT];
+  LockScreen* _lock = nullptr;
   ScreenId _cur = SCR_HOME;
   ScreenId _stack[8];
   int _stack_len = 0;
@@ -429,6 +545,13 @@ private:
   int8_t _noise[NOISE_SAMPLES];
   int _noise_head = 0;
   int _last_noise = -120;
+  // channel activity (Noise screen 10 min / 1 h views)
+  ChanMinute _chan[CHAN_MINUTES];
+  int _chan_cur = 0;
+  int _chan_count = 0;               // 0 = not started yet
+  uint32_t _chan_start = 0;          // millis() when the running minute began
+  unsigned long _chan_tx_last = 0;   // mesh->getTotalAirTime() at last sample
+  void chanSample(int noise_dbm);
   float _last_rx_rssi = -130, _last_rx_snr = 0;
   uint32_t _last_rx_millis = 0;
   uint32_t _rx_count = 0;            // total raw packets received (diagnostics)
@@ -440,12 +563,24 @@ private:
   uint8_t  _cpu_mhz = 240;          // current CPU clock, for the power saver (#14)
   bool _sos_active = false;
   uint32_t _sos_last = 0;
+  bool _sos_pin = false;                           // anchored to a pin (else own position)
+  double _sos_lat = 0, _sos_lon = 0;
+  char _sos_label[WP_NAME_MAX + 1] = "";
   int  _sos_chan = 0;                              // mesh channel index (0 = Public)
+  bool _sos_drill = false;                         // practice beacon (#5)
+  bool _sos_mecp = false;                          // MECP format, fixed when started
+  uint16_t _sos_sends = 0;                         // beacons sent so far
+  bool _sos_ended = false;                         // stopped; offer "I am OK" (SOS screen)
+  char _sos_end_why[40] = "";                      // "Acknowledged by Sam" / "Stopped after 10 sends"
+  int  _sos_end_chan = 0;
+  bool _sos_end_drill = false, _sos_end_mecp = false;
+  void stopSOS(const char* why);
 
   // GPS fix tracking + map hand-off
   uint32_t _gps_fix_ms = 0;                        // millis() of last valid fix (0 = never)
   double   _gps_fix_lat = 0, _gps_fix_lon = 0;     // position at that fix
   MapReq   _map_req = MAPREQ_NONE;
+  double   _map_goto_lat = 0, _map_goto_lon = 0;   // MAPREQ_GOTO target
   ScreenId _last_map = SCR_MAP;
 
   // WiFi
@@ -472,6 +607,15 @@ private:
   uint8_t _rx_route_len = 0;
   uint8_t _rx_route[MD_ROUTE_BYTES];
   void    attachRxRoute(DeckThread* t, DeckMsg* m);
+
+  // delivery status of our sends (DeliveryTrack.cpp)
+  DeliveryTrack dtrack;
+  void trackSent(DeckThread* t, DeckMsg* m, uint32_t pkt_ts, uint32_t ack,
+                 uint32_t timeout_ms, uint8_t route);
+  void deliveryTick();
+  bool retryDM(DTEntry* e);
+  uint8_t _dm_retries = 0;
+  void loadDmRetries();
 
   // serial terminal input
   char _ser_line[96];

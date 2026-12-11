@@ -14,15 +14,32 @@
 
 DataStore store(SPIFFS, rtc_clock);
 
-#include <helpers/esp32/SerialBLEInterface.h>
-SerialBLEInterface serial_interface;
+#include "DeckBLE.h"
+DeckBLE serial_interface;           // Bluetooth link, started only when wanted
 
 #include "ui/UITask.h"
+#include "ui/GpsPower.h"
 UITask ui_task(&board, &serial_interface);
 
 StdRNG fast_rng;
 SimpleMeshTables tables;
-MyMesh the_mesh(radio_driver, fast_rng, rtc_clock, tables, store, &ui_task);
+// MyMesh holds the contacts table and more (~79 KB). As a plain global it sat
+// in internal RAM, which Bluetooth, WiFi, TLS and the voice codec all need, so
+// it is built in PSRAM at the start of setup() instead (internal RAM only if
+// PSRAM fails). Everything else reaches it through the same name or a pointer.
+#include <new>
+#include <esp_heap_caps.h>
+static MyMesh* g_mesh = nullptr;
+#define the_mesh (*g_mesh)
+
+static void createMesh() {
+  void* mem = heap_caps_malloc(sizeof(MyMesh), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  const bool in_psram = mem != nullptr;
+  if (!mem) mem = heap_caps_malloc(sizeof(MyMesh), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (!mem) { Serial.println("FATAL: no memory for the mesh"); while (1) delay(1000); }
+  g_mesh = new (mem) MyMesh(radio_driver, fast_rng, rtc_clock, tables, store, &ui_task);
+  Serial.printf("mesh object: %u bytes in %s\n", (unsigned)sizeof(MyMesh), in_psram ? "PSRAM" : "internal RAM");
+}
 
 void halt() {
   while (1);
@@ -30,6 +47,7 @@ void halt() {
 
 void setup() {
   Serial.begin(115200);
+  createMesh();
 
   board.begin();
 
@@ -51,8 +69,12 @@ void setup() {
   the_mesh.begin(true);
 
   ui_task.bootStatus("starting bluetooth...");
-  serial_interface.begin(BLE_NAME_PREFIX, the_mesh.getNodePrefs()->node_name, the_mesh.getBLEPin());
+  // Bluetooth switched off in the Quick panel: leave its radio off until it
+  // is switched on again (lets WiFi skip modem sleep for the Remote screen)
+  serial_interface.begin(BLE_NAME_PREFIX, the_mesh.getNodePrefs()->node_name, the_mesh.getBLEPin(),
+                         UITask::loadBluetoothOn());
   the_mesh.startInterface(serial_interface);
+  serial_interface.endBoot();
 
   // Recover + cleanly (re)start I2C, then probe keyboard/touch, RIGHT BEFORE the
   // sensor scan - so the bus is healthy and the scan (and every later read) is
@@ -60,6 +82,9 @@ void setup() {
   ui_task.hw.initI2CDevices();
 
   ui_task.bootStatus("starting sensors...");
+#if ENV_INCLUDE_GPS == 1
+  gpsWakeAtBoot();
+#endif
   sensors.begin();
 
 #if ENV_INCLUDE_GPS == 1

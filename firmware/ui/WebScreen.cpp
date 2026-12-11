@@ -1,7 +1,8 @@
-#include "UITask.h"
+#include "AllScreens.h"
 #include "Theme.h"
 #include <WiFi.h>
 #include <WebServer.h>
+#include "../DeckBLE.h"
 
 /*
  * Remote screen: a tiny web server that mirrors the T-Deck's framebuffer to a
@@ -13,6 +14,8 @@
  *   GET /tap?x=&y=       -> inject a screen tap
  *   GET /key?c=          -> inject a key (ASCII code)
  *   GET /nav?e=          -> inject a nav event (1=up 2=down 3=left 4=right 5=select 6=back)
+ *   /files, /files/api/... -> SD card files (FilesScreen.cpp; only while the Files app is open)
+ *   /update, /update/api/... -> firmware update (UpdateScreen.cpp; only while Settings > Update firmware is open)
  */
 
 static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head>
@@ -120,14 +123,26 @@ void UITask::startRemoteScreen() {
     _web->send(200, "text/plain", "ok");
   });
 
+  filesWebRoutes(*this, *_web);
+  updateWebRoutes(*this, *_web);
+  // Request headers the /files and /update APIs read. collectHeaders()
+  // replaces the list, so it is set once here for every route.
+  static const char* hdrs[] = { "X-Code", "Content-Type", "X-Path", "X-Off", "X-Total", "X-Over" };
+  _web->collectHeaders(hdrs, 6);
+
   _web->begin();
   _remote_on = true;
+  // Quick replies: WiFi modem sleep holds each reply until the router's next
+  // beacon (100-200 ms). It can only be turned off while the Bluetooth radio
+  // is idle (Bluetooth off since boot) - the ESP32 aborts otherwise.
+  if (DeckBLE::radioIdle()) WiFi.setSleep(false);
   snprintf(_remote_url, sizeof(_remote_url), "http://%s/", WiFi.localIP().toString().c_str());
   toast("Remote screen ON", C_GREEN);
 }
 
 void UITask::stopRemoteScreen() {
   if (_web) { _web->stop(); delete _web; _web = nullptr; }
+  WiFi.setSleep(true);                       // back to saving power
   _remote_url[0] = 0;
   if (_remote_on) toast("Remote screen off", C_YELLOW);
   _remote_on = false;

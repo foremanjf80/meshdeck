@@ -2,6 +2,13 @@
 #include "../Battery.h"
 #include "../MyMesh.h"
 #include "AllScreens.h"
+#include "TimeZones.h"
+#include "BatteryLog.h"
+#include "GpsPower.h"
+#include "TrafficLog.h"
+#include "LockScreen.h"
+#include "CoverageLog.h"
+#include "SosAlerts.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -12,9 +19,11 @@
 #include <esp_heap_caps.h>
 #include <esp_system.h>
 #include <stdarg.h>
+#include <errno.h>
 #include <math.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <mbedtls/platform.h>
 #include <WebServer.h>
 #include <time.h>
 #include <HTTPClient.h>
@@ -252,6 +261,7 @@ void UITask::earlyInit() {
   _term = (TermLine*)heap_caps_malloc(sizeof(TermLine) * TERM_LINES, MALLOC_CAP_SPIRAM);
   if (!_term) _term = (TermLine*)malloc(sizeof(TermLine) * TERM_LINES);
   memset(_noise, -128, sizeof(_noise));
+  memset(_chan, 0, sizeof(_chan));
 }
 
 void UITask::bootStatus(const char* msg) {
@@ -322,16 +332,33 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   if (set.touch_map == 0) set.touch_map = 2;
   applySettings();
 
+  pins.load(hw);                       // map pins: SPIFFS, or the SD mirror (#25)
+  trails.begin(hw);                    // close a trail cut off by a power loss (roadmap 14)
+
+  // Bluetooth companion: main.cpp starts it; turn it back off if the user
+  // switched it off in the Quick panel (#19)
+  if (!loadBluetoothOn() && _serial) {
+    _serial->disable();
+    termLog(C_TERM_SYS, "bluetooth: off (turn on in the Quick panel)");
+  }
+
+  CovLog::begin(*this);                // coverage log on/off (SPIFFS /coverage.cfg)
+
   // WiFi: reconnect to the saved network on boot (T-Deck Plus)
   loadWifi();
   if (_wifi_want && _wifi_ssid[0]) { WiFi.mode(WIFI_STA); WiFi.begin(_wifi_ssid, _wifi_pass); }
 
   store.begin();
+  mutes.load();
+  dtrack.bind(&store);
+  loadDmRetries();
   loadRoomCreds();
+  Sos::loadCfg();                 // incoming SOS alert options (/sos.cfg)
   // Auto-login saved rooms a few seconds after boot (mesh + paths settle)
   if (_room_cred_n > 0) _auto_login_at = millis() + 8000;
 
   _screens[SCR_HOME]      = new HomeScreen(*this);
+  _screens[SCR_APPS]      = new AppsScreen(*this);
   _screens[SCR_CHAT]      = new ChatScreen(*this);
   _screens[SCR_CONTACTS]  = new ContactsScreen(*this);
   _screens[SCR_MAP]       = new MapScreen(*this);
@@ -351,6 +378,20 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_CHANNELS]  = new ChannelsScreen(*this);
   _screens[SCR_VOICE]     = new VoiceScreen(*this);
   _screens[SCR_GPS]       = new GpsInfoScreen(*this);
+  _screens[SCR_PINS]      = new PinsScreen(*this);
+  _screens[SCR_FILES]     = new FilesScreen(*this);
+  _screens[SCR_UPDATE]    = new UpdateScreen(*this);
+  _screens[SCR_TRAILS]    = new TrailsScreen(*this);
+  _screens[SCR_TZ]        = new TimeZoneScreen(*this);
+  _screens[SCR_BATTERY]   = new BatteryScreen(*this);
+  _screens[SCR_TRAFFIC]   = new TrafficScreen(*this);
+  _lock = new LockScreen(*this);
+  _lock->load();
+  _screens[SCR_QUICK]     = new QuickScreen(*this);
+  _screens[SCR_TELEMETRY] = new TelemetryScreen(*this);
+  _screens[SCR_BACKUP]    = new BackupScreen(*this, false);
+  _screens[SCR_RESTORE]   = new BackupScreen(*this, true);
+  _screens[SCR_SOSALERT]  = new SosAlertScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -377,6 +418,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _booted = true;
   _cur = set.configured ? SCR_HOME : SCR_ONBOARD;
   _screens[_cur]->enter();
+  if (_cur == SCR_HOME) _lock->lockNow();   // a restart must not get past the lock (no-op when off)
   drawAll();
   _dirty = true;
 
@@ -446,6 +488,8 @@ void UITask::applySettings() {
     if (!ok) set.timeout_s = 0;
   }
   hw.setBacklight(set.brightness);
+  if (set.kb_light >= KBL_LEVELS) set.kb_light = 0;
+  if (set.kb_light) hw.setKbLight(kbLightDuty(set.kb_light));   // 0: leave it to Alt+B
   hw.setSound(set.sounds != 0, set.volume);
   hw.setRotationFlip(set.flip != 0);
   hw.setTouchMap(set.touch_map);
@@ -746,6 +790,56 @@ void UITask::openChannel(int channel_idx) {
   }
   DeckThread* t = store.forChannel((uint8_t)channel_idx, ch.name[0] ? ch.name : "channel");
   if (t) openThread(store.indexOf(t));
+}
+
+// ---- mute / block (roadmap #6) ----
+
+uint32_t UITask::channelMuteKey(int mesh_idx) {
+  ChannelDetails ch;
+  if (!mesh || mesh_idx < 0 || !mesh->getChannel(mesh_idx, ch) || !channelSlotOccupied(ch))
+    return 0;
+  // FNV-1a over the secret: identifies the channel itself, not its slot
+  uint32_t h = 2166136261u;
+  for (size_t i = 0; i < sizeof(ch.channel.secret); i++) {
+    h ^= ch.channel.secret[i];
+    h *= 16777619u;
+  }
+  return h ? h : 1;
+}
+
+bool UITask::channelMuted(int mesh_idx) {
+  return mutes.channelMuted(channelMuteKey(mesh_idx));
+}
+
+void UITask::setChannelMuted(int mesh_idx, bool on) {
+  uint32_t k = channelMuteKey(mesh_idx);
+  if (!k) { toast("No such channel", C_RED); return; }
+  if (!mutes.setChannelMuted(k, on)) {
+    toast("Mute list full (16)", C_YELLOW);
+    return;
+  }
+  toast(on ? "Channel muted" : "Channel unmuted", on ? C_FG_DIM : C_GREEN);
+}
+
+bool UITask::threadMuted(DeckThread* t) {
+  return t && t->kind == TK_CHANNEL && channelMuted(t->channel_idx);
+}
+
+void UITask::setContactBlocked(const ContactInfo& c, bool on) {
+  if (!mutes.setBlocked(c.id.pub_key, c.name, on)) {
+    toast("Block list full (32)", C_YELLOW);
+    return;
+  }
+  toast(on ? "Blocked - hidden everywhere" : "Unblocked", on ? C_YELLOW : C_GREEN);
+}
+
+int UITask::unreadBadgeCount() {
+  int n = 0;
+  for (int i = 0; i < store.numThreads(); i++) {
+    DeckThread* t = store.thread(i);
+    if (t && t->unread && !threadMuted(t)) n += t->unread;
+  }
+  return n;
 }
 
 int UITask::addChannelNamed(const char* name, const char* psk_base64) {
@@ -1211,11 +1305,31 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
     StrHelper::strncpy(body_clean, "(message)", sizeof(body_clean));
   }
 
+  // Blocked node (#6): by public key (the DM sender, or a room post's 4-byte
+  // author prefix), or by author name for room posts that carry no prefix.
+  // Room session bookkeeping below still runs; only the UI side is skipped.
+  const bool blocked = mutes.isBlocked(from.id.pub_key, 6) ||
+                       (sender_prefix && mutes.isBlocked(sender_prefix, 4)) ||
+                       (from.type == ADV_TYPE_ROOM && mutes.senderBlocked(sender_clean));
+
   // ---- store + UI ----
-  DeckThread* t = store.forContact(from.id.pub_key, from.name);
+  DeckThread* t = blocked ? nullptr : store.forContact(from.id.pub_key, from.name);
+  // A DM resent because its ACK got lost keeps its original timestamp (MeshCore
+  // retries, and DM retries here): if this copy is already shown, skip it.
+  // MeshCore has already sent the ACK, so the sender still sees Delivered.
+  if (t && sender_ts && from.type != ADV_TYPE_ROOM && from.type != ADV_TYPE_REPEATER) {
+    for (int j = t->count - 1, k = 0; j >= 0 && k < 8; j--, k++) {
+      DeckMsg* old = store.msgAt(t, j);
+      if (old && !(old->flags & MF_OUT) && old->ts == ts && strcmp(old->text, body_clean) == 0) {
+        _rx_route_ok = false;
+        termLog(C_TERM_SYS, "[DM] %s: repeat of a message already shown", sender_clean);
+        return;
+      }
+    }
+  }
   if (t) {
     attachRxRoute(t, store.addMsg(t, sender_clean, body_clean, ts, 0, (int8_t)(snr * 4), path_len, 0));
-  } else {
+  } else if (!blocked) {
     termLog(C_TERM_ERR, "store full - dropped msg from %s", from.name);
   }
 
@@ -1232,13 +1346,28 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
     // Extend backlog sync quiet timer (each post = more coming)
     if (from.type == ADV_TYPE_ROOM)
       noteRoomSyncRx(from.id.pub_key);
-    char line[72];
-    snprintf(line, sizeof(line), "%s: %.48s", sender_clean, body_clean);
-    // Only into the console for *this* room/repeater (not the open peer)
-    repLogFrom(from, line);
+    if (!blocked) {
+      char line[72];
+      snprintf(line, sizeof(line), "%s: %.48s", sender_clean, body_clean);
+      // Only into the console for *this* room/repeater (not the open peer)
+      repLogFrom(from, line);
+    }
     termLog(C_TERM_RX, "[room/%s] %s: %s", from.name, sender_clean, body_clean);
   } else {
     termLog(C_TERM_RX, "[DM] %s: %s", sender_clean, body_clean);
+  }
+  if (blocked) {
+    termLog(C_TERM_SYS, "hidden: %s is blocked", sender_clean);
+    return;
+  }
+
+  // Incoming SOS (MeshDeck text or MECP): alarm + full-screen alert (roadmap #4)
+  if (from.type != ADV_TYPE_REPEATER) {
+    char place[24];
+    if (from.type == ADV_TYPE_ROOM) snprintf(place, sizeof(place), "room %s", from.name);
+    else StrHelper::strncpy(place, "direct message", sizeof(place));
+    sanitizeAscii(place);
+    Sos::onMessage(*this, sender_clean, body_clean, true, 0, place, from.id.pub_key, ts);
   }
 
   char buf[48];
@@ -1319,12 +1448,41 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
   if (!body_clean[0] && body && body[0])
     StrHelper::strncpy(body_clean, "(message)", sizeof(body_clean));
 
+  termLog(C_TERM_RX, "[#%s] %s", channel_name, text);
+
+  // Blocked node (#6): channel lines only carry "Name: text", so match the name
+  if (mutes.senderBlocked(sender)) {
+    termLog(C_TERM_SYS, "hidden: %s is blocked", sender);
+    return;
+  }
+
+  // Incoming SOS: alarm + full-screen alert (roadmap #4). Checked before the
+  // repeat collapse and the mute below, so a repeated beacon still updates
+  // its alert and an SOS in a muted channel still alerts.
+  {
+    char place[24];
+    snprintf(place, sizeof(place), "#%s", channel_name ? channel_name : "?");
+    sanitizeAscii(place);
+    Sos::onMessage(*this, sender, body_clean, false, channel_idx, place, nullptr, msg_ts);
+  }
+
   DeckThread* t = store.forChannel(channel_idx, channel_name);
   if (t) {
+    // Same text from the same sender within an hour: count it on the earlier
+    // line ("x2") instead of a new line, with no unread, sound or popup.
+    if (store.collapseRepeat(t, sender, body_clean, msg_ts, 3600)) {
+      _dirty = true;
+      return;
+    }
     attachRxRoute(t, store.addMsg(t, sender, body_clean, msg_ts, 0, (int8_t)(snr * 4), path_len, 0));
   }
 
-  termLog(C_TERM_RX, "[#%s] %s", channel_name, text);
+  // Muted channel (#6): stored and counted, but no popup, sound or wake-up
+  if (channelMuted(channel_idx)) {
+    _dirty = true;
+    return;
+  }
+
   char buf[48];
   snprintf(buf, sizeof(buf), "#%s %.20s", channel_name, text);
   if (_cur != SCR_CHAT) toast(buf, C_ACCENT);
@@ -1335,7 +1493,15 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
 }
 
 void UITask::onAckDelivered(uint32_t ack, const ContactInfo* contact, uint32_t trip_ms) {
-  if (store.markDelivered(ack)) {
+  DTEntry* e = dtrack.findAck(ack);
+  bool hit = store.markDelivered(ack);
+  if (!hit && e && !(e->m->flags & MF_DELIVERED)) {   // ACK of an earlier attempt
+    e->m->flags = (e->m->flags | MF_DELIVERED) & ~MF_FAILED;
+    store.save();
+    hit = true;
+  }
+  if (hit) {
+    if (e && !e->trip_ms) e->trip_ms = trip_ms ? trip_ms : 1;
     termLog(C_TERM_SYS, "delivered (%u ms)", trip_ms);
     _dirty = true;
   }
@@ -1376,13 +1542,74 @@ void UITask::onAdvertSeen(const ContactInfo& contact, bool is_new, uint8_t path_
 
 }
 
+// Estimated LoRa time on air (ms) for a packet of len bytes with the current
+// radio settings: explicit header, CRC on, MeshCore's preamble (32 symbols up
+// to SF8, 16 above), low data rate optimisation when a symbol lasts > 16 ms.
+static uint32_t loraAirtimeMs(int len, uint8_t sf, float bw_khz, uint8_t cr) {
+  if (sf < 5 || sf > 12 || bw_khz <= 0.f || len <= 0) return 0;
+  if (cr < 5 || cr > 8) cr = 5;                  // prefs store 5..8 for 4/5..4/8
+  float tsym = (float)(1UL << sf) / bw_khz;      // ms per symbol
+  int de = tsym > 16.f ? 1 : 0;
+  int npre = sf <= 8 ? 32 : 16;
+  int num = 8 * len - 4 * sf + 28 + 16;          // +16 = CRC, explicit header
+  int den = 4 * (sf - 2 * de);
+  int blocks = num > 0 ? (num + den - 1) / den : 0;
+  float nsym = npre + 4.25f + 8 + blocks * cr;
+  return (uint32_t)(nsym * tsym + 0.5f);
+}
+
 void UITask::onRawRx(float snr, float rssi, int len) {
   _last_rx_rssi = rssi;
   _last_rx_snr = snr;
   _last_rx_millis = millis();
   _rx_count++;
+  if (_chan_count) {
+    ChanMinute& b = _chan[_chan_cur];
+    if (b.pkts < 0xFFFF) b.pkts++;
+    if (prefs) b.rx_ms += loraAirtimeMs(len, prefs->sf, prefs->bw, prefs->cr);
+  }
   if (_cur == SCR_DIAG) _dirty = true;
   termLog(C_TERM_SYS, "rx: %d bytes, rssi %d, snr %s", len, (int)rssi, StrHelper::ftoa(snr));
+}
+
+// Called 4x/sec from loop(): rolls the per-minute buckets, adds the noise
+// sample and our own transmit time since the last call.
+void UITask::chanSample(int noise_dbm) {
+  uint32_t now = millis();
+  unsigned long tx = mesh ? mesh->getTotalAirTime() : 0;
+  if (!_chan_count) {                      // first call: start the first minute
+    memset(_chan, 0, sizeof(_chan));
+    _chan_cur = 0;
+    _chan_count = 1;
+    _chan_start = now;
+    _chan_tx_last = tx;
+  }
+  int rolls = 0;
+  while (now - _chan_start >= 60000UL && rolls < CHAN_MINUTES) {
+    _chan_start += 60000UL;
+    _chan_cur = (_chan_cur + 1) % CHAN_MINUTES;
+    memset(&_chan[_chan_cur], 0, sizeof(ChanMinute));
+    if (_chan_count < CHAN_MINUTES) _chan_count++;
+    rolls++;
+  }
+  if (now - _chan_start >= 60000UL) _chan_start = now;   // stalled > 1 h: resync
+
+  ChanMinute& b = _chan[_chan_cur];
+  if (tx >= _chan_tx_last) b.tx_ms += (uint32_t)(tx - _chan_tx_last);
+  _chan_tx_last = tx;
+  if (noise_dbm < 0 && noise_dbm > -160 && b.ncnt < 0xFFFF) {   // 0 = not calibrated yet
+    b.nsum += noise_dbm;
+    b.ncnt++;
+  }
+}
+
+void UITask::onPacketRx(const mesh::Packet* pkt, int len, float rssi, uint32_t air_ms) {
+  g_traffic.add(*this, pkt, len, rssi, air_ms);
+  if (_cur == SCR_TRAFFIC && hw.isDisplayOn()) _dirty = true;
+}
+
+void UITask::onRawRxBytes(float snr, float rssi, const uint8_t* raw, int len) {
+  CovLog::onRx(snr, rssi, raw, len);       // no-op unless the coverage log is on
 }
 
 void UITask::onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
@@ -1402,8 +1629,22 @@ void UITask::onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_h
   }
 }
 
+// MeshCore's own (single) send timer fired. Tracked DMs run their own timer,
+// so this only fails the newest waiting message when it isn't one of those.
 void UITask::onSendTimeout() {
-  store.markTimedOut();
+  DeckMsg* best = nullptr;
+  for (int i = 0; i < store.numThreads(); i++) {
+    DeckThread* t = store.thread(i);
+    for (int j = 0; t && j < t->count; j++) {
+      DeckMsg* m = store.msgAt(t, j);
+      if (m && (m->flags & MF_OUT) && !(m->flags & (MF_DELIVERED | MF_FAILED)) && m->ack != 0)
+        if (!best || m->ts >= best->ts) best = m;
+    }
+  }
+  if (best && !dtrack.find(best)) {
+    best->flags |= MF_FAILED;
+    store.save();
+  }
   termLog(C_TERM_ERR, "send timeout (no ack)");
   _dirty = true;
 }
@@ -1490,7 +1731,9 @@ bool UITask::sendDM(const uint8_t* pub_prefix, const char* text) {
   if (!c) { toast("Contact not found", C_RED); return false; }
   if (!allowSendToContact(*c, true)) return false;
   uint32_t expected_ack = 0, est_timeout = 0;
-  int res = mesh->sendMessage(*c, epochNow(), 0, text, expected_ack, est_timeout);
+  const uint32_t now = epochNow();
+  mesh->takeOwnTextFlood(nullptr);                 // drop any stale hash before this send
+  int res = mesh->sendMessage(*c, now, 0, text, expected_ack, est_timeout);
   if (res == MSG_SEND_FAILED) {
     toast("Send failed", C_RED);
     hw.chimeError();
@@ -1500,9 +1743,10 @@ bool UITask::sendDM(const uint8_t* pub_prefix, const char* text) {
   char me[MD_SENDER_LEN];
   StrHelper::strncpy(me, prefs->node_name, sizeof(me));
   sanitizeAscii(me);
+  const uint8_t route = res == MSG_SEND_SENT_FLOOD ? 0xFF : c->out_path_len;
   DeckThread* t = store.forContact(c->id.pub_key, c->name);
-  if (t) store.addMsg(t, me, text, epochNow(), MF_OUT,
-                      0, res == MSG_SEND_SENT_FLOOD ? 0xFF : c->out_path_len, expected_ack);
+  DeckMsg* m = t ? store.addMsg(t, me, text, now, MF_OUT, 0, route, expected_ack) : nullptr;
+  if (m) trackSent(t, m, now, expected_ack, est_timeout, route);
   termLog(C_TERM_TX, "[DM->%s] %s", c->name, text);
   return true;
 }
@@ -1510,6 +1754,7 @@ bool UITask::sendDM(const uint8_t* pub_prefix, const char* text) {
 bool UITask::sendChannel(uint8_t channel_idx, const char* text) {
   ChannelDetails ch;
   if (!mesh->getChannel(channel_idx, ch)) { toast("No such channel", C_RED); return false; }
+  mesh->takeOwnTextFlood(nullptr);                 // drop any stale hash before this send
   if (!mesh->sendGroupMessage(epochNow(), ch.channel, prefs->node_name, text, strlen(text))) {
     toast("Send failed", C_RED);
     hw.chimeError();
@@ -1519,7 +1764,8 @@ bool UITask::sendChannel(uint8_t channel_idx, const char* text) {
   StrHelper::strncpy(me, prefs->node_name, sizeof(me));
   sanitizeAscii(me);
   DeckThread* t = store.forChannel(channel_idx, ch.name);
-  if (t) store.addMsg(t, me, text, epochNow(), MF_OUT | MF_DELIVERED, 0, 0, 0);
+  DeckMsg* m = t ? store.addMsg(t, me, text, epochNow(), MF_OUT | MF_DELIVERED, 0, 0, 0) : nullptr;
+  if (m) trackSent(t, m, m->ts, 0, 0, 0xFF);      // no ACK on channels: just "heard xN"
   termLog(C_TERM_TX, "[#%s] %s: %s", ch.name, prefs->node_name, text);
   return true;
 }
@@ -1596,6 +1842,18 @@ void UITask::repLog(const char* from, const char* text) {
   if (r) r->onCliResponse(fbuf, tbuf);
 }
 
+void UITask::onDiscoverResp(uint8_t node_type, const uint8_t* pub_key, int8_t snr_in4,
+                            int8_t snr_out4, uint32_t tag) {
+  if (node_type != ADV_TYPE_REPEATER) return;
+  RepeatersScreen* r = (RepeatersScreen*)_screens[SCR_REPEATERS];
+  if (r && r->onScanReply(pub_key, snr_in4, snr_out4, tag) && _cur == SCR_REPEATERS) _dirty = true;
+}
+
+void UITask::onAdminResponse(const ContactInfo& from, uint32_t tag, const uint8_t* data, uint8_t len) {
+  RepeatersScreen* r = (RepeatersScreen*)_screens[SCR_REPEATERS];
+  if (r && r->onAdminReply(from.id.pub_key, tag, data, len) && _cur == SCR_REPEATERS) _dirty = true;
+}
+
 void UITask::repLogFrom(const ContactInfo& from, const char* text) {
   char fbuf[32], tbuf[72];
   StrHelper::strncpy(fbuf, from.name[0] ? from.name : "?", sizeof(fbuf));
@@ -1659,6 +1917,24 @@ void UITask::openMap(MapReq req) {
   else go(_last_map);
 }
 
+void UITask::openMapAt(double lat, double lon) {
+  _map_goto_lat = lat;
+  _map_goto_lon = lon;
+  openMap(MAPREQ_GOTO);
+}
+
+void UITask::dropPin(double lat, double lon) {
+  if (pins.full()) { toast("Pin list full (50) - delete one first", C_YELLOW); return; }
+  static_cast<PinsScreen*>(_screens[SCR_PINS])->requestNew(lat, lon);
+  go(SCR_PINS);
+}
+
+void UITask::openPin(int idx) {
+  if (!pins.at(idx)) return;
+  static_cast<PinsScreen*>(_screens[SCR_PINS])->requestPin(idx);
+  go(SCR_PINS);
+}
+
 int UITask::meshBars() const {
   uint32_t now = epochNow();
   int n = 0;
@@ -1696,10 +1972,18 @@ uint32_t UITask::epochNow() const {
   return mesh ? mesh->getRTCClock()->getCurrentTime() : 0;
 }
 
+int32_t UITask::utcOffsetAt(uint32_t utc) const {
+  return Tz::offsetSec((int)set.tz_zone - 1, set.tz_offset, utc);   // zone 0 = fixed offset
+}
+
+uint32_t UITask::toLocal(uint32_t utc) const {
+  return utc + utcOffsetAt(utc);
+}
+
 uint32_t UITask::localEpoch() const {
   uint32_t e = epochNow();
   if (e < 1000000000) return e;                       // clock not set yet
-  return e + (int32_t)set.tz_offset * 3600;           // apply timezone offset
+  return toLocal(e);                                  // time zone, with daylight saving
 }
 
 void UITask::fmtClock(char* out, size_t sz) const {
@@ -1799,6 +2083,21 @@ void UITask::drawStatusBar(const char* title) {
     c.fillRect(x + 2, 7, (14 * pct) / 100, 5, bc);
   }
 
+  // estimated time left on battery, once there's an hour of history
+  if (!batteryCharging()) {
+    int h10 = BattLog::hoursLeftX10();
+    if (h10 >= 0) {
+      char e[6];
+      if (h10 >= 999) strcpy(e, "99h+");
+      else if (h10 >= 100) snprintf(e, sizeof(e), "%dh", (h10 + 5) / 10);
+      else snprintf(e, sizeof(e), "%d.%dh", h10 / 10, h10 % 10);
+      x -= (int)strlen(e) * 6 + 3;
+      c.setTextColor(C_FG_DIM);
+      c.setCursor(x, 5);
+      c.print(e);
+    }
+  }
+
   // mesh signal bars
   int bars = meshBars();
   x -= 26;
@@ -1809,7 +2108,7 @@ void UITask::drawStatusBar(const char* title) {
   }
 
   // unread badge
-  int unread = ((UITask*)this)->store.totalUnread();
+  int unread = unreadBadgeCount();   // muted channels don't add to the badge
   if (unread > 0) {
     x -= 24;
     c.fillRoundRect(x, 3, 20, 12, 6, C_RED);
@@ -1818,10 +2117,13 @@ void UITask::drawStatusBar(const char* title) {
     c.print(unread > 99 ? 99 : unread);
   }
 
-  // GPS fix marker (green = has a position fix, faint = on but no fix yet)
+  // GPS fix marker (green = has a position fix, faint = on but no fix yet,
+  // cyan = power-save mode, module asleep until the next fix)
   if (prefs && prefs->gps_enabled) {
     x -= 12;
-    c.setTextColor(gpsFix() ? C_GREEN : C_FG_FAINT);
+    uint8_t gcs = gpsCycleState();
+    c.setTextColor(gcs == GPSC_SLEEP ? C_CYAN : gcs == GPSC_SEARCH ? C_FG_FAINT
+                   : gpsFix() ? C_GREEN : C_FG_FAINT);
     c.setCursor(x, 5);
     c.print("G");
   }
@@ -1841,12 +2143,43 @@ void UITask::drawStatusBar(const char* title) {
     c.setCursor(x, 5);
     c.print("B");
   }
+
+  // Software number/symbol layer (Alt+C) is on: letters type numbers, so keep
+  // a marker up the whole time, not just the short toast.
+  if (_sym_shift) {
+    x -= 24;
+    drawSymBadge(x, 3);
+  }
+
+  // recording a trail (roadmap 14): "REC" when there's room left of the
+  // markers, else just the red dot
+  if (trails.recording()) {
+    const bool word = x - 30 > SCREEN_W / 2 + 18;   // clear of the clock
+    x -= word ? 30 : 10;
+    c.fillCircle(x + 3, 9, 3, C_RED);
+    if (word) {
+      c.setTextColor(C_RED);
+      c.setCursor(x + 9, 5);
+      c.print("REC");
+    }
+  }
+}
+
+void UITask::drawSymBadge(int x, int y) {
+  if (!_sym_shift) return;
+  GFXcanvas16& c = cv();
+  c.fillRoundRect(x, y, 21, 12, 3, C_CYAN);
+  c.setTextSize(1);
+  c.setTextColor(C_BG);
+  c.setCursor(x + 2, y + 2);
+  c.print("123");
 }
 
 // ---------------------------------------------------------------- main loop
 
 void UITask::loop() {
   Battery::update();                       // ~1 sample/s, also feeds MyMesh reports
+  BattLog::tick(hw.isDisplayOn());         // history + time-left estimate
   if (!_booted) return;
 
   // repaint when the battery indicator changes (plug/unplug, level step)
@@ -1862,7 +2195,12 @@ void UITask::loop() {
   }
 
   store.loop();
+  CovLog::tick();                          // coverage log: write a batch to SD when due
   if (_web) _web->handleClient();          // remote screen web server
+  if (_cur == SCR_FILES)                   // SD file manager: time-sliced card work
+    static_cast<FilesScreen*>(_screens[SCR_FILES])->poll();
+  if (_cur == SCR_UPDATE)                  // firmware update: SD slices, restart when done
+    static_cast<UpdateScreen*>(_screens[SCR_UPDATE])->poll();
 
   // noise floor sampling (4x/sec)
   if (millis() - _last_noise_sample > 250) {
@@ -1871,6 +2209,7 @@ void UITask::loop() {
     int8_t v = _last_noise < -128 ? -128 : (_last_noise > 0 ? 0 : (int8_t)_last_noise);
     _noise[_noise_head] = v;
     _noise_head = (_noise_head + 1) % NOISE_SAMPLES;
+    chanSample(_last_noise);
     if (_cur == SCR_NOISE && hw.isDisplayOn()) _dirty = true;
   }
 
@@ -1927,6 +2266,7 @@ void UITask::loop() {
   if (_sos_active && millis() - _sos_last > 120000UL) {
     sendSOSNow();
   }
+  Sos::loop(*this);                        // received SOS: pop-up + alarm
 
   // NTP clock sync: when WiFi is connected, fetch UTC once and set the RTC.
   if (wifiState() == 2) {
@@ -2009,6 +2349,11 @@ void UITask::loop() {
       _gps_fix_lat = loc->getLatitude() / 1000000.0;
       _gps_fix_lon = loc->getLongitude() / 1000000.0;
     }
+    gpsPowerTick(*this);   // GPS power saving: wake / sleep the module (#30)
+    // trail recording runs whatever is on screen (and with the screen off)
+    if (trails.tick(*this) && (_cur == SCR_MAP || _cur == SCR_NEWMAPS) && hw.isDisplayOn())
+      _dirty = true;                     // the map's trail banner changed
+    deliveryTick();                        // per-DM ACK timers
     _screens[_cur]->tick1s();
 #ifdef MESHDECK_BETA
     // Ring timeout / Codec2 finish while user is on another screen (incoming)
@@ -2019,6 +2364,10 @@ void UITask::loop() {
     }
 #endif
     if ((_cur == SCR_HOME || _cur == SCR_DIAG) && hw.isDisplayOn()) _dirty = true;
+    if (lockShowing()) {                 // lock clock + wrong-PIN countdown
+      _lock->tick1s();
+      if (hw.isDisplayOn()) _dirty = true;
+    }
 #ifdef MESHDECK_BETA
     {
       VoiceScreen* vs_in = static_cast<VoiceScreen*>(_screens[SCR_VOICE]);
@@ -2060,11 +2409,32 @@ void UITask::checkDim() {
     if (hw.isDisplayOn()) {
       uint8_t target = expired ? DIM : set.brightness;
       if (target != _dim_level) { hw.setBacklight(target); _dim_level = target; }
+      if (expired && _lock) _lock->onSleep();   // dimmed = asleep for the lock screen
     }
     return;
   }
 
-  if (hw.isDisplayOn() && expired) hw.displayOff();
+  if (hw.isDisplayOn() && expired) {
+    // Lock first and draw it into the frame buffer, so the screen that was
+    // showing never flashes up when the display wakes.
+    if (_lock) { _lock->onSleep(); if (lockShowing()) _lock->draw(); }
+    hw.displayOff();
+  }
+}
+
+bool UITask::lockNow() {
+  if (!_lock || !_lock->lockNow()) return false;
+  _dirty = true;
+  return true;
+}
+
+// The lock stays out of the way of the call screen (MESHDECK_BETA voice: an
+// accepted incoming call opens it), the incoming SOS alert (someone needs
+// help: it must be seen, and Acknowledge / Silence must work without the PIN)
+// and first-boot setup. It is still there when you leave them.
+bool UITask::lockShowing() const {
+  return _lock && _lock->showing() && _cur != SCR_VOICE && _cur != SCR_SOSALERT &&
+         _cur != SCR_ONBOARD;
 }
 
 // Remap a letter key to the number/symbol printed on it (T-Deck legend), used
@@ -2085,10 +2455,51 @@ static uint8_t symMap(uint8_t k) {
   }
 }
 
+// Quick panel (#19) shortcuts, kept here so they're easy to change:
+//  * QUICK_PANEL_KEY: a key code no screen uses for typing. Alt+C reaches us as
+//    0x0C (Ctrl-style code), so Alt+Q is expected to arrive as 0x11. The code
+//    each key sends shows in Settings > Trackball speed (input test) and on USB
+//    serial as "[kbd] raw=". Set it to 0 to turn the key off.
+//  * A swipe down that starts within QUICK_SWIPE_TOP px of the top edge (the
+//    status bar). Drags that start there aren't passed to the screen; the lift
+//    still is (so screens can reset their drag state) unless it opened the panel.
+#define QUICK_PANEL_KEY  0x11
+#define QUICK_SWIPE_TOP  16
+
+// Screens the Quick panel must not open over: leaving the incoming SOS alert
+// silences it (and would skip its input guard), and leaving the Voice screen
+// hangs up a call.
+static bool quickBlockedOn(ScreenId s) {
+  return s == SCR_SOSALERT || s == SCR_VOICE;
+}
+
+bool UITask::quickSwipe(const TouchEvent& te) {
+  if (quickBlockedOn(_cur)) return false;
+  if (te.kind != TouchEvent::DRAG && te.kind != TouchEvent::RELEASE) return false;
+  if (hw.touchStartY() >= QUICK_SWIPE_TOP) return false;
+  if (te.kind == TouchEvent::DRAG) return true;
+  if (te.dy >= 40 && te.dy > abs(te.dx) && _cur != SCR_QUICK) {
+    go(SCR_QUICK);
+    return true;
+  }
+  return false;
+}
+
 void UITask::dispatchInput() {
   // any input wakes the display
   uint8_t k = hw.readKey();
   if (k) Serial.printf("[kbd] raw=%u\n", k);   // diagnostics: what the keyboard sends
+
+  // readKey() resets a wedged I2C bus by itself; note each reset in the Terminal
+  {
+    static uint16_t seen_recoveries = 0;
+    uint16_t r = hw.i2cRecoveries();
+    if (r != seen_recoveries) {
+      seen_recoveries = r;
+      termLog(C_TERM_ERR, "kbd: no reply, I2C bus reset #%u%s", (unsigned)r,
+              hw.kbRecoveryPaused() ? " (pausing resets)" : "");
+    }
+  }
 
   // Software number/symbol layer. The stock keyboard chip's Alt key does NOT
   // emit numbers on many T-Deck units, so we provide our own. Alt+C reaches us
@@ -2163,6 +2574,25 @@ void UITask::dispatchInput() {
   }
 #endif
 
+  // Lock screen: takes every key, ball move and touch until unlocked. Comes
+  // after the incoming-call block above, so a ringing call can still be
+  // answered or declined while locked.
+  if (lockShowing()) {
+    if (k) _lock->key(k);
+    if (nv != NAV_NONE) _lock->nav(nv);
+    if (has_touch) _lock->touch(te);
+    if (k || nv != NAV_NONE || has_touch) _dirty = true;
+    return;
+  }
+
+  if (k && QUICK_PANEL_KEY && k == QUICK_PANEL_KEY) {
+    if (!quickBlockedOn(_cur)) {         // ignored on the SOS alert / a call
+      toggleQuickPanel();
+      s = _screens[_cur];
+      _dirty = true;
+    }
+    k = 0;
+  }
   if (k) {
     used = s->key(k);
     if (!used) {
@@ -2189,7 +2619,9 @@ void UITask::dispatchInput() {
     if (!used && nv == NAV_BACK) back();   // trackball press-and-hold = back
     _dirty = true;
   }
-  if (has_touch) {
+  if (has_touch && quickSwipe(te)) {
+    _dirty = true;
+  } else if (has_touch) {
     used = s->touch(te);
     if (!used && te.kind == TouchEvent::RELEASE && te.dx > 90 && abs(te.dy) < 60) back();  // swipe right = back
     _dirty = true;
@@ -2197,7 +2629,8 @@ void UITask::dispatchInput() {
 }
 
 void UITask::drawAll() {
-  _screens[_cur]->draw();
+  if (lockShowing()) _lock->draw();
+  else _screens[_cur]->draw();
 
   // toast popup overlays everything
   if (_toast_until && millis() < _toast_until && _toast[0]) {
@@ -2256,26 +2689,73 @@ void UITask::finishOnboarding() {
 
 void UITask::toggleSOS() {
   if (_sos_active) {
-    _sos_active = false;
-    _sos_chan = 0;
+    stopSOS("Stopped by you");
     toast("SOS cancelled", C_YELLOW);
     termLog(C_TERM_SYS, "SOS cancelled");
-    _dirty = true;
     return;
   }
   startSOSHere(0);          // Public
 }
 
-bool UITask::startSOSHere(int channel_idx) {
-  if (set.sos_disabled) { toast("SOS is disabled in Settings", C_YELLOW); return false; }
-  if (_sos_active) return false;
+// End the beacon and remember why, so the SOS screen can say so and offer "I am OK".
+void UITask::stopSOS(const char* why) {
+  if (!_sos_active) return;
+  _sos_active = false;
+  _sos_ended = true;
+  StrHelper::strncpy(_sos_end_why, why, sizeof(_sos_end_why));
+  _sos_end_chan = _sos_chan;
+  _sos_end_drill = _sos_drill;
+  _sos_end_mecp = _sos_mecp;
+  _sos_pin = false;
+  _sos_chan = 0;
+  _sos_drill = false;
+  _dirty = true;
+}
+
+void UITask::sosAcked(const char* by) {
+  if (!_sos_active) return;
+  char why[40];
+  snprintf(why, sizeof(why), "Acknowledged by %s", by && by[0] ? by : "?");
+  stopSOS(why);
+  char t[64];
+  snprintf(t, sizeof(t), "SOS %s - beacon stopped", why);
+  toast(t, C_GREEN);
+  termLog(C_TERM_RX, "%s", t);
+  if (!hw.isDisplayOn()) hw.displayOn();
+  hw.kickActivity();
+  hw.chimeMessage();
+}
+
+void UITask::sosSendOk() {
+  if (!_sos_ended) return;
+  char msg[80];
+  if (_sos_end_drill)
+    snprintf(msg, sizeof(msg), "%sDRILL - SOS cancelled - drill over", _sos_end_mecp ? "MECP/3/D03 " : "");
+  else
+    snprintf(msg, sizeof(msg), "%sSOS cancelled - I am OK", _sos_end_mecp ? "MECP/2/B03 " : "");
+  if (mesh && sendChannel((uint8_t)_sos_end_chan, msg)) {
+    _sos_ended = false;
+    toast(_sos_end_drill ? "Drill over sent" : "\"I am OK\" sent", C_GREEN);
+  }
+  _dirty = true;
+}
+
+// Shared checks for both kinds of SOS. Returns false (with a toast) if it can't start.
+static bool sosCanStart(UITask& ui, MyMesh* mesh, int channel_idx, bool active) {
+  if (ui.set.sos_disabled) { ui.toast("SOS is disabled in Settings", C_YELLOW); return false; }
+  if (active) { ui.toast("An SOS is already active", C_YELLOW); return false; }
   ChannelDetails ch;
   if (channel_idx < 0 || !mesh || !mesh->getChannel(channel_idx, ch)) {
-    toast("No such channel", C_RED);
+    ui.toast("No such channel", C_RED);
     return false;
   }
+  return true;
+}
+
+bool UITask::startSOSHere(int channel_idx, bool drill) {
+  if (!sosCanStart(*this, mesh, channel_idx, _sos_active)) return false;
   // Require a real location before the beacon can arm: a live GPS fix if a
-  // module is connected, otherwise the manual position from Settings.
+  // module is connected, otherwise the manual position.
   double lat, lon;
   if (!ownPos(lat, lon)) {
     toast("Set a location first (GPS or manual)", C_YELLOW);
@@ -2283,12 +2763,17 @@ bool UITask::startSOSHere(int channel_idx) {
     _dirty = true;
     return false;
   }
+  _sos_pin = false;
   _sos_chan = channel_idx;
+  _sos_drill = drill;
+  _sos_mecp = Sos::cfg.format == Sos::FMT_MECP;
+  _sos_sends = 0;
+  _sos_ended = false;
   _sos_active = true;
   hw.chimeError();
   _sos_last = 0;            // force an immediate first broadcast
   sendSOSNow();
-  toast("SOS ACTIVE - broadcasting", C_RED);
+  toast(drill ? "SOS DRILL - broadcasting" : "SOS ACTIVE - broadcasting", drill ? C_ORANGE : C_RED);
   _dirty = true;
   return true;
 }
@@ -2297,18 +2782,83 @@ void UITask::fmtOwnSOS(char* out, size_t n, double lat, double lon) const {
   snprintf(out, n, "SOS! %s needs help @ %.5f,%.5f", prefs ? prefs->node_name : "?", lat, lon);
 }
 
+void UITask::openSOSFor(int pin_idx) {
+  static_cast<SOSScreen*>(_screens[SCR_SOS])->request(pin_idx);
+  go(SCR_SOS);
+}
+
+void UITask::fmtPinSOS(char* out, size_t n, const char* label, double lat, double lon) const {
+  // The channel already shows who sent it, so the text only says where.
+  snprintf(out, n, "SOS! Help needed at %s @ %.5f,%.5f", label, lat, lon);
+}
+
+bool UITask::startSOSAt(double lat, double lon, const char* label, int channel_idx, bool drill) {
+  if (!sosCanStart(*this, mesh, channel_idx, _sos_active)) return false;
+  _sos_pin = true;
+  _sos_lat = lat;
+  _sos_lon = lon;
+  StrHelper::strncpy(_sos_label, label, sizeof(_sos_label));
+  sanitizeAscii(_sos_label);
+  _sos_chan = channel_idx;
+  _sos_drill = drill;
+  _sos_mecp = Sos::cfg.format == Sos::FMT_MECP;
+  _sos_sends = 0;
+  _sos_ended = false;
+  _sos_active = true;
+  hw.chimeError();
+  _sos_last = 0;            // force an immediate first broadcast
+  sendSOSNow();
+  toast(drill ? "SOS DRILL - broadcasting" : "SOS ACTIVE - broadcasting", drill ? C_ORANGE : C_RED);
+  _dirty = true;
+  return true;
+}
+
+void UITask::fmtSOSBeacon(char* out, size_t n, const char* pin_label, bool have_pos,
+                          double lat, double lon, bool drill, bool mecp) const {
+  const char* me = prefs ? prefs->node_name : "?";
+  if (!mecp) {                             // MeshDeck's own text (the default)
+    char m[110];
+    if (pin_label) fmtPinSOS(m, sizeof(m), pin_label, lat, lon);
+    else if (have_pos) fmtOwnSOS(m, sizeof(m), lat, lon);
+    else snprintf(m, sizeof(m), "SOS! %s needs help (no GPS fix)", me);
+    snprintf(out, n, "%s%s", drill ? "DRILL - " : "", m);
+    return;
+  }
+  // MECP (CC0 spec): codes first, then the position, then the readable text.
+  // Real: severity 0 MAYDAY + B01 beacon. Drill: severity 3 + D01 so MECP apps
+  // treat it as practice. P05 = "at these coordinates".
+  char said[64];
+  if (pin_label) snprintf(said, sizeof(said), "SOS! Help needed at %s", pin_label);
+  else if (have_pos) snprintf(said, sizeof(said), "SOS! %s needs help", me);
+  else snprintf(said, sizeof(said), "SOS! %s needs help (no GPS fix)", me);
+  const char* head = drill ? "MECP/3/D01 B01" : "MECP/0/B01";
+  if (pin_label || have_pos)
+    snprintf(out, n, "%s P05 %.5f,%.5f %s%s", head, lat, lon, drill ? "DRILL - " : "", said);
+  else
+    snprintf(out, n, "%s %s%s", head, drill ? "DRILL - " : "", said);
+}
+
 void UITask::sendSOSNow() {
   _sos_last = millis();
-  char msg[110];
+  char msg[140];
   double lat, lon;
-  if (ownPos(lat, lon)) {
-    fmtOwnSOS(msg, sizeof(msg), lat, lon);
+  if (_sos_pin) {
+    fmtSOSBeacon(msg, sizeof(msg), _sos_label, true, _sos_lat, _sos_lon, _sos_drill, _sos_mecp);
   } else {
-    snprintf(msg, sizeof(msg), "SOS! %s needs help (no GPS fix)",
-             prefs ? prefs->node_name : "?");
+    const bool have = ownPos(lat, lon);
+    fmtSOSBeacon(msg, sizeof(msg), nullptr, have, lat, lon, _sos_drill, _sos_mecp);
   }
-  sendChannel((uint8_t)_sos_chan, msg);   // Public unless the SOS screen chose another
+  sendChannel((uint8_t)_sos_chan, msg);   // Public unless a pin SOS chose another
   termLog(C_TERM_TX, "%s", msg);
+  if (_sos_sends < 65535) _sos_sends++;
+  // optional auto-stop after N sends (Settings: SOS auto-stop; default never)
+  if (Sos::cfg.auto_stop && _sos_sends >= Sos::cfg.auto_stop) {
+    char why[40];
+    snprintf(why, sizeof(why), "Stopped after %u sends", (unsigned)_sos_sends);
+    stopSOS(why);
+    toast(why, C_YELLOW);
+    termLog(C_TERM_SYS, "SOS %s", why);
+  }
 }
 
 // ---------------------------------------------------------------- Room / repeater credentials
@@ -2832,7 +3382,61 @@ void UITask::onLoginResult(const ContactInfo& from, bool ok) {
   _dirty = true;
 }
 
+// ---------------------------------------------------------------- Quick panel + Bluetooth (#19)
+
+void UITask::toggleQuickPanel() {
+  if (_cur == SCR_QUICK) back();
+  else go(SCR_QUICK);
+}
+
+// /bluetooth.cfg holds "ble=0" or "ble=1"; no file = on (the default)
+#define BLUETOOTH_FILE "/bluetooth.cfg"
+
+bool UITask::loadBluetoothOn() {
+  File f = SPIFFS.open(BLUETOOTH_FILE, "r");
+  if (!f) return true;
+  String s = f.readStringUntil('\n');
+  f.close();
+  s.trim();
+  return s != "ble=0";
+}
+
+bool UITask::bluetoothOn() const { return _serial && _serial->isEnabled(); }
+bool UITask::bluetoothLinked() const { return _serial && _serial->isEnabled() && _serial->isConnected(); }
+
+void UITask::setBluetooth(bool on) {
+  if (!_serial || on == bluetoothOn()) return;
+  bool was_linked = bluetoothLinked();
+  if (on) _serial->enable(); else _serial->disable();
+  File f = SPIFFS.open(BLUETOOTH_FILE, "w");
+  if (f) { f.print(on ? "ble=1\n" : "ble=0\n"); f.close(); }
+  termLog(C_TERM_SYS, "bluetooth: %s", on ? "on" : "off");
+  if (on) toast("Bluetooth on - phone app can connect", C_GREEN);
+  else toast(was_linked ? "Bluetooth off - phone app disconnected" : "Bluetooth off", C_YELLOW);
+}
+
 // ---------------------------------------------------------------- WiFi
+
+// DM retries (Settings): own small file, so DeckSettings stays unchanged
+#define DM_RETRY_FILE "/dmretry.cfg"
+
+void UITask::loadDmRetries() {
+  File f = SPIFFS.open(DM_RETRY_FILE, "r");
+  if (!f) return;                          // no file: off
+  int v = f.readStringUntil('\n').toInt();
+  f.close();
+  _dm_retries = (uint8_t)(v < 0 ? 0 : v > DM_RETRIES_MAX ? DM_RETRIES_MAX : v);
+}
+
+void UITask::setDmRetries(uint8_t n) {
+  if (n > DM_RETRIES_MAX) n = DM_RETRIES_MAX;
+  if (n == _dm_retries) return;
+  _dm_retries = n;
+  File f = SPIFFS.open(DM_RETRY_FILE, "w");
+  if (!f) return;
+  f.printf("%u\n", (unsigned)n);
+  f.close();
+}
 
 void UITask::loadWifi() {
   File f = SPIFFS.open("/wifi.cfg", "r");
@@ -2876,16 +3480,127 @@ int UITask::wifiState() const {
   return WiFi.status() == WL_CONNECTED ? 2 : 1;
 }
 
+// TLS needs roughly 40 KB for its buffers and handshake. The prebuilt mbedTLS
+// takes all of it from internal RAM (CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC), which
+// BLE + WiFi leave short: a T-Deck with the remote screen on had 44 KB of
+// internal heap free in total, and map downloads failed with "SSL - Memory
+// allocation failed" (shown before as "HTTP error"), while 8 MB of PSRAM sat
+// unused. While a map request runs, point mbedTLS at PSRAM (internal RAM as a
+// fallback), the same as ESP-IDF's CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC, then put
+// the default back. Declare it before the WiFiClientSecure so it outlives it.
+// heap_caps_free() frees from either heap, so blocks allocated on one side of
+// the switch can be freed on the other.
+static void* tlsCallocPsram(size_t n, size_t size) {
+  void* p = heap_caps_calloc(n, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  return p ? p : heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+static void* tlsCallocInternal(size_t n, size_t size) {   // = the prebuilt default
+  return heap_caps_calloc(n, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+static void tlsFree(void* p) { heap_caps_free(p); }
+struct TlsInPsram {
+  TlsInPsram()  { mbedtls_platform_set_calloc_free(tlsCallocPsram, tlsFree); }
+  ~TlsInPsram() { mbedtls_platform_set_calloc_free(tlsCallocInternal, tlsFree); }
+};
+
+// Can the map server's name be looked up? A failed lookup also shows up as
+// "can't connect" (-1), so check it first and say so.
+const char* UITask::mapHostCheck(const char* what) {
+  IPAddress ip;
+  if (WiFi.hostByName("meshdeck-os.github.io", ip) == 1) return nullptr;
+  termLog(C_TERM_ERR, "%s: DNS lookup of meshdeck-os.github.io failed (DNS %s)", what,
+          WiFi.dnsIP().toString().c_str());
+  return "Can't look up the map server (DNS)";
+}
+
+// Say why a map request failed instead of a bare "HTTP error": the server's
+// HTTP status, the TLS error, or HTTPClient's own error, with details (WiFi
+// signal, free memory) in the Terminal.
+// GET with a 15 s connect timeout (HTTPClient's default is 5 s, which the
+// T-Deck can miss: its WiFi shares the radio with Bluetooth) and one retry
+// if the connection itself failed. ms = how long the last attempt took.
+int UITask::mapGet(HTTPClient& http, WiFiClientSecure& client, const char* url, uint32_t& ms) {
+  int code = -1;
+  for (int attempt = 0; attempt < 2; attempt++) {
+    if (attempt) { http.end(); termLog(C_TERM_SYS, "map: connection failed, trying again"); delay(500); }
+    if (!http.begin(client, url)) return HTTPC_ERROR_CONNECTION_REFUSED;
+    http.setConnectTimeout(15000);
+    http.setTimeout(15000);
+    uint32_t t0 = millis();
+    code = http.GET();
+    ms = millis() - t0;
+    if (code > 0) break;                       // got an answer (even an HTTP error): don't retry
+  }
+  return code;
+}
+
+// Say why a map request failed instead of a bare "HTTP error": the server's
+// HTTP status, the TLS error, or HTTPClient's own error, with details (WiFi
+// signal, free memory) in the Terminal.
+const char* UITask::mapHttpFail(const char* what, int code, WiFiClientSecure* tls, uint32_t ms) {
+  static char msg[48];
+  const char* why;
+  // mbedTLS "generic error" (-1) means the TCP connection to the server never
+  // opened, before any TLS: say whether it timed out or was refused, with the
+  // WiFi signal, which is what to check next.
+  if (tls && code < 0) {
+    char g[64] = "";
+    int e = tls->lastError(g, sizeof(g));
+    if (e == -1) {
+      int rssi = WiFi.RSSI();
+      if (ms >= 14000) snprintf(msg, sizeof(msg), "No answer from server (WiFi %d dBm)", rssi);
+      else snprintf(msg, sizeof(msg), "Server connection failed (WiFi %d dBm)", rssi);
+      termLog(C_TERM_ERR, "%s: TCP connect failed after %lu ms, errno %d, WiFi %d dBm, heap %u, largest %u",
+              what, (unsigned long)ms, errno, rssi,
+              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+              (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+      return msg;
+    }
+  }
+  // A failed connect (-1) is usually the TLS handshake; mbedTLS says why
+  // (e.g. "SSL - Memory allocation failed"). Show that instead of a guess.
+  char terr[96] = "";
+  if (tls && code < 0 && tls->lastError(terr, sizeof(terr)) != 0 && terr[0]) {
+    const char* t = strncmp(terr, "SSL - ", 6) == 0 ? terr + 6 : terr;
+    snprintf(msg, sizeof(msg), "TLS: %s", t);
+    termLog(C_TERM_ERR, "%s: TLS error (%d): %s, heap %u, largest %u", what, code, terr,
+            (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+    return msg;
+  }
+  switch (code) {
+    case HTTPC_ERROR_CONNECTION_REFUSED:  why = "Can't connect to server"; break;
+    case HTTPC_ERROR_SEND_HEADER_FAILED:
+    case HTTPC_ERROR_SEND_PAYLOAD_FAILED: why = "Connection dropped"; break;
+    case HTTPC_ERROR_NOT_CONNECTED:
+    case HTTPC_ERROR_CONNECTION_LOST:     why = "Connection lost"; break;
+    case HTTPC_ERROR_NO_STREAM:
+    case HTTPC_ERROR_NO_HTTP_SERVER:      why = "No reply from server"; break;
+    case HTTPC_ERROR_TOO_LESS_RAM:        why = "Not enough memory"; break;
+    case HTTPC_ERROR_READ_TIMEOUT:        why = "Server timed out"; break;
+    case 404:                             why = "Not found on server"; break;
+    default:                              why = code > 0 ? "Server error" : "Network error"; break;
+  }
+  if (code > 0) snprintf(msg, sizeof(msg), "%s (HTTP %d)", why, code);
+  else snprintf(msg, sizeof(msg), "%s (%d)", why, code);
+  termLog(C_TERM_ERR, "%s: %s, heap %u, largest %u", what, msg,
+          (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+          (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+  return msg;
+}
+
 // Fetch a .mdm map pack over WiFi (from the flasher site) onto the SD card.
 const char* UITask::downloadMapPack(const char* name) {
   if (wifiState() != 2) return "Connect WiFi first";
   char url[128];
   snprintf(url, sizeof(url), "https://meshdeck-os.github.io/meshdeck/maps/%s.mdm", name);
+  if (const char* e = mapHostCheck("map download")) return e;
+  TlsInPsram tls_mem;
   WiFiClientSecure client; client.setInsecure();
   HTTPClient http;
-  if (!http.begin(client, url)) return "URL error";
-  int code = http.GET();
-  if (code != 200) { http.end(); return "HTTP error"; }
+  uint32_t ms = 0;
+  int code = mapGet(http, client, url, ms);
+  if (code != 200) { http.end(); return mapHttpFail("map download", code, &client, ms); }
   if (!hw.sdBegin()) { http.end(); return "No SD card"; }
   SD.mkdir("/meshdeck-maps");
   char path[48]; snprintf(path, sizeof(path), "/meshdeck-maps/%s.mdm", name);
@@ -2894,17 +3609,31 @@ const char* UITask::downloadMapPack(const char* name) {
   if (!f) { http.end(); hw.sdEnd(); return "SD write failed"; }
   WiFiClient* stream = http.getStreamPtr();
   uint8_t buf[512];
-  int total = 0, len = http.getSize();
-  uint32_t t0 = millis();
-  while (http.connected() && (len > 0 || len == -1) && millis() - t0 < 30000) {
+  int total = 0, size = http.getSize(), len = size;
+  bool wfail = false;
+  uint32_t last_rx = millis();
+  // stop if no data arrives for 15 s (not after a fixed total time, which
+  // would cut a big map short on a slow link)
+  while (http.connected() && (len > 0 || len == -1) && millis() - last_rx < 15000) {
     size_t avail = stream->available();
     if (avail) {
       int r = stream->readBytes(buf, avail > sizeof(buf) ? sizeof(buf) : avail);
-      f.write(buf, r); total += r;
+      if (r > 0 && f.write(buf, r) != (size_t)r) { wfail = true; break; }
+      total += r; last_rx = millis();
       if (len > 0) { len -= r; if (len == 0) break; }
     } else delay(2);
   }
-  f.close(); http.end(); hw.sdEnd();
+  f.close(); http.end();
+  // never leave a cut-off map on the card: it would load as a broken map
+  if (wfail || len > 0 || total <= 0) SD.remove(path);
+  hw.sdEnd();
+  if (wfail) return "SD card full or write failed";
+  if (len > 0) {
+    static char msg[48];
+    snprintf(msg, sizeof(msg), "Download cut off (%d of %d KB)", total / 1024, size / 1024);
+    termLog(C_TERM_ERR, "map download: %s", msg);
+    return msg;
+  }
   if (total <= 0) return "Empty download";
   reloadSDMaps();
   return nullptr;
@@ -2914,12 +3643,14 @@ const char* UITask::downloadMapPack(const char* name) {
 const char* UITask::downloadMapIndex(char* buf, size_t sz, int& outlen) {
   outlen = 0;
   if (wifiState() != 2) return "Connect WiFi first";
+  if (const char* e = mapHostCheck("map list")) return e;
+  TlsInPsram tls_mem;
   WiFiClientSecure client; client.setInsecure();
   HTTPClient http;
   const char* url = "https://meshdeck-os.github.io/meshdeck/maps/index.txt";
-  if (!http.begin(client, url)) return "URL error";
-  int code = http.GET();
-  if (code != 200) { http.end(); return "HTTP error"; }
+  uint32_t ms = 0;
+  int code = mapGet(http, client, url, ms);
+  if (code != 200) { http.end(); return mapHttpFail("map list", code, &client, ms); }
   String body = http.getString();
   http.end();
   int n = body.length();
@@ -2961,13 +3692,16 @@ static const RadioPreset PRESETS[] = {
 #define ONB_TOTAL (N_PRESETS + 1)          // + "Keep current"
 #define ONB_ROW_H 26
 #define ONB_TOP   (STATUS_H + 6)
-#define ONB_VIS   ((SCREEN_H - ONB_TOP - 4) / ONB_ROW_H)
+#define ONB_HINT_H 16                      // bottom hint line
+#define ONB_VIS   ((SCREEN_H - ONB_TOP - ONB_HINT_H) / ONB_ROW_H)
+#define ONB_LIST_H (ONB_VIS * ONB_ROW_H)
 
 void OnboardScreen::enter() {
   _phase = 0;
   StrHelper::strncpy(_name, ui.prefs ? ui.prefs->node_name : "", sizeof(_name));
   _nlen = strlen(_name);
   _sel = 0; _top = 0;
+  _drag_acc = 0; _dragged = false;
 }
 void OnboardScreen::draw() {
   GFXcanvas16& c = ui.cv();
@@ -2992,7 +3726,7 @@ void OnboardScreen::draw() {
 
     c.setTextColor(C_FG_FAINT);
     c.setCursor(20, SCREEN_H - 20);
-    c.print("type a name, enter = next");
+    c.print("type a name, then enter or tap = next");
     return;
   }
 
@@ -3027,10 +3761,15 @@ void OnboardScreen::draw() {
 
   // scrollbar
   if (ONB_TOTAL > ONB_VIS) {
-    int bar_h = (SCREEN_H - ONB_TOP) * ONB_VIS / ONB_TOTAL;
-    int bar_y = ONB_TOP + (SCREEN_H - ONB_TOP - bar_h) * _top / (ONB_TOTAL - ONB_VIS);
+    int bar_h = ONB_LIST_H * ONB_VIS / ONB_TOTAL;
+    int bar_y = ONB_TOP + (ONB_LIST_H - bar_h) * _top / (ONB_TOTAL - ONB_VIS);
     c.fillRect(SCREEN_W - 3, bar_y, 2, bar_h, C_FG_FAINT);
   }
+
+  c.setTextColor(C_FG_FAINT);
+  c.setCursor(10, SCREEN_H - 12);
+  c.print(ONB_TOTAL > ONB_VIS ? "tap a preset to choose it, drag to scroll"
+                              : "tap a preset to choose it");
 }
 
 void OnboardScreen::choose(int i) {
@@ -3079,12 +3818,36 @@ bool OnboardScreen::nav(NavEvent e) {
 }
 
 bool OnboardScreen::touch(const TouchEvent& e) {
-  if (e.kind != TouchEvent::TAP) return false;
-  if (_phase == 0) { if (_nlen > 0) { _phase = 1; _sel = 0; _top = 0; } return true; }
+  if (_phase == 0) {
+    if (e.kind != TouchEvent::TAP) return false;
+    if (_nlen > 0) { _phase = 1; _sel = 0; _top = 0; _drag_acc = 0; _dragged = false; }
+    return true;
+  }
+
+  // phase 1: drag scrolls the list, one tap on a row chooses it
+  if (e.kind == TouchEvent::DRAG) {
+    _dragged = true;
+    _drag_acc += e.dy;
+    while (_drag_acc <= -ONB_ROW_H && _top < ONB_TOTAL - ONB_VIS) { _top++; _drag_acc += ONB_ROW_H; }
+    while (_drag_acc >= ONB_ROW_H && _top > 0) { _top--; _drag_acc -= ONB_ROW_H; }
+    if (_top == 0 && _drag_acc > 0) _drag_acc = 0;                       // no overscroll build-up
+    if (_top >= ONB_TOTAL - ONB_VIS && _drag_acc < 0) _drag_acc = 0;
+    if (_sel < _top) _sel = _top;                                         // keep the highlight on screen,
+    if (_sel >= _top + ONB_VIS) _sel = _top + ONB_VIS - 1;                // or draw() would scroll back
+    return true;
+  }
+  if (e.kind == TouchEvent::RELEASE) {
+    _drag_acc = 0; _dragged = false;
+    if (e.dx > 90 && abs(e.dy) < 60) _phase = 0;    // swipe right = back to the name step
+    return true;
+  }
+  if (e.kind != TouchEvent::TAP) return true;
+  if (_dragged) { _dragged = false; _drag_acc = 0; return true; }   // finger moved: not a choice
+  if (e.y < ONB_TOP || e.y >= ONB_TOP + ONB_LIST_H) return true;     // status bar / hint line
   int idx = _top + (e.y - ONB_TOP) / ONB_ROW_H;
   if (idx >= 0 && idx < ONB_TOTAL) {
-    if (idx == _sel) choose(idx);
-    else _sel = idx;
+    _sel = idx;
+    choose(idx);
   }
   return true;
 }

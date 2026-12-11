@@ -136,6 +136,10 @@ public:
   bool hasPendingLogin() const { return pending_login != 0; }
   // Public wrappers (BaseChatMesh marks these protected)
   bool isLoggedInto(const uint8_t* pub_key) { return hasConnectionTo(pub_key); }
+  // Repeater scan: one zero-hop discover request; every repeater in direct
+  // range answers with its key and how well it heard us. Returns the tag the
+  // replies carry, or 0 if no packet could be made.
+  uint32_t sendRepeaterScan();
   void endServerSession(const uint8_t* pub_key) { stopConnection(pub_key); }
   // Complete a pending login (OK/FAIL). Safe no-op if not pending for this peer.
   void completePendingLogin(const ContactInfo& contact, bool ok);
@@ -143,6 +147,22 @@ public:
   void ensureServerSession(const ContactInfo& contact);
   // Zero sync_since and persist so next login re-requests full room backlog
   bool resetRoomSyncSince(ContactInfo& contact);
+  // Telemetry request made on the device (Contacts -> Telemetry). The reply is
+  // delivered to AbstractUITask::onTelemetryResponse(); it is tracked apart
+  // from the phone app's pending_telemetry so neither cancels the other.
+  // Returns the request tag, or 0 if it could not be sent.
+  uint32_t sendTelemetryRequest(const ContactInfo& to, uint32_t& est_timeout, bool& flood);
+  // Repeater admin screen: send a request (status, neighbours) to a server we
+  // are logged in to. Returns the tag its reply carries (0 = not sent); the
+  // reply goes to the UI's onAdminResponse(). A few can be in flight at once.
+  uint32_t sendAdminRequest(const ContactInfo& to, const uint8_t* req, uint8_t len, uint32_t& est_timeout);
+  // What the last OK login reply from this server said: its clock, and when
+  // we got it (our clock), and whether we are admin (1), guest (0) or the
+  // reply didn't say (-1). false if no reply seen this boot.
+  bool getLoginInfo(const uint8_t* prefix6, uint32_t& their_clock, uint32_t& our_clock, int8_t& is_admin) const;
+  // Packet hash of the text message (DM or channel) we just flooded, if one
+  // went out since the last call. Repeats of it come back via onOwnFloodEcho.
+  bool takeOwnTextFlood(uint8_t* hash_out);
 
 
 protected:
@@ -159,6 +179,7 @@ protected:
   void sendFloodScoped(const mesh::GroupChannel& channel, mesh::Packet* pkt, uint32_t delay_millis=0) override;
 
   void logRxRaw(float snr, float rssi, const uint8_t raw[], int len) override;
+  void logRx(mesh::Packet* pkt, int len, float score) override;
   bool isAutoAddEnabled() const override;
   bool shouldAutoAddContactType(uint8_t type) const override;
   bool shouldOverwriteWhenFull() const override;
@@ -215,8 +236,11 @@ public:
   void applyGpsPrefs() {
     sensors.setSettingValue("gps", _prefs.gps_enabled ? "1" : "0");
     if (_prefs.gps_interval > 0) {
+      // Power-save mode (interval >= GPS_CYCLE_MIN_SECS): the UI wakes and
+      // sleeps the module itself, so read it promptly while it is awake.
+      uint32_t iv = _prefs.gps_interval >= GPS_CYCLE_MIN_SECS ? 5 : _prefs.gps_interval;
       char interval_str[12];  // Max: 24 hours = 86400 seconds (5 digits + null)
-      sprintf(interval_str, "%u", _prefs.gps_interval);
+      sprintf(interval_str, "%u", iv);
       sensors.setSettingValue("gps_interval", interval_str);
     }
   }
@@ -250,6 +274,16 @@ private:
   uint32_t pending_status;
   uint32_t pending_telemetry, pending_discovery;   // pending _TELEMETRY_REQ
   uint32_t pending_req;   // pending _BINARY_REQ
+  uint32_t ui_pending_telemetry = 0;   // telemetry request sent from the device UI
+  // Repeater admin requests in flight (matched by tag + key prefix)
+  struct AdminReq { uint32_t tag; uint8_t prefix[4]; };
+  AdminReq admin_reqs[4];
+  uint8_t next_admin_req;
+  // Last OK login reply per server (repeater admin screen: clock, role)
+  struct LoginInfo { uint8_t prefix[6]; uint32_t their_clock, our_clock; int8_t is_admin; };
+  LoginInfo login_info[4];
+  uint8_t next_login_info;
+  void noteLoginInfo(const ContactInfo& contact, uint32_t their_clock, int8_t is_admin);
   BaseSerialInterface *_serial;
   AbstractUITask* _ui;
 
@@ -286,6 +320,12 @@ private:
     uint32_t ack;
     ContactInfo* contact;
   };
+  // MeshDeck: our own flood text packets, for "heard xN" (see filterRecvFloodPacket)
+  void noteOwnFlood(const mesh::Packet* pkt);
+  uint8_t _own_flood_hash[MAX_HASH_SIZE] = {0};
+  bool _own_flood_new = false;
+  unsigned long _echo_watch_until = 0;
+
   #define EXPECTED_ACK_TABLE_SIZE 8
   AckTableEntry expected_ack_table[EXPECTED_ACK_TABLE_SIZE]; // circular table
   int next_ack_idx;

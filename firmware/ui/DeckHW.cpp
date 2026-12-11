@@ -5,7 +5,6 @@
 #include <esp_heap_caps.h>
 #include <driver/i2s.h>
 #include <SD.h>
-#include <Update.h>
 
 volatile int16_t DeckHW::_tb_x = 0;
 volatile int16_t DeckHW::_tb_y = 0;
@@ -23,10 +22,14 @@ void IRAM_ATTR DeckHW::isrClick() { _click_edge = true; }
 bool DeckHW::begin(bool flip_display) {
   _flip = flip_display;
 
-  // backlight PWM (LEDC channel 1; T-Deck backlight is on GPIO42)
-  ledcSetup(1, 20000, 8);
-  ledcAttachPin(TDECK_TFT_BL, 1);
-  ledcWrite(1, 255);
+  // Backlight (GPIO42). The T-Deck's backlight chip is not PWM-dimmed: it has
+  // 16 levels and steps down one level per short low pulse (see blApply). Hold
+  // the pin low first so the chip starts from "off", then go to full.
+  pinMode(TDECK_TFT_BL, OUTPUT);
+  digitalWrite(TDECK_TFT_BL, LOW);
+  delay(3);
+  _bl_step = 0;
+  blApply(16);
 
   // display on its own HSPI handle, same wiring pattern as stock MeshCore T-Deck build
   // (MISO is attached once here so the SD card can share the bus without re-routing
@@ -70,12 +73,11 @@ bool DeckHW::begin(bool flip_display) {
   return true;
 }
 
-// Called ONCE from main, just before the sensor I2C scan. Recovers a wedged
-// bus, (re)starts Wire cleanly, sets a sane clock/timeout, and probes the
-// keyboard + touch. THE BUS-RECOVERY IS THE KEY FIX: a device left holding SDA
-// low (e.g. interrupted mid-read on the previous boot) stalls every I2C
-// transaction, which killed the keyboard AND touch AND hung boot for ~2 min.
-void DeckHW::initI2CDevices() {
+// Frees a wedged I2C bus and restarts Wire. Used once at boot (initI2CDevices)
+// and again at runtime by readKey() when the keyboard stops answering. Takes
+// well under a millisecond. Keyboard and GT911 touch share this bus, so this
+// unsticks both.
+void DeckHW::recoverI2CBus() {
   // Release the I2C driver so we can drive the pins by hand.
   Wire.end();
   pinMode(TDECK_I2C_SCL, OUTPUT_OPEN_DRAIN);
@@ -98,6 +100,15 @@ void DeckHW::initI2CDevices() {
   Wire.setClock(100000);      // 100 kHz - reliable for these peripherals
   Wire.setTimeOut(20);        // 20 ms, not the 1000 ms default: an absent device
                               // must never stall the UI loop for a second
+}
+
+// Called ONCE from main, just before the sensor I2C scan. Recovers a wedged
+// bus, (re)starts Wire cleanly, sets a sane clock/timeout, and probes the
+// keyboard + touch. THE BUS-RECOVERY IS THE KEY FIX: a device left holding SDA
+// low (e.g. interrupted mid-read on the previous boot) stalls every I2C
+// transaction, which killed the keyboard AND touch AND hung boot for ~2 min.
+void DeckHW::initI2CDevices() {
+  recoverI2CBus();
 
   pinMode(TDECK_TOUCH_INT, INPUT);   // GT911 free-runs with INT as input
 
@@ -132,14 +143,77 @@ void DeckHW::push() {
   }
 }
 
+// Brightness setting (0..255) to a backlight chip level (0 = off, 1..16).
+static uint8_t blStepFor(uint8_t level) {
+  if (level == 0) return 0;
+  if (level <= 30) return 1;
+  return (uint8_t)(1 + ((level - 30) * 15 + 112) / 225);   // 30 -> 1, 255 -> 16
+}
+
+// The backlight chip counts pulses: high turns it on at full (16), each short
+// low pulse (well under 0.5 ms) steps it down one level, wrapping from 1 back
+// to 16, and holding the pin low for over 2.5 ms turns it off. Driving it with
+// PWM, as before, sends thousands of step pulses a second, so it ended up at
+// whatever level the count happened to land on. That made brightness random
+// and could leave the screen dim or dark until brightness was set again.
+void DeckHW::blApply(uint8_t step) {
+  if (step > 16) step = 16;
+  if (step == _bl_step) return;
+  if (step == 0) {
+    digitalWrite(TDECK_TFT_BL, LOW);
+    delay(3);
+    _bl_step = 0;
+    return;
+  }
+  if (_bl_step == 0) {
+    digitalWrite(TDECK_TFT_BL, HIGH);
+    delayMicroseconds(30);
+    _bl_step = 16;
+  }
+  int pulses = (16 + _bl_step - step) % 16;
+  static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+  portENTER_CRITICAL(&mux);      // an interrupt must not stretch a low pulse
+  for (int i = 0; i < pulses; i++) {
+    digitalWrite(TDECK_TFT_BL, LOW);
+    delayMicroseconds(1);
+    digitalWrite(TDECK_TFT_BL, HIGH);
+    delayMicroseconds(1);
+  }
+  portEXIT_CRITICAL(&mux);
+  _bl_step = step;
+}
+
 void DeckHW::setBacklight(uint8_t level) {
   _bl_level = level;
-  if (_disp_on) ledcWrite(1, level);
+  if (_disp_on) blApply(blStepFor(level));
+}
+
+// Keyboard backlight. The keyboard's own firmware takes two commands:
+// 0x01 <duty> sets the light now, 0x02 <duty> sets the level Alt+B turns on
+// (it only accepts > 30). Alt+B keeps toggling the light on the keyboard itself.
+#define KB_CMD_LIGHT      0x01
+#define KB_CMD_ALTB_LEVEL 0x02
+
+void DeckHW::kbWrite(uint8_t cmd, uint8_t val) {
+  Wire.beginTransmission((uint8_t)TDECK_KB_ADDR);
+  Wire.write(cmd);
+  Wire.write(val);
+  Wire.endTransmission();
+}
+
+void DeckHW::setKbLight(uint8_t duty) {
+  _kb_duty = duty;
+  if (duty > 30) kbWrite(KB_CMD_ALTB_LEVEL, duty);
+  kbWrite(KB_CMD_LIGHT, _disp_on ? duty : 0);
+  // At power-on the keyboard's own chip can still be starting up and switch its
+  // light off after this first write, so send it again a few times.
+  if (millis() < 20000) { _kb_resend = 4; _kb_resend_at = millis() + 1500; }
 }
 
 void DeckHW::displayOff() {
   if (_disp_on) {
-    ledcWrite(1, 0);
+    if (_kb_duty) kbWrite(KB_CMD_LIGHT, 0);   // don't leave the keys lit all night
+    blApply(0);
     _tft->enableSleep(true);
     _disp_on = false;
   }
@@ -151,7 +225,8 @@ void DeckHW::displayOn() {
     delay(5);
     _disp_on = true;
     push();
-    ledcWrite(1, _bl_level);
+    blApply(blStepFor(_bl_level));
+    if (_kb_duty) kbWrite(KB_CMD_LIGHT, _kb_duty);
   }
 }
 
@@ -164,7 +239,34 @@ uint8_t DeckHW::readKey() {
   if (now - _last_kb_read < 16) return 0;
   _last_kb_read = now;
 
-  if (Wire.requestFrom((uint8_t)TDECK_KB_ADDR, (uint8_t)1) != 1) return 0;
+  if (_kb_resend && (int32_t)(now - _kb_resend_at) >= 0) {
+    _kb_resend--;
+    _kb_resend_at = now + 1500;
+    if (_kb_duty > 30) kbWrite(KB_CMD_ALTB_LEVEL, _kb_duty);
+    kbWrite(KB_CMD_LIGHT, _disp_on ? _kb_duty : 0);
+  }
+
+  if (Wire.requestFrom((uint8_t)TDECK_KB_ADDR, (uint8_t)1) != 1) {
+    // Runtime bus recovery. A keyboard that answers sends 0x00 when idle, so
+    // ~30 failed reads in a row (about half a second) means the bus is wedged
+    // (e.g. a device holding SDA low) and keys/backspace would stop working
+    // until a reboot. Recover at most once every KB_RECOVER_GAP_MS, and only
+    // KB_RECOVER_MAX times until a read succeeds again, so a T-Deck without a
+    // keyboard does not keep resetting the bus forever.
+    if (_kb_fail_streak < 0xFFFF) _kb_fail_streak++;
+    if (_kb_fail_streak >= KB_FAIL_LIMIT &&
+        _kb_recover_tries < KB_RECOVER_MAX &&
+        (_kb_last_recover == 0 || now - _kb_last_recover >= KB_RECOVER_GAP_MS)) {
+      recoverI2CBus();
+      _kb_last_recover = millis();
+      _kb_recover_tries++;
+      _kb_fail_streak = 0;
+      _i2c_recoveries++;              // UITask logs it to Terminal + serial
+    }
+    return 0;
+  }
+  _kb_fail_streak = 0;
+  _kb_recover_tries = 0;              // keyboard answered: allow future recoveries
   if (Wire.available()) {
     uint8_t k = Wire.read();
     if (k != 0 && k != 0xFF) {      // 0x00 / 0xFF are idle values
@@ -468,35 +570,4 @@ bool DeckHW::sdBegin() {
 
 void DeckHW::sdEnd() {
   SD.end();
-}
-
-// ---------------- SD firmware update ----------------
-
-const char* DeckHW::updateFromSD() {
-  if (!sdBegin()) {
-    sdEnd();
-    return "No SD card found";
-  }
-  File f = SD.open("/firmware.bin");
-  if (!f) {
-    sdEnd();
-    return "firmware.bin not on card";
-  }
-  size_t sz = f.size();
-  if (!Update.begin(sz)) { f.close(); SD.end(); return "Not enough space"; }
-
-  uint8_t buf[4096];
-  size_t done = 0;
-  while (done < sz) {
-    int n = f.read(buf, sizeof(buf));
-    if (n <= 0) break;
-    Update.write(buf, n);
-    done += n;
-  }
-  f.close();
-  SD.end();
-  if (done == sz && Update.end(true)) {
-    ESP.restart();   // never returns
-  }
-  return "Update failed - try again";
 }

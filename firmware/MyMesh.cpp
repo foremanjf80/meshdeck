@@ -289,6 +289,7 @@ uint8_t MyMesh::getExtraAckTransmitCount() const {
 
 void MyMesh::logRxRaw(float snr, float rssi, const uint8_t raw[], int len) {
   if (_ui) _ui->onRawRx(snr, rssi, len);   // MeshDeck hook
+  if (_ui) _ui->onRawRxBytes(snr, rssi, raw, len);
   if (_serial->isConnected() && len + 3 <= MAX_FRAME_SIZE) {
     int i = 0;
     out_frame[i++] = PUSH_CODE_LOG_RX_DATA;
@@ -299,6 +300,11 @@ void MyMesh::logRxRaw(float snr, float rssi, const uint8_t raw[], int len) {
 
     _serial->writeFrame(out_frame, i);
   }
+}
+
+// MeshDeck: every parsed packet (type, route, path) for the Traffic log
+void MyMesh::logRx(mesh::Packet* pkt, int len, float score) {
+  if (_ui) _ui->onPacketRx(pkt, len, _radio->getLastRSSI(), _radio->getEstAirtimeFor(len));
 }
 
 bool MyMesh::isAutoAddEnabled() const {
@@ -502,7 +508,36 @@ void MyMesh::queueMessage(const ContactInfo &from, uint8_t txt_type, mesh::Packe
 bool MyMesh::filterRecvFloodPacket(mesh::Packet* packet) {
   // REVISIT: try to determine which Region (from transport_codes[1]) that Sender is indicating for replies/responses
   //    if unknown, fallback to finding Region from transport_codes[0], the 'scope' used by Sender
+
+  // MeshDeck: "heard xN" in chat. A repeater re-sends our flood message with
+  // the same packet hash (the hash leaves out the path), so every copy we hear
+  // in the few minutes after sending one of our own goes to the UI to match.
+  // Only hashed while such a send is recent, and only for text packets.
+  if (_ui && _echo_watch_until && (long)(_ms->getMillis() - _echo_watch_until) < 0) {
+    uint8_t t = packet->getPayloadType();
+    if (t == PAYLOAD_TYPE_TXT_MSG || t == PAYLOAD_TYPE_GRP_TXT) {
+      uint8_t hash[MAX_HASH_SIZE];
+      packet->calculatePacketHash(hash);
+      _ui->onOwnFloodEcho(hash, packet->path_len, packet->path);
+    }
+  }
   return false;
+}
+
+void MyMesh::noteOwnFlood(const mesh::Packet* pkt) {
+  uint8_t t = pkt->getPayloadType();
+  if (t != PAYLOAD_TYPE_TXT_MSG && t != PAYLOAD_TYPE_GRP_TXT) return;
+  pkt->calculatePacketHash(_own_flood_hash);
+  _own_flood_new = true;
+  _echo_watch_until = _ms->getMillis() + 180000UL;   // listen for repeats for 3 minutes
+  if (_echo_watch_until == 0) _echo_watch_until = 1;
+}
+
+bool MyMesh::takeOwnTextFlood(uint8_t* hash_out) {
+  if (!_own_flood_new) return false;
+  _own_flood_new = false;
+  if (hash_out) memcpy(hash_out, _own_flood_hash, MAX_HASH_SIZE);
+  return true;
 }
 
 bool MyMesh::allowPacketForward(const mesh::Packet* packet) {
@@ -677,6 +712,7 @@ void MyMesh::sendFloodScoped(const TransportKey& scope, mesh::Packet* pkt, uint3
 }
 
 void MyMesh::sendFloodScoped(const ContactInfo& recipient, mesh::Packet* pkt, uint32_t delay_millis) {
+  noteOwnFlood(pkt);   // MeshDeck: remember our flood DM's hash for "heard xN"
   // TODO: dynamic send_scope, depending on recipient and current 'home' Region
   if (send_unscoped) {
     sendFlood(pkt, delay_millis, _prefs.path_hash_mode + 1);  // app has explicitly requested un-scoped
@@ -689,6 +725,7 @@ void MyMesh::sendFloodScoped(const ContactInfo& recipient, mesh::Packet* pkt, ui
   }
 }
 void MyMesh::sendFloodScoped(const mesh::GroupChannel& channel, mesh::Packet* pkt, uint32_t delay_millis) {
+  noteOwnFlood(pkt);   // MeshDeck: remember our channel message's hash for "heard xN"
   // TODO: have per-channel send_scope
   if (send_unscoped) {
     sendFlood(pkt, delay_millis, _prefs.path_hash_mode + 1);  // app has explicitly requested un-scoped
@@ -1002,6 +1039,19 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
   uint32_t tag;
   memcpy(&tag, data, 4);
 
+  // -- Repeater admin reply (status / neighbours) --
+  // Our own request tags (our clock, unique), so check them first: a status
+  // reply's first bytes could otherwise look like a voice ACK.
+  if (tag != 0) {
+    for (int i = 0; i < (int)(sizeof(admin_reqs) / sizeof(admin_reqs[0])); i++) {
+      if (admin_reqs[i].tag == tag && memcmp(admin_reqs[i].prefix, contact.id.pub_key, 4) == 0) {
+        admin_reqs[i].tag = 0;
+        if (_ui) _ui->onAdminResponse(contact, tag, &data[4], (uint8_t)(len - 4));
+        return;
+      }
+    }
+  }
+
   // ── Voice ACK ──────────────────────────────────────────────
   // Preferred (MeshCore-style): [tag:4][type][ver][ack_flags][seq][eos][0]
   // Legacy (no tag prefix):     [type][ver][ack_flags][seq][eos][0]
@@ -1025,6 +1075,15 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
     }
   }
 
+  // ── Telemetry reply to a request made on the device ────────
+  // Checked first: the login/status matches below go by sender key, not tag,
+  // and would swallow this reply if one of those is pending for the same peer.
+  if (len > 4 && ui_pending_telemetry && tag == ui_pending_telemetry) {
+    ui_pending_telemetry = 0;
+    if (_ui) _ui->onTelemetryResponse(contact, &data[4], len - 4);
+    return;
+  }
+
   // ── Login response ─────────────────────────────────────────
   // Match companion_radio / meshdeck-os: any RESPONSE from the pending peer
   // completes the login attempt (OK / LOGIN_OK / else FAIL). Always notify UI.
@@ -1039,6 +1098,7 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
       // Legacy repeater login OK text
       ok = true;
       startConnection(contact, kDefaultKeepAliveSecs);
+      noteLoginInfo(contact, tag, -1);
       out_frame[i++] = PUSH_CODE_LOGIN_SUCCESS;
       out_frame[i++] = 0;
       memcpy(&out_frame[i], contact.id.pub_key, 6);
@@ -1057,6 +1117,8 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
       i += 4;
       out_frame[i++] = (len > 7) ? data[7] : 0;
       out_frame[i++] = (len > 12) ? data[12] : 0;
+      // tag here is the server's clock; data[6] = 1 if we are admin
+      noteLoginInfo(contact, tag, (len > 6) ? (int8_t)(data[6] ? 1 : 0) : (int8_t)-1);
     } else {
       // Companion treats any other payload as login FAIL
       ok = false;
@@ -1100,6 +1162,7 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
     memcpy(&out_frame[i], &data[4], len - 4);
     i += (len - 4);
     _serial->writeFrame(out_frame, i);
+    if (_ui) _ui->onTelemetryResponse(contact, &data[4], len - 4);
   }
 
   // ── Binary / generic request response ──────────────────────
@@ -1116,7 +1179,78 @@ void MyMesh::onContactResponse(const ContactInfo &contact, const uint8_t *data, 
   }
 }
 
+uint32_t MyMesh::sendAdminRequest(const ContactInfo& to, const uint8_t* req, uint8_t len, uint32_t& est_timeout) {
+  if (!req || len == 0) return 0;
+  uint32_t tag = 0;
+  est_timeout = 0;
+  int res = (len == 1) ? sendRequest(to, req[0], tag, est_timeout)
+                       : sendRequest(to, req, len, tag, est_timeout);
+  if (res == MSG_SEND_FAILED || tag == 0) return 0;
+  AdminReq& r = admin_reqs[next_admin_req];
+  next_admin_req = (uint8_t)((next_admin_req + 1) % (sizeof(admin_reqs) / sizeof(admin_reqs[0])));
+  r.tag = tag;
+  memcpy(r.prefix, to.id.pub_key, 4);
+  return tag;
+}
+
+void MyMesh::noteLoginInfo(const ContactInfo& contact, uint32_t their_clock, int8_t is_admin) {
+  const int n = (int)(sizeof(login_info) / sizeof(login_info[0]));
+  LoginInfo* e = nullptr;
+  for (int i = 0; i < n; i++)
+    if (memcmp(login_info[i].prefix, contact.id.pub_key, 6) == 0) { e = &login_info[i]; break; }
+  if (!e) {
+    e = &login_info[next_login_info];
+    next_login_info = (uint8_t)((next_login_info + 1) % n);
+  }
+  memcpy(e->prefix, contact.id.pub_key, 6);
+  e->their_clock = their_clock;
+  e->our_clock = getRTCClock()->getCurrentTime();
+  e->is_admin = is_admin;
+}
+
+bool MyMesh::getLoginInfo(const uint8_t* prefix6, uint32_t& their_clock, uint32_t& our_clock, int8_t& is_admin) const {
+  if (!prefix6) return false;
+  for (int i = 0; i < (int)(sizeof(login_info) / sizeof(login_info[0])); i++) {
+    const LoginInfo& e = login_info[i];
+    if (e.our_clock != 0 && memcmp(e.prefix, prefix6, 6) == 0) {
+      their_clock = e.their_clock;
+      our_clock = e.our_clock;
+      is_admin = e.is_admin;
+      return true;
+    }
+  }
+  return false;
+}
+
+// Node discover (MeshCore control packets, zero-hop). Repeaters answer a
+// request with [0x90 | node type][SNR they heard us at, x4][tag:4][pub key].
+#define CTL_DISCOVER_REQ   0x80
+#define CTL_DISCOVER_RESP  0x90
+
+uint32_t MyMesh::sendRepeaterScan() {
+  uint8_t data[10];
+  data[0] = CTL_DISCOVER_REQ;            // low bit 0: replies carry the full key
+  data[1] = (1 << ADV_TYPE_REPEATER);    // only repeaters should answer
+  uint32_t tag = 0;
+  getRNG()->random((uint8_t*)&tag, 4);
+  if (tag == 0) tag = 1;
+  memcpy(&data[2], &tag, 4);
+  uint32_t since = 0;                    // answer whatever their settings age
+  memcpy(&data[6], &since, 4);
+  auto pkt = createControlData(data, sizeof(data));
+  if (!pkt) return 0;
+  sendZeroHop(pkt);
+  return tag;
+}
+
 void MyMesh::onControlDataRecv(mesh::Packet *packet) {
+  if (_ui && packet->payload_len >= 6 + PUB_KEY_SIZE
+      && (packet->payload[0] & 0xF0) == CTL_DISCOVER_RESP) {
+    uint32_t tag;
+    memcpy(&tag, &packet->payload[2], 4);
+    _ui->onDiscoverResp(packet->payload[0] & 0x0F, &packet->payload[6],
+                        (int8_t)packet->payload[1], packet->_snr, tag);
+  }
   if (packet->payload_len + 4 > sizeof(out_frame)) {
     MESH_DEBUG_PRINTLN("onControlDataRecv(), payload_len too long: %d", packet->payload_len);
     return;
@@ -1266,6 +1400,10 @@ MyMesh::MyMesh(mesh::Radio &radio, mesh::RNG &rng, mesh::RTCClock &rtc, SimpleMe
   memset(advert_paths, 0, sizeof(advert_paths));
   memset(send_scope.key, 0, sizeof(send_scope.key));
   send_unscoped = false;
+  memset(admin_reqs, 0, sizeof(admin_reqs));
+  next_admin_req = 0;
+  memset(login_info, 0, sizeof(login_info));
+  next_login_info = 0;
 
   // defaults
   memset(&_prefs, 0, sizeof(_prefs));
@@ -2211,6 +2349,7 @@ void MyMesh::handleCmdFrame(size_t len) {
         } else if (strcmp(sp, "gps_interval") == 0) {
           uint32_t interval_seconds = atoi(np);
           _prefs.gps_interval = constrain(interval_seconds, 0, 86400);
+          applyGpsPrefs();   // power-save intervals are not passed on as-is
           savePrefs();
         }
         #endif
@@ -2394,6 +2533,16 @@ void MyMesh::handleCmdFrame(size_t len) {
 
 static bool save_filter(const ContactInfo& c) {
   return c.type != ADV_TYPE_NONE;   // don't save the transient/anon entries
+}
+
+uint32_t MyMesh::sendTelemetryRequest(const ContactInfo& to, uint32_t& est_timeout, bool& flood) {
+  uint32_t tag = 0;
+  est_timeout = 0;
+  int result = sendRequest(to, REQ_TYPE_GET_TELEMETRY_DATA, tag, est_timeout);
+  if (result == MSG_SEND_FAILED || tag == 0) return 0;
+  flood = (result == MSG_SEND_SENT_FLOOD);
+  ui_pending_telemetry = tag;   // matched in onContactResponse()
+  return tag;
 }
 
 void MyMesh::saveContacts() {

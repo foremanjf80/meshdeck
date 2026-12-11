@@ -146,6 +146,24 @@ const uint8_t* MessageStore::routeOf(const DeckThread* t, const DeckMsg* m) cons
   return r[0] == ROUTE_NONE ? nullptr : r;
 }
 
+DeckMsg* MessageStore::collapseRepeat(DeckThread* t, const char* sender, const char* text,
+                                      uint32_t ts, uint32_t window_s) {
+  if (!t || !sender || !sender[0] || !text) return nullptr;
+  for (int i = t->count - 1; i >= 0; i--) {
+    DeckMsg* m = msgAt(t, i);
+    if (!m || (m->flags & MF_OUT) || strcmp(m->sender, sender) != 0) continue;
+    // m is this sender's previous line - collapse only if it is the same text
+    if ((m->flags & MF_VOICE) || strcmp(m->text, text) != 0) return nullptr;
+    uint32_t age = ts >= m->ts ? ts - m->ts : m->ts - ts;
+    if (age > window_s) return nullptr;
+    if (m->repeat < 2) m->repeat = 2;
+    else if (m->repeat < 255) m->repeat++;
+    _dirty_at = millis();
+    return m;
+  }
+  return nullptr;
+}
+
 bool MessageStore::markDelivered(uint32_t ack) {
   if (ack == 0) return false;
   for (int i = 0; i < _num; i++) {
@@ -191,6 +209,25 @@ void MessageStore::clearAll() {
   }
   _num = 0;                 // <-- this is the important line
   persistNow();             // writes an empty store to /meshdeck_msgs.bin
+}
+
+// Delete one chat tab: free its messages (and any voice clips), close the gap
+// so the tabs stay packed, and save. The contact or channel itself is kept;
+// a new message from it simply opens a fresh tab.
+bool MessageStore::removeThread(int i) {
+  if (i < 0 || i >= _num) return false;
+  DeckThread& t = _threads[i];
+  if (t.msgs) {
+    for (int j = 0; j < MD_THREAD_MSGS; j++)
+      if (t.msgs[j].voice_data) heap_caps_free(t.msgs[j].voice_data);
+    heap_caps_free(t.msgs);
+  }
+  if (t.routes) free(t.routes);
+  for (int j = i; j < _num - 1; j++) _threads[j] = _threads[j + 1];
+  _num--;
+  memset(&_threads[_num], 0, sizeof(DeckThread));
+  persistNow();
+  return true;
 }
 
 int MessageStore::totalUnread() const {
@@ -272,6 +309,10 @@ void MessageStore::load() {
       // Clear any stale voice pointers loaded from flash
       t->msgs[j].voice_data = nullptr;
       t->msgs[j].voice_len = 0;
+      // A DM still waiting at power-off can't be confirmed any more (the
+      // expected-ACK table lives in RAM), so show it as Not delivered.
+      DeckMsg& m = t->msgs[j];
+      if ((m.flags & MF_OUT) && m.ack && !(m.flags & (MF_DELIVERED | MF_FAILED))) m.flags |= MF_FAILED;
     }
     t->count = n;
     t->head = n % MD_THREAD_MSGS;

@@ -77,11 +77,28 @@ public:
   virtual void onAdvertSeen(const ContactInfo& contact, bool is_new, uint8_t path_len) {}
   // every raw LoRa packet received (drives activity LED/noise screen/terminal)
   virtual void onRawRx(float snr, float rssi, int len) {}
+  // a node answered a zero-hop discover request (repeater scan). snr_in4 is how
+  // well it heard us, snr_out4 how well we heard it (both dB x 4).
+  virtual void onDiscoverResp(uint8_t node_type, const uint8_t* pub_key, int8_t snr_in4,
+                              int8_t snr_out4, uint32_t tag) {}
+  // reply to a repeater admin request (MyMesh::sendAdminRequest); data is the
+  // reply body after the 4-byte tag
+  virtual void onAdminResponse(const ContactInfo& from, uint32_t tag, const uint8_t* data, uint8_t len) {}
+  // every packet MeshCore parsed, before routing (drives the Traffic log)
+  virtual void onPacketRx(const mesh::Packet* pkt, int len, float rssi, uint32_t air_ms) {}
+  // the same packet's bytes (header, path, payload), e.g. for the coverage log
+  virtual void onRawRxBytes(float snr, float rssi, const uint8_t* raw, int len) {}
   // trace route result
   virtual void onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                              const uint8_t* path_snrs, uint8_t snr_count, float final_snr) {}
+  // telemetry reply (CayenneLPP bytes, without the 4-byte tag) from a contact,
+  // for a request made on the device or by the phone app
+  virtual void onTelemetryResponse(const ContactInfo& from, const uint8_t* lpp, uint8_t len) {}
   // a send timed out with no ACK
   virtual void onSendTimeout() {}
+  // a flood text packet heard while one of ours is recent: hash is its packet
+  // hash, path the repeaters it passed (last = the one we heard it from)
+  virtual void onOwnFloodEcho(const uint8_t* hash, uint8_t path_len, const uint8_t* path) {}
   // free-form log line for the terminal screen (also mirrored to USB serial)
   virtual void logF(const char* fmt, ...) {}
 };

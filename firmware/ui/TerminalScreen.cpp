@@ -1,5 +1,6 @@
 #include "AllScreens.h"
 #include "../MyMesh.h"
+#include "LockScreen.h"
 #include <helpers/TxtDataHelpers.h>
 #include <esp_heap_caps.h>
 
@@ -73,6 +74,12 @@ void TerminalScreen::execCommand(const char* line_in) {
     ui.termLog(C_TERM_SYS, "login <name> <pwd>  resync <name>  cmd <name> <cli...>");
     ui.termLog(C_TERM_SYS, "freq <MHz> | sf <7-12> | bw <kHz> | cr <5-8> | power <dBm>");
     ui.termLog(C_TERM_SYS, "name <newname> | time <epoch> | clear | reboot");
+    ui.termLog(C_TERM_SYS, "lock off  (turn the lock screen off: forgotten PIN)");
+  } else if (strcmp(line, "lock") == 0 && args && strcmp(args, "off") == 0) {
+    // Recovery for a forgotten PIN: type it in a USB serial monitor. The PIN
+    // stays saved, so turning the PIN lock back on in Settings reuses it.
+    if (LockScreen* lk = ui.lock()) { lk->setMode(LOCK_OFF); lk->unlockNow(); }
+    ui.termLog(C_TERM_SYS, "lock screen off");
   } else if (strcmp(line, "advert") == 0) {
     m->advert();
     ui.termLog(C_TERM_TX, "zero-hop advert sent");
@@ -216,7 +223,7 @@ bool TerminalScreen::key(uint8_t k) {
     }
     return true;
   }
-  if (k == 0x08) {
+  if (k == 0x08 || k == 0x7F) {   // backspace OR delete (some keyboards send 0x7F)
     if (_llen > 0) { _llen--; return true; }
     return false;
   }

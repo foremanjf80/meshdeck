@@ -17,15 +17,33 @@ public:
   bool nav(NavEvent e) override;
   bool touch(const TouchEvent& e) override;
 private:
-  int  visible(uint8_t* out);   // fill out[] with visible app indices, return count (#10)
-  void loadMenu();
-  void saveMenu();
-  int _sel = 0;
-  uint8_t _order[24];           // display order = permutation of app indices
-  bool _hidden[24];             // per-app hidden flag (indexed by app index)
-  bool _menuLoaded = false;
+  void startEdit(int grab);
+  void endEdit();
+  void clampSel();
+  // The app list, Home order and on-Home flags live in HomeScreen.cpp and are
+  // shared with AppsScreen (#10, #28).
+  int  _sel = 0;                // favourite slot; -1 = APPS button, -2 = EDIT button
   bool _edit = false;           // menu-edit mode
-  int _grab = -1;               // slot being dragged in edit mode, -1 = none
+  int  _grab = -1;              // slot being moved in edit mode, -1 = none
+  bool _drag = false;           // moving by touch (long-press + drag)
+};
+
+// "All apps": every app, always reachable, and where apps are added to or
+// removed from Home (#28).
+class AppsScreen : public Screen {
+public:
+  AppsScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+private:
+  void toggle(int row);
+  void scrollTo(int row);
+  int _sel = 0;                 // row in the alphabetical list
+  int _top = 0;                 // first visible row
+  int _drag_acc = 0;            // touch-scroll remainder (px)
 };
 
 // ---------------------------------------------------------------- Chat
@@ -34,11 +52,30 @@ class ChatScreen : public Screen {
 public:
   ChatScreen(UITask& u) : Screen(u) {}
   void enter() override;
+  void leave() override;
   void draw() override;
   bool key(uint8_t c) override;
   bool nav(NavEvent e) override;
   bool touch(const TouchEvent& e) override;
+  void tick1s() override;         // "Waiting 12s" counts up while a DM waits
 private:
+  // Open at the first unread message: "N new" divider + jump-to-newest pill
+  void beginThreadView();         // after choosing a thread: divider, scroll, markRead
+  void syncTracking();            // account for messages added since the last look
+  void settleRead();              // on leaving: only never-seen arrivals stay unread
+  void jumpNewest();
+  int  newestHeight(DeckThread* t, int n);      // px of the newest n bubbles + gaps
+  int  incomingInNewest(DeckThread* t, int n);  // received (not sent) among newest n
+  DeckThread* _trk = nullptr;     // thread the counters below belong to
+  uint16_t _trk_head = 0;         // its ring head when last synced
+  bool _viewing = false;          // a thread view is active (cleared in leave())
+  int  _div_k = 0;                // divider above the _div_k-th newest msg (0 = none)
+  int  _new_n = 0;                // number shown on the divider
+  int  _unseen = 0;               // newest msgs not yet fully on screen
+  int  _ack_unseen = 0;           // _unseen as of the user's last key/nav/touch
+  bool _pill_on = false;          // jump pill drawn this frame (for taps)
+  int16_t _pill_x0 = 0, _pill_y0 = 0, _pill_x1 = 0, _pill_y1 = 0;
+
   void sendCompose();
   void sendCanned(int i);
   void switchTab(int dir);
@@ -83,13 +120,14 @@ private:
   char    _add_name[32] = {0};
 
   // Long-press UI
-  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO };
+  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE };
   Overlay _overlay = OV_NONE;
   int _act_sel = 0;               // actions menu selection
   int _nactions = 0;              // active action count (channel-dependent)
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
-  enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO };
-  static const int CA_MAX = 7;
+  enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO,
+                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE };
+  static const int CA_MAX = 11;
   uint8_t _act_ids[CA_MAX];
   int buildActionList(const char* labels[CA_MAX]);
 
@@ -103,6 +141,15 @@ private:
   bool infoHeard(ContactInfo& out);     // not a contact, but their advert was heard: can be saved
   void infoTrace();
   void infoSave();
+  void drawDeleteConfirm();
+  void deleteCurrent();
+  void infoResend();                    // r: resend a Not delivered DM / unheard channel msg
+  bool infoCanResend();
+  void infoCopy();                      // c: copy the message text (paste from Quick messages)
+  void infoStep(int dir);               // trackball: older (-1) / newer (+1) message
+  int  cannedRows();                    // quick messages rows (+1 Paste row when copied)
+  void pickCanned(int row);
+  int  newestOut(bool failed_only);     // newest outgoing msg index in this thread, or -1
   bool _pick_new_msg = false;     // contact picker mode: true = open DM, false = share
   bool openDMAt(int picker_i);    // open/create a DM thread for the picked contact (#6)
   void pickerChoose(int picker_i);
@@ -128,6 +175,8 @@ private:
   void action(int which);
   void rebuildFilter();
   int  filteredCount() const { return _fn; }
+  int  _built_n = -1;               // contact count when the list was last built
+  uint32_t _built_ms = 0;           // and when
   int  realIndex(int filtered_i) const;   // filtered row -> contact idx
 
   int _sel = 0;
@@ -208,6 +257,9 @@ private:
   char   _info_place[24] = {0};
   char   _info_coord[32] = {0};
   uint32_t _info_opened = 0;
+  int    _info_pin = -1;                  // pin under the long-press, -1 = a map spot
+  double _info_lat = 0, _info_lon = 0;    // the long-pressed spot ("Drop pin" puts it here)
+  void   infoPinAction();                 // the card's Drop pin / Open pin button
   MapOverlay _ov;                      // map menu + "set my position" pick mode
   bool zoomBy(int dir);
 };
@@ -243,8 +295,14 @@ public:
   // Remote traffic: only shown if console is open for this peer (prefix match).
   void onPeerLine(const uint8_t* prefix6, const char* from, const char* text);
   void onLoginFinished(const char* name, bool ok);
+  // Repeater scan reply; true if it belongs to our scan (redraw)
+  bool onScanReply(const uint8_t* pub_key, int8_t snr_in4, int8_t snr_out4, uint32_t tag);
+  // Reply to an admin request (status / neighbours); true if it was ours (redraw)
+  bool onAdminReply(const uint8_t* pub_key, uint32_t tag, const uint8_t* data, uint8_t len);
+  void tick1s() override;
+  bool touch(const TouchEvent& e) override;
 private:
-  enum Mode : uint8_t { MODE_LIST = 0, MODE_LOGIN, MODE_CONSOLE };
+  enum Mode : uint8_t { MODE_LIST = 0, MODE_LOGIN, MODE_CONSOLE, MODE_SCAN, MODE_ADMIN };
   void rebuild();
   void sendLine();
   void openLogin();
@@ -274,6 +332,74 @@ private:
   int _cn = 0;
   uint8_t _console_prefix[6] = {0};  // which peer the console buffer belongs to
   bool _console_bound = false;
+
+  // Repeater scan (s): who answered, and the signal both ways
+  enum HitKind : uint8_t { HIT_CONTACT = 0, HIT_HEARD, HIT_NEW };
+  struct ScanHit { uint8_t prefix[6]; char name[24]; int8_t snr_in4, snr_out4; uint8_t kind; };
+  void startScan();
+  void drawScan();
+  bool scanKey(uint8_t k);
+  void openHit();
+  void nameHit(ScanHit& h);
+  ScanHit _hits[16];
+  int _nh = 0, _hsel = 0, _htop = 0;
+  uint32_t _scan_tag = 0;
+  uint32_t _scan_ms = 0;              // millis() of the last scan, 0 = none yet
+
+  // Repeater admin (after logging in to a repeater): Status, Neighbours and
+  // Actions tabs, plus the console. See RepeatersScreen.cpp.
+  enum AdminTab : uint8_t { TAB_STATUS = 0, TAB_NEIGH, TAB_ACTIONS, TAB_CONSOLE, TAB_COUNT };
+  void addLine(const char* from, const char* text);
+  void openAdmin(uint8_t tab);
+  void adminTab(uint8_t tab);
+  ContactInfo* adminContact();
+  void drawAdmin();
+  bool adminKey(uint8_t k);
+  bool adminNav(NavEvent e);
+  void adminTick();
+  void requestStatus();
+  void requestNeighbours(bool more);
+  void runAction(int idx);
+  void adminCliLine(const char* text);
+  void parseStatus(const uint8_t* d, uint8_t len);
+  void parseNeighbours(const uint8_t* d, uint8_t len);
+  struct RptStatus {
+    uint16_t batt_mv, queue;
+    int16_t noise, rssi, snr4;
+    uint32_t rx, tx, air_tx, up, air_rx, rx_err;
+    bool has_snr, has_air_rx, has_rx_err;
+  };
+  struct Neighbour { uint8_t prefix[6]; char name[20]; int8_t snr4; uint32_t ago; };
+  uint8_t _admin_prefix[6] = {0};
+  bool _admin_bound = false;
+  bool _admin_after_login = false;     // repeater login from this screen: open Status on OK
+  bool _console_from_admin = false;    // console's BACK returns to the admin tabs
+  uint8_t _tab = TAB_STATUS;
+  // Status
+  RptStatus _st;
+  bool _st_valid = false;
+  uint32_t _st_tag = 0, _st_sent_ms = 0, _st_timeout_ms = 0, _st_ms = 0;
+  bool _st_late = false;               // timed out (a late reply is still taken)
+  char _st_err[52] = {0};
+  // Clock from a "clock" / "clock sync" reply (minute resolution)
+  uint32_t _clk_their = 0, _clk_our = 0;
+  // Neighbours
+  static constexpr int NB_MAX = 30;
+  Neighbour _nb[NB_MAX];
+  int _nbn = 0, _nb_total = 0, _nbsel = 0, _nbtop = 0;
+  bool _nb_valid = false;
+  uint32_t _nb_tag = 0, _nb_sent_ms = 0, _nb_timeout_ms = 0, _nb_ms = 0;
+  int _nb_req_off = 0;
+  bool _nb_late = false;
+  char _nb_err[52] = {0};
+  // Actions
+  int _asel = 0;
+  int _aconfirm = -1;                  // action waiting for its second ENTER
+  uint32_t _aconfirm_ms = 0;
+  int _cli_act = -1;                   // action whose reply we wait for
+  uint32_t _cli_sent_ms = 0, _cli_timeout_ms = 0;
+  char _act_reply[96] = {0};
+  uint16_t _act_col = 0;
 };
 
 // ---------------------------------------------------------------- Trace
@@ -301,6 +427,45 @@ class NoiseScreen : public Screen {
 public:
   NoiseScreen(UITask& u) : Screen(u) {}
   void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+private:
+  void drawLive();
+  void drawStats(int minutes);
+  int _view = 0;   // 0 = live 80 s, 1 = 10 min, 2 = 1 h
+};
+
+// ---------------------------------------------------------------- Traffic log
+
+// Received packets of the last hour (see TrafficLog.h). List newest first,
+// left/right filters by type, Enter opens the details of one packet.
+class TrafficScreen : public Screen {
+public:
+  TrafficScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override { ui.requestDraw(); }   // keep ages fresh
+private:
+  void rebuild();                    // filtered list of seqs, newest first
+  int  selIndex();                   // index of the selected packet in _seqs
+  void moveSel(int delta);
+  void openDetails();
+  void stepDetails(int delta);       // previous / next packet while in details
+  void drawList();
+  void drawDetails();
+  uint32_t _seqs[100];
+  int _n = 0;
+  uint32_t _sel_seq = 0;             // 0 = follow the newest packet
+  int _top = 0;
+  uint8_t _filter = 0;
+  bool _details = false;
+  uint32_t _det_seq = 0;
+  int _det_scroll = 0;
+  int _det_lines = 0;                // total detail lines at last draw
 };
 
 // ---------------------------------------------------------------- Terminal
@@ -329,6 +494,7 @@ public:
   void draw() override;
   bool key(uint8_t c) override;
   bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
 private:
   void adjust(int dir);
   void select();
@@ -345,9 +511,16 @@ private:
   // Type-to-filter (same idea as Contacts)
   char _filter[20] = {0};
   int  _flen = 0;
-  static constexpr int FMAP_MAX = 48;  // SI_COUNT fits with headroom
+  static constexpr int FMAP_MAX = 64;  // SI_COUNT fits with headroom
   int  _fmap[FMAP_MAX];
   int  _fn = 0;
+
+  // Touch: a tap only acts on a row that an earlier tap highlighted, so a
+  // stray tap (or one after scrolling) never changes a setting.
+  bool _armed = false;       // highlighted row was picked by a tap
+  bool _touch_hint = false;  // last input was touch -> show touch hints
+  bool _dragged = false;     // this touch gesture scrolled the list
+  int  _drag_acc = 0;        // finger travel not yet turned into rows
 };
 
 // ---------------------------------------------------------------- QR viewer
@@ -374,6 +547,8 @@ private:
   char _name[32];
   int _nlen = 0;
   int _sel = 0, _top = 0;
+  int _drag_acc = 0;         // finger travel not yet turned into a row scroll
+  bool _dragged = false;     // this touch has moved, so its release is not a tap
 };
 
 // ---------------------------------------------------------------- Radio diagnostics
@@ -411,25 +586,189 @@ private:
   int  _sel = 0;
 };
 
-// SOS beacon. Idle: pick the channel, see the exact message, then press Start.
-// Active: any press stops it.
-class SOSScreen : public Screen {
+// Files (roadmap 36): the SD card's folders and files. Measure (S) and delete
+// (D) on the device; with WiFi + Remote screen on, also list, download,
+// upload and delete from a browser at http://<ip>/files with the code shown.
+// SD work is time-sliced from poll(), called by UITask::loop while Files is
+// the current screen. Everything lives in FilesScreen.cpp.
+class FilesScreen : public Screen {
 public:
-  SOSScreen(UITask& u) : Screen(u) {}
+  FilesScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void leave() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override;
+  void poll();                    // one slice of SD work / download streaming
+private:
+  enum Mode : uint8_t { LIST = 0, CONFIRM, CONFIRM_BK };
+  bool hasUp() const;             // not at the card's root: row 0 is ".."
+  int  rows() const;
+  void open(int row);
+  void goUp();
+  void askDelete();
+  void startDelete();
+  void startSize();
+  void startRemote();
+  void countFree();
+  void drawList();
+  void drawConfirm();
+  void drawJob();
+  Mode _mode = LIST;
+  int  _sel = 0, _top = 0, _drag_acc = 0;
+  bool _dragged = false, _armed = false;   // touch: first tap selects, second opens
+  uint32_t _last_draw = 0;
+};
+// Adds the /files page and API to the remote screen's web server (WebScreen.cpp).
+void filesWebRoutes(UITask& ui, WebServer& web);
+
+// Update firmware (Settings): install a MeshDeck update without a cable, from
+// a browser at http://<ip>/update (WiFi + Remote screen, with the code shown)
+// or from /firmware.bin on the SD card. Written to the other app slot and
+// switched to only when complete and verified. Everything lives in
+// UpdateScreen.cpp; poll() is called by UITask::loop while it's on screen.
+class UpdateScreen : public Screen {
+public:
+  UpdateScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void leave() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  void tick1s() override;
+  void poll();                    // restart when installed, SD slices, browser timeout
+private:
+  void askSD();
+  void startSD();
+  void sdSlice();
+  void cancel();
+  void startRemote();
+  void drawIdle();
+  void drawConfirm();
+  void drawBusy();
+  bool _confirm = false;          // "Install from SD?"
+  uint32_t _sd_size = 0;
+  uint32_t _last_draw = 0;
+};
+// Adds the /update page and API to the remote screen's web server (WebScreen.cpp).
+void updateWebRoutes(UITask& ui, WebServer& web);
+
+
+// Map pins (#25 phase 2): list, per-pin actions, and the name/type editor.
+// Opened from the map menu ("Pins..."), by dropping a pin, or by long-pressing one.
+class PinsScreen : public Screen {
+public:
+  PinsScreen(UITask& u) : Screen(u) {}
+  void requestNew(double lat, double lon);   // next enter(): editor for a new pin here
+  void requestPin(int idx);                  // next enter(): that pin's actions
   void enter() override;
   void draw() override;
   bool key(uint8_t c) override;
   bool nav(NavEvent e) override;
   bool touch(const TouchEvent& e) override;
 private:
-  void activate(int field);
-  void drawActive();
-  void drawForm();
+  enum Mode : uint8_t { LIST = 0, ACTIONS, EDIT, CHANNEL, CONFIRM_DEL, CONFIRM_POS };
+  enum Req  : uint8_t { REQ_NONE = 0, REQ_NEW, REQ_PIN };
+  void sortList();
+  int  cur() const;                          // pins index of the selected row, -1 none
+  void openActions(int idx);
+  void runAction(int a);
+  void startEdit(int idx);                   // -1 = the new pin at _new_lat/_new_lon
+  void saveEdit();
+  void cancelEdit();
+  void setType(uint8_t t);
+  void setMyPos();
+  void shareTo(int mesh_idx);
+  void closeSub();                           // leave a sub-mode (or the screen, if we came for one pin)
+  void drawList();
+  void drawActions();
+  void drawEdit();
   void drawChannels();
-  bool _picking = false;        // choosing the channel
-  int  _sel = 0;                // form focus: channel / start
+  void drawConfirm(const char* title, const char* line1, const char* line2, const char* ok);
+  int  listRows() const;
+
+  Mode   _mode = LIST;
+  Req    _req = REQ_NONE;
+  int    _req_idx = -1;
+  bool   _direct = false;                    // opened for one pin: back returns to the map
+  bool   _swallow_release = false;           // ignore the lift of the long-press that opened us
+  int    _ord[WP_MAX];                       // display order -> pins index
+  int    _sel = 0, _top = 0, _drag_acc = 0;
+  int    _act = 0;                           // ACTIONS / CHANNEL selection
+  int    _pin = -1;                          // pin being acted on / edited (-1 = new)
+  double _new_lat = 0, _new_lon = 0;
+  char   _name[WP_NAME_MAX + 1];
+  uint8_t _type = WP_PIN;
+  bool   _fresh = false;                     // name is still the default: typing replaces it
+};
+
+// Trails (roadmap 14): past GPS trails on the SD card. Show one on the map, or
+// delete it. Opened from the map menu ("Trails...").
+class TrailsScreen : public Screen {
+public:
+  TrailsScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void leave() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+private:
+  enum Mode : uint8_t { LIST = 0, ACTIONS, CONFIRM_DEL };
+  static constexpr int MAX = 40;
+  void reload();
+  const TrailInfo* cur() const { return (_list && _sel >= 0 && _sel < _n) ? &_list[_sel] : nullptr; }
+  bool isLive(const TrailInfo* t) const;
+  bool isShown(const TrailInfo* t) const;
+  int  nActions() const { return 2; }
+  const char* actionLabel(int i) const;
+  void runAction(int i);
+  void doDelete();
+  void drawList();
+  void drawActions();
+  void drawConfirm();
+  int  listRows() const;
+  Mode _mode = LIST;
+  TrailInfo* _list = nullptr;              // allocated while the screen is open
+  int  _n = 0;
+  bool _sd = true;
+  int  _sel = 0, _top = 0, _act = 0, _drag_acc = 0;
+};
+
+// SOS beacon. Idle: choose where (my position or a map pin) and which channel,
+// see the exact message, then press Start (or Drill). Active: any press stops
+// it. Ended: offer "I am OK". (#25, roadmap #5)
+class SOSScreen : public Screen {
+public:
+  SOSScreen(UITask& u) : Screen(u) {}
+  void request(int pin_idx) { _req_pin = pin_idx; _has_req = true; }   // preset "Where"
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+private:
+  enum Mode : uint8_t { FORM = 0, PICK_WHERE, PICK_CHAN };
+  bool target(double& lat, double& lon, const char*& pin_name) const;   // false = no position
+  void activate(int field);
+  void start(bool drill = false);
+  void endPress(int button);
+  void pick(int list_idx);
+  int  listCount() const;
+  void drawActive();
+  void drawEnded();
+  void drawForm();
+  void drawList();
+  Mode _mode = FORM;
+  int  _sel = 0;                // FORM focus: where / channel / received / start / drill
+  int  _end_sel = 0;            // ended panel: 0 = send "I am OK", 1 = done
+  int  _where = -1;             // -1 = my position, else a pin index
   int  _chan = 0;               // mesh channel index (0 = Public)
-  int  _lsel = 0, _top = 0, _drag_acc = 0;
+  int  _req_pin = -1;
+  bool _has_req = false;
+  int  _lsel = 0, _top = 0, _drag_acc = 0;   // pickers
 };
 
 // ---------------------------------------------------------------- Map download (WiFi)
@@ -456,6 +795,115 @@ private:
   char _filter[20];          // type-to-search text
   int  _flen = 0;
   const char* _status = nullptr;   // e.g. "Connect WiFi first"
+  char _err[48] = {0};       // last download error, shown until the next input
+  int  _confirm = -1;        // row waiting for a second press to download (-1 = none)
+};
+
+// ---------------------------------------------------------------- Battery
+
+class BatteryScreen : public Screen {
+public:
+  BatteryScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override;
+private:
+  int _range = 0;            // graph: 0 = 6 h, 1 = 24 h, 2 = 7 days
+};
+
+// ---------------------------------------------------------------- Time zone picker
+
+class TimeZoneScreen : public Screen {
+public:
+  TimeZoneScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override;
+private:
+  int rows() const;
+  void choose();
+  int _sel = 0, _top = 0;
+};
+
+// ---------------------------------------------------------------- Quick panel (#19)
+
+class QuickScreen : public Screen {
+public:
+  QuickScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void leave() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override;
+private:
+  void activate(int tile);
+  void setSlider(int which, int value, bool save_now);
+  int  sliderValue(int which) const;
+  void flushSave();
+  int  _sel = 0;               // 0..7 tiles, 8 = brightness, 9 = volume
+  int  _col = 0;               // tile column to return to from the sliders
+  int  _drag = -1;             // slider being dragged by touch, -1 = none
+  uint32_t _save_at = 0;       // millis() when a pending slider change gets saved, 0 = none
+};
+
+// ---------------------------------------------------------------- SD backup / restore (#8)
+
+class BackupScreen : public Screen {
+public:
+  // restore=false: "Back up to SD card"; restore=true: "Restore from SD card"
+  BackupScreen(UITask& u, bool restore) : Screen(u), _restore(restore) {}
+  void enter() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  static constexpr int MAX_BK = 20;      // backups listed (the newest ones)
+  static constexpr int MAX_FILES = 12;   // files in one backup
+private:
+  enum Mode : uint8_t { ASK, DONE, LIST, DETAIL, CONFIRM1, CONFIRM2 };
+  enum FileSt : uint8_t { FS_OK = 0, FS_MISSING, FS_SIZE, FS_CRC };
+  struct Entry { char dir[20]; char date[24]; char node[33]; bool complete; };
+  struct FileChk { int8_t item; uint8_t st; uint32_t size, crc; };
+  static constexpr int RES_MAX = MAX_FILES;
+  static constexpr uint32_t CONFIRM_GAP_MS = 600;   // ignore a confirm this soon after the last step
+
+  const char* doBackup();
+  const char* doRestore();
+  void loadList();
+  void openDetail(int idx);
+  void activate();
+  bool cancel();
+  void busy(const char* msg);
+  void addRes(const char* fmt, ...);
+  void drawButtons(const char* ok, uint16_t ok_col);
+  void hint(const char* h);
+
+  const bool _restore;
+  Mode _mode = ASK;
+  int  _btn = 0;                         // 0 = action button, 1 = Cancel
+  uint32_t _shown_ms = 0;                // when the current step appeared
+  char _err[48] = "";
+  // backup result
+  char _folder[20] = "";
+  char _res[RES_MAX][40];
+  int  _nres = 0;
+  // restore list + the backup being looked at
+  Entry _e[MAX_BK];
+  int  _n = 0, _sel = 0, _top = 0, _cur = -1;
+  const char* _list_msg = nullptr;
+  FileChk _f[MAX_FILES];
+  int  _nfiles = 0;
+  bool _ok = false;                      // every file checks out: restore allowed
+  char _ver[24] = "";
+  char _pk[17] = "";
 };
 
 // ---------------------------------------------------------------- WiFi (join a network)
@@ -579,3 +1027,41 @@ private:
   char _status[48] = "Call from Contacts";
 };
 
+
+// ---------------------------------------------------------------- Telemetry
+
+// Contacts -> Telemetry: asks one contact for its sensor readings (battery,
+// position, temperature...) and shows the decoded CayenneLPP reply.
+class TelemetryScreen : public Screen {
+public:
+  TelemetryScreen(UITask& u) : Screen(u) {}
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override;
+
+  void open(const ContactInfo& c);      // pick the contact + send a request
+  void onResponse(const ContactInfo& from, const uint8_t* lpp, uint8_t len);
+
+private:
+  enum State : uint8_t { ST_IDLE = 0, ST_WAIT, ST_GOT, ST_TIMEOUT, ST_FAIL };
+  void request();
+  void checkTimeout();
+  void togglePick(uint8_t perm);        // per-contact "may read mine" flag
+
+  uint8_t  _prefix[6] = {0};
+  char     _name[32] = "";
+  bool     _has_target = false;
+  State    _state = ST_IDLE;
+  char     _err[40] = "";
+  uint32_t _sent_ms = 0;
+  uint32_t _timeout_ms = 20000;
+  bool     _flood = false;
+  uint32_t _got_ms = 0;                 // millis() when the last reply arrived
+  uint32_t _got_epoch = 0;              // local epoch of that reply (0 = clock unset)
+  uint8_t  _lpp[184];                   // last reply (MAX_PACKET_PAYLOAD)
+  uint8_t  _lpp_len = 0;
+  bool     _have_data = false;
+  int      _scroll = 0;                 // first reading row shown
+};
