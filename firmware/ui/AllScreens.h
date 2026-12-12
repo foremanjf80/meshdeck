@@ -120,14 +120,14 @@ private:
   char    _add_name[32] = {0};
 
   // Long-press UI
-  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE };
+  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE, OV_EMOJI };
   Overlay _overlay = OV_NONE;
   int _act_sel = 0;               // actions menu selection
   int _nactions = 0;              // active action count (channel-dependent)
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
   enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO,
-                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE };
-  static const int CA_MAX = 11;
+                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE, CA_EMOJI };
+  static const int CA_MAX = 12;
   uint8_t _act_ids[CA_MAX];
   int buildActionList(const char* labels[CA_MAX]);
 
@@ -147,6 +147,22 @@ private:
   bool infoCanResend();
   void infoCopy();                      // c: copy the message text (paste from Quick messages)
   void infoStep(int dir);               // trackball: older (-1) / newer (+1) message
+  // Emoji picker: Alt+E, the smiley in the message bar or Chat actions >
+  // Insert emoji puts one in the message; e in Message info reacts with one.
+  bool _emo_react = false;              // picking a reaction for _info_idx
+  int  _emo_sel = 0;                    // selected cell
+  int  _emo_top = 0;                    // first visible row
+  void openEmoji(bool react);
+  void closeEmoji();
+  void drawEmojiPicker();
+  int  emojiHead();                     // cells in the top row (recent / quick), 0 = none
+  int  emojiCells();
+  int  emojiAt(int cell);               // bitmap index, or -1 for an empty cell
+  void emojiMove(int d);
+  void emojiChoose(int cell, bool keep_open);
+  bool insertEmoji(int idx);
+  bool infoCanReact();
+  int  composeLimit();                  // bytes the message box may hold (MeshCore limit)
   int  cannedRows();                    // quick messages rows (+1 Paste row when copied)
   void pickCanned(int row);
   int  newestOut(bool failed_only);     // newest outgoing msg index in this thread, or -1
