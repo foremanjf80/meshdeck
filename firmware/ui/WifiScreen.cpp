@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "../DeckLink.h"
 #include <helpers/TxtDataHelpers.h>
 #include <WiFi.h>
 
@@ -67,8 +68,12 @@ void WifiScreen::draw() {
   c.print(ws == 2 ? "Connected" : ws == 1 ? "Connecting..." : "Not connected");
   c.setTextSize(1);
   if (ws == 2) {
-    char ip[28];
-    snprintf(ip, sizeof(ip), "IP %s", WiFi.localIP().toString().c_str());
+    char ip[48];
+    if (DeckLink::runningMode() == DeckLink::LINK_WIFI)   // companion app over WiFi
+      snprintf(ip, sizeof(ip), "IP %s   app link port %u", WiFi.localIP().toString().c_str(),
+               (unsigned)DeckLink::WIFI_PORT);
+    else
+      snprintf(ip, sizeof(ip), "IP %s", WiFi.localIP().toString().c_str());
     c.setTextColor(C_FG_FAINT);
     c.setCursor(14, STATUS_H + 32);
     c.print(ip);

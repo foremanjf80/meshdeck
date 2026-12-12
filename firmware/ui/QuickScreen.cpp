@@ -2,6 +2,7 @@
 #include "BatteryLog.h"
 #include "Notify.h"
 #include "../MyMesh.h"
+#include "../DeckLink.h"
 
 /*
  * Quick panel (#19): the settings people change most, on one screen.
@@ -184,7 +185,9 @@ static void tileState(UITask& ui, int t, char* v, size_t n, uint16_t& col, bool&
       break;
     }
     case QT_BT:
-      if (!ui.bluetoothOn())         snprintf(v, n, "Off");
+      if (DeckLink::runningMode() != DeckLink::LINK_BLE)   // app on USB / WiFi instead
+        snprintf(v, n, "Off (%s)", DeckLink::modeName(DeckLink::runningMode()));
+      else if (!ui.bluetoothOn())    snprintf(v, n, "Off");
       else if (ui.bluetoothLinked()) { snprintf(v, n, "App linked"); col = C_GREEN; on = true; }
       else                           { snprintf(v, n, "On"); col = C_GREEN; on = true; }
       break;
