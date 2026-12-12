@@ -134,8 +134,9 @@ private:
   int _nactions = 0;              // active action count (channel-dependent)
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
   enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO,
-                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE, CA_FILTER, CA_MARK_UNREAD, CA_ALL_READ };
-  static const int CA_MAX = 14;
+                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE, CA_FILTER, CA_MARK_UNREAD, CA_ALL_READ,
+                          CA_REGION };
+  static const int CA_MAX = 15;
   uint8_t _act_ids[CA_MAX];
   int buildActionList(const char* labels[CA_MAX]);
   int _act_top = 0;               // first visible row when the menu scrolls

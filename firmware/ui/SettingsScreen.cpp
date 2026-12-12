@@ -6,11 +6,12 @@
 #include "LockScreen.h"
 #include "SosAlerts.h"
 #include "Notify.h"
+#include "Scopes.h"
 #include <helpers/TxtDataHelpers.h>
 #include <string.h>
 
 enum SetItem : int {
-  SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_POWER, SI_PRESET,
+  SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_REGION, SI_REGIONASK, SI_POWER, SI_PRESET,
   SI_BRIGHT, SI_KBLIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_LOCK, SI_LOCKPIN, SI_SOUND, SI_VOL, SI_QUIET, SI_NOTIFY,
 #ifdef MESHDECK_BETA
   SI_VOICETEST,
@@ -24,7 +25,7 @@ enum SetItem : int {
 };
 
 static const char* LABELS[SI_COUNT] = {
-  "Node name", "Frequency (MHz)", "Spreading factor", "Bandwidth (kHz)", "Coding rate", "Path mode", "TX power (dBm)", "Radio preset setup",
+  "Node name", "Frequency (MHz)", "Spreading factor", "Bandwidth (kHz)", "Coding rate", "Path mode", "Region (flood scope)", "Find regions (repeaters)", "TX power (dBm)", "Radio preset setup",
   "Brightness", "Keyboard light", "Screen timeout (s)", "Time zone", "Always-on clock", "Lock screen", "Lock PIN", "Sounds", "Volume", "Quiet now", "Notifications",
 #ifdef MESHDECK_BETA
   "Voice self-test",
@@ -132,13 +133,13 @@ static bool isSubMenuItem(int i) {
 
 static bool isTextItem(int i) {
   return i == SI_NAME || i == SI_FREQ || i == SI_MANLAT || i == SI_MANLON ||
-         i == SI_WIFISSID || i == SI_WIFIPASS;
+         i == SI_WIFISSID || i == SI_WIFIPASS || i == SI_REGION;
 }
 
 // rows whose value steps up/down with left/right (not plain on/off toggles)
 static bool isStepItem(int i) {
   switch (i) {
-    case SI_SF: case SI_BW: case SI_CR: case SI_PATHMODE: case SI_POWER:
+    case SI_SF: case SI_BW: case SI_CR: case SI_PATHMODE: case SI_REGION: case SI_POWER:
     case SI_BRIGHT: case SI_KBLIGHT: case SI_TIMEOUT: case SI_TZ: case SI_VOL: case SI_TOUCHMAP:
     case SI_TBSPEED: case SI_ADVINT: case SI_ADVMOVE: case SI_ROOMTRIES: case SI_DMRETRY: case SI_SOSSTOP:
       return true;
@@ -210,6 +211,12 @@ void SettingsScreen::draw() {
         strcpy(v, PM[p->path_hash_mode <= 2 ? p->path_hash_mode : 0]);
         break;
       }
+      case SI_REGION: {
+        const char* rn = Scopes::defaultName(ui);
+        if (rn[0]) ellipsize(v, 18, rn); else strcpy(v, "none");
+        break;
+      }
+      case SI_REGIONASK: if (Scopes::knownCount()) snprintf(v, sizeof(v), "%d known  >", Scopes::knownCount()); else strcpy(v, ">"); break;
       case SI_POWER:   snprintf(v, sizeof(v), "%d", p->tx_power_dbm); break;
       case SI_BRIGHT:  snprintf(v, sizeof(v), "%d%%", (ui.set.brightness * 10 + 127) / 255 * 10); break;
       case SI_KBLIGHT: if (ui.set.kb_light) snprintf(v, sizeof(v), "%d%%", ui.set.kb_light * 25); else strcpy(v, "off"); break;
@@ -332,6 +339,9 @@ void SettingsScreen::draw() {
     c.print(dbg);
   }
   else if (item == SI_PATHMODE) c.print("L/R=change  must match your local mesh");
+  else if (item == SI_REGION) c.print(_touch_hint ? "tap < > = known names  tap again=type one"
+                                                  : "L/R=known names  enter=type one (empty=none)");
+  else if (item == SI_REGIONASK) c.print("asks up to 3 repeaters which regions they serve");
   else if (item == SI_TZ) c.print(ui.set.tz_zone ? "enter=choose a zone" : "enter=choose a zone  L/R=offset");
   else if (item == SI_LOCK) c.print("L/R=off / no PIN / with PIN  0 on Home locks");
   else if (item == SI_LOCKPIN) c.print("enter=set a 4-digit PIN (turns PIN lock on)");
@@ -366,6 +376,10 @@ void SettingsScreen::adjust(int dir) {
     case SI_SF:    p->sf = constrain(p->sf + dir, 7, 12); radio = true; break;
     case SI_CR:    p->cr = constrain(p->cr + dir, 5, 8); radio = true; break;
     case SI_PATHMODE: p->path_hash_mode = constrain(p->path_hash_mode + dir, 0, 2); break;
+    case SI_REGION:                 // MeshCore's default scope (saved with the prefs)
+      Scopes::stepDefault(ui, dir);
+      if (!Scopes::knownCount()) ui.toast("No regions known yet: Enter to type one", C_YELLOW);
+      return;
     case SI_POWER: p->tx_power_dbm = constrain(p->tx_power_dbm + dir, 1, 22); radio = true; break;
     case SI_BW: {
       static const float BWS[] = { 62.5f, 125.0f, 250.0f, 500.0f };
@@ -559,6 +573,17 @@ void SettingsScreen::select() {
       snprintf(_edit, sizeof(_edit), "%.5f", ui.set.man_lon / 1000000.0);
       _elen = strlen(_edit);
       break;
+    case SI_REGION:
+      _editing = true;
+      StrHelper::strncpy(_edit, Scopes::defaultName(ui), sizeof(_edit));
+      _elen = strlen(_edit);
+      break;
+    case SI_REGIONASK: {
+      int n = Scopes::ask(ui);
+      ui.toast(n ? "Asking repeaters for their regions..." : "No repeater contacts to ask",
+               n ? C_ACCENT : C_YELLOW);
+      break;
+    }
     case SI_PRESET:
       ui.go(SCR_ONBOARD);
       break;
@@ -695,6 +720,22 @@ void SettingsScreen::applyEdit() {
       break;
     case SI_MANLON: {
       ui.setManualPos(ui.set.man_lat / 1000000.0, atof(_edit));
+      break;
+    }
+    case SI_REGION: {
+      char nm[Scopes::NAME_LEN];
+      if (_elen == 0) {
+        Scopes::setDefault(ui, "");
+        ui.toast("Region off: floods go everywhere");
+      } else if (Scopes::clean(_edit, nm, sizeof(nm))) {
+        Scopes::setDefault(ui, nm);
+        char t[48];
+        snprintf(t, sizeof(t), "Floods now scoped to %s", nm);
+        ui.toast(t, C_GREEN);
+      } else {
+        ui.toast("Bad region name (letters, digits, -)", C_RED);
+        return;                     // keep editing
+      }
       break;
     }
     case SI_WIFISSID:
