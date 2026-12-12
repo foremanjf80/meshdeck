@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck nightly</h1>
-  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.0.0_261211-nightly, built 11 Dec 2026</p>
+  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.0.0_261211c-nightly, built 11 Dec 2026</p>
 
   <a class="roadmap" href="https://meshdeck-os.github.io/meshdeck/">
     <span class="rm-k">Recommended for most people</span>
@@ -77,8 +77,10 @@
   <p class="goal">The <a href="roadmap/"><strong>roadmap</strong></a> shows every feature with screenshots and its pull request, the <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through each one, and the <a href="testplan/"><strong>test plan</strong></a> has 52 checks whose results you can post on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
 
   <h2>What's in this nightly</h2>
-  <p>1.0.0_261211-nightly is official MeshDeck's main branch (as of #80) plus:</p>
+  <p>1.0.0_261211c-nightly is official MeshDeck's main branch (as of #80) plus:</p>
   <ul>
+    <li><strong>Finger scrolling on every long list:</strong> drag to scroll Channels, Contacts, Repeaters (list, scan answers, Neighbours), Traffic, Time zone, Heard, Restore from SD, Map download, the WiFi network picker, Telemetry, the Terminal log and the Trace picker, like Settings already does. Taps work as before.</li>
+    <li><strong>Remote screen stays on:</strong> once you turn it on in WiFi, it comes back by itself after a restart or a WiFi drop, until you turn it off. It has no password, so only keep it on at home.</li>
     <li><strong>GPS serial speed auto-detect:</strong> at start-up the T-Deck finds the GPS module's speed (38400, or 9600 for modules such as the CYPHER-M8K), in both builds, so GPS works on boards that need 9600.</li>
     <li><strong>Voice self-test</strong> (voice build only): Settings &rarr; Voice self-test records 3 s in the Codec2 mode you choose (700C to 3200, or Raw to hear the microphone alone), plays it back and shows the airtime, without transmitting. The microphone gain can be stepped with G.</li>
   </ul>
@@ -120,7 +122,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261211-nightly. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261211c-nightly. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
 
   <h2>Going back to official MeshDeck</h2>
   <p>Open the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>, choose Upgrade and <strong>leave "Erase device" unticked</strong>: your node, contacts, channels and messages carry over. Without a cable, install its <a href="https://meshdeck-os.github.io/meshdeck/meshdeck.bin">meshdeck.bin</a> from Settings &rarr; Update firmware.</p>
@@ -192,11 +194,11 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-nightly-full.bin">meshdeck-nightly-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>2770cb381e1a356e3437b603c27344bdf73b645d6b1c026d4ff6d345a9e2673c</code></span></li>
+      <span class="small">SHA-256 <code>74efc4904d84631495218a4bcb9104409e0631bdf2d4a9bf6405f5f009ee4a38</code></span></li>
     <li><a href="meshdeck-nightly.bin">meshdeck-nightly.bin</a>: the app only, to install without a cable. Settings &rarr; Update firmware, then open the address it shows in a browser on the same WiFi, or copy the file to the SD card as <code>/firmware.bin</code> and press S.<br>
-      <span class="small">SHA-256 <code>b6d65b0f081ec1f3460a80cc1ca91aa7ca5831ef3dd1bf049f166acd86087283</code></span></li>
+      <span class="small">SHA-256 <code>cdf638b2d86038997dd548a31926169f209f8f00bf5701407abdb55fb531ea84</code></span></li>
     <li><a href="meshdeck-nightly-beta-full.bin">meshdeck-nightly-beta-full.bin</a> and <a href="meshdeck-nightly-beta.bin">meshdeck-nightly-beta.bin</a>: the same two files for the voice (beta) build.<br>
-      <span class="small">SHA-256 <code>d0eaeb12aaafb705583e55c5a7d0b98e76025899d17652d97ec90769e8d38491</code> (full) and <code>b781854f0b0d1a4fb2688fc73d41ab040ddc0a1eb0640e9463a48ac53e53d8cb</code> (app)</span></li>
+      <span class="small">SHA-256 <code>6ee8221303285215df9b758f2f33fba031dc9d4b0a96ad9d1154ba17c1a5a157</code> (full) and <code>bda58a7f61da857373c43e8b6c5838ff96a380742ffba7ea6d982f84d8c0d736</code> (app)</span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/nightly"><code>nightly</code></a> on foremanjf80/meshdeck. Both builds come from the same source; the voice build is the <code>MeshDeck_TDeck_868_beta</code> environment. It includes the Codec2 speech codec, which is LGPL-2.1: its source and licence are in <a href="https://github.com/foremanjf80/meshdeck/tree/nightly/firmware/codec2"><code>firmware/codec2</code></a>.</li>
   </ul>
 </main>

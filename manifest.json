@@ -1,6 +1,6 @@
 {
-  "name": "MeshDeck nightly 1.0.0_261211-nightly",
-  "version": "1.0.0_261211-nightly",
+  "name": "MeshDeck nightly 1.0.0_261211c-nightly",
+  "version": "1.0.0_261211c-nightly",
   "new_install_prompt_erase": true,
   "builds": [
     {
