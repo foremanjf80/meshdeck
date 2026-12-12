@@ -3,7 +3,9 @@
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/TxtDataHelpers.h>
 
-#define RP_ROW_H 28
+// name line + status line; taller at Large / Huge text (28 at Normal)
+static int rpRowH() { return 12 + 8 * txtList() + 8 * txtSub(); }
+#define RP_ROW_H (rpRowH())
 #define RP_TOP (STATUS_H + 4)
 #define RP_FOOTER 28
 #define RP_VIS ((SCREEN_H - RP_TOP - RP_FOOTER) / RP_ROW_H)
@@ -408,12 +410,17 @@ void RepeatersScreen::draw() {
 
     // Leave room on the right for status chips (ON / AUTO / KEY)
     const int chip_w = 78;
+    const int ls = txtList(), ss = txtSub();
     c.setTextColor(sel ? C_FG : C_FG_DIM);
     c.setCursor(12, y + 3);
     {
       char name[22];
-      ellipsize(name, sizeof(name), _names[i]);
+      int nmax = (SCREEN_W - 12 - chip_w - 6) / (6 * ls) + 1;
+      if (nmax > (int)sizeof(name)) nmax = sizeof(name);
+      ellipsize(name, nmax, _names[i]);
+      c.setTextSize(ls);
       c.print(name);
+      c.setTextSize(1);
     }
 
     ContactInfo* live = ui.mesh->lookupContactByPubKey(_prefixes[i], 6);
@@ -432,20 +439,30 @@ void RepeatersScreen::draw() {
     //   2) rooms: auto-login preference; repeaters: key saved only
     bool logged_in = connected || sess_ok;
     c.setTextColor(C_FG_FAINT);
-    c.setCursor(12, y + 15);
+    c.setCursor(12, y + 3 + 8 * ls + 4);         // y + 15 at Normal
     const char* kind = is_room ? "room" : "rpt";
+    char st[48];
     if (logged_in && auto_on)
-      c.printf("%s | LOGGED IN | auto on", kind);
+      snprintf(st, sizeof(st), "%s | LOGGED IN | auto on", kind);
     else if (logged_in && has_key)
-      c.printf("%s | LOGGED IN | key", kind);
+      snprintf(st, sizeof(st), "%s | LOGGED IN | key", kind);
     else if (logged_in)
-      c.printf("%s | LOGGED IN", kind);
+      snprintf(st, sizeof(st), "%s | LOGGED IN", kind);
     else if (auto_on)
-      c.printf("%s | not in | auto on", kind);
+      snprintf(st, sizeof(st), "%s | not in | auto on", kind);
     else if (has_key)
-      c.printf("%s | not in | key saved", kind);
+      snprintf(st, sizeof(st), "%s | not in | key saved", kind);
     else
-      c.printf("%s | not in | last %s", kind, ago);
+      snprintf(st, sizeof(st), "%s | not in | last %s", kind, ago);
+    if (ss > 1) {
+      char sh[48];
+      ellipsize(sh, (SCREEN_W - 12 - 6) / (6 * ss) + 1, st);
+      c.setTextSize(ss);
+      c.print(sh);
+      c.setTextSize(1);
+    } else {
+      c.print(st);
+    }
 
     // Chips (right -> left). Always show session chip; AUTO only for rooms.
     //   IN   = currently logged in (this boot / keep-alive)
@@ -485,7 +502,6 @@ void RepeatersScreen::draw() {
       c.setCursor(cx + 3, y + 9);
       c.print(lab);
     }
-    (void)chip_w;
   }
 
   c.setTextColor(C_FG_FAINT);

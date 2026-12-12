@@ -386,12 +386,16 @@ void HomeScreen::draw() {
     c.setTextColor(C_BG);
     c.setCursor(gx + 8, gy + 5);
     c.write(APPS[a].glyph);
-    c.setTextSize(1);
+    // Large / Huge text: double-height labels (a 3-wide grid has no room
+    // for double width)
+    const bool tall = txtList() > 1;
+    c.setTextSize(1, tall ? 2 : 1);
     c.setTextColor(sel ? C_FG : C_FG_DIM);
-    c.setCursor(gx + 28, gy + 9);
+    c.setCursor(gx + 28, tall ? gy + 4 : gy + 9);
     c.print(APPS[a].label);
+    c.setTextSize(1);
     if (!_edit && tileLetter(a))   // underline = press this letter (#31)
-      c.drawFastHLine(gx + 28, gy + 18, 5, *APPS[a].color);
+      c.drawFastHLine(gx + 28, tall ? gy + 21 : gy + 18, 5, *APPS[a].color);
     // unread badge on chat
     if (!_edit && APPS[a].scr == SCR_CHAT) {
       int u = ui.unreadBadgeCount();
@@ -550,7 +554,9 @@ void HomeScreen::enter() {
 // ---------------------------------------------------------------- All apps (#28)
 
 #define AL_Y      (STATUS_H + 3)
-#define AL_RH     22
+// row height follows the text size (22 at Normal)
+static int alRowH() { return 14 + 8 * txtList(); }
+#define AL_RH     (alRowH())
 #define AL_ROWS   ((SCREEN_H - AL_Y - 14) / AL_RH)
 #define AL_TOG_W  76
 #define AL_TOG_X  (SCREEN_W - AL_TOG_W - 10)
@@ -606,15 +612,17 @@ void AppsScreen::draw() {
     bool sel = row == _sel, home = !g_off[a];
     c.fillRoundRect(6, y, SCREEN_W - 12, AL_RH - 3, 4, sel ? C_BG_RAISED : C_BG);
     if (sel) c.drawRoundRect(6, y, SCREEN_W - 12, AL_RH - 3, 4, *APPS[a].color);
-    c.fillRoundRect(12, y + 1, 17, 17, 4, *APPS[a].color);
+    const int ls = txtList(), dy = 4 * (ls - 1);   // centre in a taller row
+    c.fillRoundRect(12, y + 1 + dy, 17, 17, 4, *APPS[a].color);
     c.setTextSize(2);
     c.setTextColor(C_BG);
-    c.setCursor(15, y + 2);
+    c.setCursor(15, y + 2 + dy);
     c.write(APPS[a].glyph);
-    c.setTextSize(1);
+    c.setTextSize(ls);
     c.setTextColor(sel ? C_FG : C_FG_DIM);
-    c.setCursor(38, y + 6);
+    c.setCursor(38, y + 6);                  // centred at any size
     c.print(APPS[a].label);
+    c.setTextSize(1);
     // on-Home toggle
     int ty = y + 2, th = AL_RH - 7;
     if (home) {

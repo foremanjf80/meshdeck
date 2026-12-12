@@ -39,7 +39,10 @@ static const char* LABELS[SI_COUNT] = {
   "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware", "About"
 };
 
-#define S_ROW_H 18
+// Row height follows the text size (Settings > Display). At Large / Huge the
+// label gets its own line and the value goes on a second line under it.
+static int sRowH() { return txtList() == 1 ? 18 : 10 + 16 + 8 * txtSub(); }   // 18 / 34 / 42
+#define S_ROW_H (sRowH())
 #define S_FILT_H 18
 #define S_TOP (STATUS_H + 1 + S_FILT_H)
 #define S_VIS ((SCREEN_H - S_TOP - 14) / S_ROW_H)
@@ -191,6 +194,9 @@ void SettingsScreen::draw() {
   if (_sel >= _top + S_VIS) _top = _sel - S_VIS + 1;
 
   NodePrefs* p = ui.prefs;
+  const int ls = txtList();
+  const bool two = ls > 1;                 // label line + value line
+  const int vs = two ? txtSub() : 1;       // value text size
   for (int fi = _top; fi < _fn && fi < _top + S_VIS; fi++) {
     int i = _fmap[fi];
     int y = S_TOP + (fi - _top) * S_ROW_H;
@@ -198,7 +204,10 @@ void SettingsScreen::draw() {
     if (sel) c.fillRoundRect(2, y - 1, SCREEN_W - 4, S_ROW_H - 1, 4, C_BG_RAISED);
     c.setTextColor(isSubMenuItem(i) ? C_CYAN : (sel ? C_FG : C_FG_DIM));
     c.setCursor(8, y + 4);
+    c.setTextSize(ls);
     c.print(LABELS[i]);
+    c.setTextSize(1);
+    const int vy = two ? y + 4 + 8 * ls + 2 : y + 4;   // value text top
 
     char v[40] = "";
     switch (i) {
@@ -282,36 +291,40 @@ void SettingsScreen::draw() {
 
     if (_editing && fi == _sel) {
       _edit[_elen] = 0;
-      c.fillRect(SCREEN_W - 130, y, 126, S_ROW_H - 2, C_BG);
-      c.drawRect(SCREEN_W - 130, y, 126, S_ROW_H - 2, C_ACCENT);
+      const int ey = vy - 4;               // edit box (1x text) on the value line
+      c.fillRect(SCREEN_W - 130, ey, 126, 16, C_BG);
+      c.drawRect(SCREEN_W - 130, ey, 126, 16, C_ACCENT);
       c.setTextColor(C_YELLOW);
-      c.setCursor(SCREEN_W - 124, y + 4);
+      c.setCursor(SCREEN_W - 124, ey + 4);
       c.print(_edit);
-      c.fillRect(SCREEN_W - 124 + _elen * 6 + 1, y + 3, 2, 10, C_ACCENT);
+      c.fillRect(SCREEN_W - 124 + _elen * 6 + 1, ey + 3, 2, 10, C_ACCENT);
       if (ui.symShift()) {          // number/symbol layer active
         c.setTextColor(C_CYAN);
-        c.setCursor(SCREEN_W - 26, y + 4);
+        c.setCursor(SCREEN_W - 26, ey + 4);
         c.print("123");
       }
     } else {
-      int vx = SCREEN_W - 8 - strlen(v) * 6;
+      c.setTextSize(vs);
+      const int cw = 6 * vs;
+      int vx = SCREEN_W - 8 - strlen(v) * cw;
       if (sel && isStepItem(i)) {
         // "<" and ">" mark the tap zones; drawn only if they clear the label
         // and the (shifted) value text
-        const int lx = S_VAL_X + 4, rx = SCREEN_W - 14;
-        int svx = rx - 6 - strlen(v) * 6;
-        if (8 + (int)strlen(LABELS[i]) * 6 + 4 <= lx && svx >= lx + 12) {
+        const int lx = S_VAL_X + 4, rx = SCREEN_W - 8 - cw;
+        int svx = rx - cw - strlen(v) * cw;
+        if ((two || 8 + (int)strlen(LABELS[i]) * 6 + 4 <= lx) && svx >= lx + 2 * cw) {
           c.setTextColor(C_FG_DIM);
-          c.setCursor(lx, y + 4);
+          c.setCursor(lx, vy);
           c.print("<");
-          c.setCursor(rx, y + 4);
+          c.setCursor(rx, vy);
           c.print(">");
           vx = svx;
         }
       }
       c.setTextColor(sel ? C_ACCENT : C_FG_FAINT);
-      c.setCursor(vx, y + 4);
+      c.setCursor(vx, vy);
       c.print(v);
+      c.setTextSize(1);
     }
   }
 

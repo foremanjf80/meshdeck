@@ -81,9 +81,11 @@ void LineEdit::set(const char* s) {
 }
 
 void LineEdit::draw(Adafruit_GFX& g, int x, int y, int w, uint16_t fg, uint16_t caret_col,
-                    uint16_t mark_col, bool caret) {
+                    uint16_t mark_col, bool caret, int scale) {
   fixup();
-  int vis = w / 6;
+  if (scale < 1) scale = 1;
+  const int cw = 6 * scale;                   // character cell width
+  int vis = w / cw;
   if (vis < 1) vis = 1;
   // keep the cursor inside the window...
   while (chars(buf, view, cur) > vis) {
@@ -98,7 +100,7 @@ void LineEdit::draw(Adafruit_GFX& g, int x, int y, int w, uint16_t fg, uint16_t 
     view = p;
   }
 
-  g.setTextSize(1);
+  g.setTextSize(scale);
   g.setTextWrap(false);
   g.setTextColor(fg);
   int k = 0, p = view;
@@ -110,26 +112,30 @@ void LineEdit::draw(Adafruit_GFX& g, int x, int y, int w, uint16_t fg, uint16_t 
     } else if (ch < 0x20 || ch > 0x7E) {
       ch = ' ';
     }
-    g.setCursor(x + k * 6, y);
+    g.setCursor(x + k * cw, y);
     g.write(ch);
     k++;
   }
+  g.setTextSize(1);
   g.setTextColor(mark_col);
-  if (view > 0) { g.setCursor(x - 7, y); g.write('<'); }
-  if (p < len)  { g.setCursor(x + w + 1, y); g.write('>'); }
+  const int my = y + 4 * (scale - 1);         // marks: 1x, centred on the line
+  if (view > 0) { g.setCursor(x - 7, my); g.write('<'); }
+  if (p < len)  { g.setCursor(x + w + 1, my); g.write('>'); }
 
   if (caret) {
     // I-beam in the 1 px gap between characters; the serifs sit above and
     // below the glyph rows so they never cover a letter.
-    const int cx = x + chars(buf, view, cur) * 6 - 1;
-    g.drawFastVLine(cx, y - 2, 12, caret_col);
+    const int cx = x + chars(buf, view, cur) * cw - 1;
+    const int h = 8 * scale;
+    g.drawFastVLine(cx, y - 2, h + 4, caret_col);
     g.drawFastHLine(cx - 1, y - 2, 3, caret_col);
-    g.drawFastHLine(cx - 1, y + 9, 3, caret_col);
+    g.drawFastHLine(cx - 1, y + h + 1, 3, caret_col);
   }
 }
 
-int LineEdit::hit(int x0, int x) const {
-  int k = (x - x0 + 3) / 6;
+int LineEdit::hit(int x0, int x, int scale) const {
+  if (scale < 1) scale = 1;
+  int k = (x - x0 + 3 * scale) / (6 * scale);
   if (k < 0) k = 0;
   int p = view;
   while (k > 0 && p < len) {

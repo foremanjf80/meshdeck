@@ -2706,17 +2706,52 @@ void UITask::drawAll() {
   // toast popup overlays everything
   if (_toast_until && millis() < _toast_until && _toast[0]) {
     GFXcanvas16& c = cv();
-    int w = strlen(_toast) * 6 + 20;
-    if (w > SCREEN_W - 10) w = SCREEN_W - 10;
-    int x = (SCREEN_W - w) / 2;
-    c.fillRoundRect(x, 24, w, 22, 8, C_BG_RAISED);
-    c.drawRoundRect(x, 24, w, 22, 8, _toast_color);
-    c.setTextSize(1);
-    c.setTextColor(C_FG);
-    c.setCursor(x + 10, 31);
-    char t[52];
-    ellipsize(t, (w - 16) / 6 + 1 > 51 ? 51 : (w - 16) / 6 + 1, _toast);
-    c.print(t);
+    const int ts = txtRead();
+    if (ts == 1) {                         // Normal text: one line, as always
+      int w = strlen(_toast) * 6 + 20;
+      if (w > SCREEN_W - 10) w = SCREEN_W - 10;
+      int x = (SCREEN_W - w) / 2;
+      c.fillRoundRect(x, 24, w, 22, 8, C_BG_RAISED);
+      c.drawRoundRect(x, 24, w, 22, 8, _toast_color);
+      c.setTextSize(1);
+      c.setTextColor(C_FG);
+      c.setCursor(x + 10, 31);
+      char t[52];
+      ellipsize(t, (w - 16) / 6 + 1 > 51 ? 51 : (w - 16) / 6 + 1, _toast);
+      c.print(t);
+    } else {
+      // Large / Huge: wrap at spaces onto up to 4 lines
+      const int cw = 6 * ts, lh = 8 * ts + 3;
+      const int per = (SCREEN_W - 10 - 20) / cw;          // characters a line
+      const char* starts[4];
+      int lens[4], nl = 0, widest = 0;
+      const char* p = _toast;
+      while (*p && nl < 4) {
+        int n = (int)strlen(p);
+        if (n > per) {
+          n = per;
+          while (n > 0 && p[n] != ' ') n--;               // last space that fits
+          if (n == 0) n = per;                            // one long word: cut it
+        }
+        starts[nl] = p;
+        lens[nl] = n;
+        if (n > widest) widest = n;
+        nl++;
+        p += n;
+        while (*p == ' ') p++;
+      }
+      const int w = widest * cw + 20, h = nl * lh + 11;
+      const int x = (SCREEN_W - w) / 2;
+      c.fillRoundRect(x, 24, w, h, 8, C_BG_RAISED);
+      c.drawRoundRect(x, 24, w, h, 8, _toast_color);
+      c.setTextSize(ts);
+      c.setTextColor(C_FG);
+      for (int i = 0; i < nl; i++) {
+        c.setCursor(x + 10, 24 + 7 + i * lh);
+        for (int k = 0; k < lens[i]; k++) c.write(starts[i][k]);
+      }
+      c.setTextSize(1);
+    }
   }
 
 #ifdef MESHDECK_BETA

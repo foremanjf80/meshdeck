@@ -3,7 +3,9 @@
 #include <helpers/AdvertDataHelpers.h>
 #include <string.h>
 
-#define ROW_H 24
+// Row: name line + path/age line, taller at Large / Huge text (24 at Normal)
+static int rowH() { return 8 + 8 * txtList() + 8 * txtSub(); }
+#define ROW_H (rowH())
 #define FILT_H    18
 #define LIST_TOP  (STATUS_H + 1 + FILT_H)
 #define VISIBLE ((SCREEN_H - LIST_TOP) / ROW_H)
@@ -158,11 +160,17 @@ void ContactsScreen::draw() {
             ct.type == ADV_TYPE_ROOM     ? "O" :
             ct.type == ADV_TYPE_SENSOR   ? "S" : "");
 
+    const int ls = txtList(), ss = txtSub();
+    const int iy = y + 3 + 8 * ls + 2;          // second line (y + 13 at Normal)
     c.setTextColor(sel ? C_FG : C_FG_DIM);
     char nm[26];
-    ellipsize(nm, sizeof(nm), ct.name);
+    int nmax = (SCREEN_W - 24 - 22) / (6 * ls) + 1;   // chars that fit, + NUL
+    if (nmax > (int)sizeof(nm)) nmax = sizeof(nm);
+    ellipsize(nm, nmax, ct.name);
     c.setCursor(24, y + 3);
+    c.setTextSize(ls);
     c.print(nm);
+    c.setTextSize(1);
 
     char info[48];
     char ago[8];
@@ -182,18 +190,28 @@ void ContactsScreen::draw() {
                (unsigned)hops, hops == 1 ? "" : "s", ago);
     }
     c.setTextColor(C_FG_FAINT);
-    c.setCursor(24, y + 13);
-    c.print(info);
+    c.setCursor(24, iy);
+    c.setTextSize(ss);
+    if (ss > 1) {                                // keep clear of the markers
+      char sh[48];
+      ellipsize(sh, (SCREEN_W - 24 - 70) / (6 * ss) + 1, info);
+      c.print(sh);
+    } else {
+      c.print(info);
+    }
+    c.setTextSize(1);
 
+    // markers: mid-row at Normal, on the second line when the name is big
+    const int my = ls == 1 ? y + 8 : iy + 4 * (ss - 1);
     if (ui.contactBlocked(ct.id.pub_key)) {   // #6
       c.setTextColor(C_RED);
-      c.setCursor(SCREEN_W - 20 - 8 * 6, y + 8);
+      c.setCursor(SCREEN_W - 20 - 8 * 6, my);
       c.print("blocked");
     }
 
     if (ct.gps_lat || ct.gps_lon) {
       c.setTextColor(C_GREEN);
-      c.setCursor(SCREEN_W - 20, y + 8);
+      c.setCursor(SCREEN_W - 20, my);
       c.print("*");
     }
   }
