@@ -1,6 +1,7 @@
 #include "UITask.h"
 #include "../Battery.h"
 #include "../MyMesh.h"
+#include "../DeckLink.h"
 #include "AllScreens.h"
 #include "TimeZones.h"
 #include "BatteryLog.h"
@@ -345,7 +346,13 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
 
   // Bluetooth companion: main.cpp starts it; turn it back off if the user
   // switched it off in the Quick panel (#19)
-  if (!loadBluetoothOn() && _serial) {
+  if (DeckLink::runningMode() != DeckLink::LINK_BLE) {
+    // companion app on USB or WiFi instead (Settings -> Companion link)
+    if (DeckLink::runningMode() == DeckLink::LINK_USB)
+      termLog(C_TERM_SYS, "app link: USB (no debug log on USB in this mode)");
+    else
+      termLog(C_TERM_SYS, "app link: WiFi, TCP port %u, NO password", (unsigned)DeckLink::WIFI_PORT);
+  } else if (!loadBluetoothOn() && _serial) {
     _serial->disable();
     termLog(C_TERM_SYS, "bluetooth: off (turn on in the Quick panel)");
   }
@@ -2348,8 +2355,9 @@ void UITask::loop() {
     if (_remote_on) stopRemoteScreen();
   }
 
-  // USB serial -> terminal commands
-  while (Serial.available()) {
+  // USB serial -> terminal commands (none with the app on USB: 'Serial' is
+  // not started then, and available() is -1, not 0)
+  while (Serial.available() > 0) {
     char ch = Serial.read();
     if (ch == '\n' || ch == '\r') {
       if (_ser_len > 0) {
@@ -2366,6 +2374,7 @@ void UITask::loop() {
   // 1 Hz tick for clocks etc
   if (millis() - _last_tick > 1000) {
     _last_tick = millis();
+    noteAppLink();
     // Stuck login pending: free UI so ENTER on password can work again
     if (_login_pending_valid && _login_pending_ms &&
         (int32_t)(millis() - _login_pending_ms) > (int32_t)LOGIN_PENDING_TIMEOUT_MS) {
@@ -3468,10 +3477,32 @@ bool UITask::loadBluetoothOn() {
   return s != "ble=0";
 }
 
-bool UITask::bluetoothOn() const { return _serial && _serial->isEnabled(); }
-bool UITask::bluetoothLinked() const { return _serial && _serial->isEnabled() && _serial->isConnected(); }
+// With the companion app on USB or WiFi, the Bluetooth radio is not running
+// and the Quick panel's Bluetooth tile says so instead of switching anything.
+bool UITask::bluetoothOn() const {
+  return _serial && DeckLink::runningMode() == DeckLink::LINK_BLE && _serial->isEnabled();
+}
+bool UITask::bluetoothLinked() const { return bluetoothOn() && _serial->isConnected(); }
+
+// USB / WiFi app link: note in the terminal when an app links or goes, so a
+// WiFi connection from someone else on the network does not go unseen
+void UITask::noteAppLink() {
+  static bool linked = false;
+  if (!_serial || DeckLink::runningMode() == DeckLink::LINK_BLE) return;
+  bool now = _serial->isConnected();
+  if (now == linked) return;
+  linked = now;
+  const char* how = DeckLink::modeName(DeckLink::runningMode());
+  termLog(C_TERM_SYS, "app link: %s app %s", how, now ? "connected" : "gone");
+  toast(now ? "Companion app connected" : "Companion app disconnected", now ? C_GREEN : C_YELLOW);
+}
 
 void UITask::setBluetooth(bool on) {
+  if (_serial && DeckLink::runningMode() != DeckLink::LINK_BLE) {
+    toast(DeckLink::runningMode() == DeckLink::LINK_USB ? "App link is USB - Settings > Companion link"
+                                                        : "App link is WiFi - Settings > Companion link", C_YELLOW);
+    return;
+  }
   if (!_serial || on == bluetoothOn()) return;
   bool was_linked = bluetoothLinked();
   if (on) _serial->enable(); else _serial->disable();

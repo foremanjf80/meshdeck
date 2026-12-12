@@ -6,8 +6,14 @@
 #include "LockScreen.h"
 #include "SosAlerts.h"
 #include "Notify.h"
+#include "../DeckLink.h"
 #include <helpers/TxtDataHelpers.h>
+#include <WiFi.h>
 #include <string.h>
+
+#ifndef BLE_PIN_CODE
+#define BLE_PIN_CODE 123456
+#endif
 
 enum SetItem : int {
   SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_POWER, SI_PRESET,
@@ -16,7 +22,7 @@ enum SetItem : int {
   SI_VOICETEST,
 #endif
   SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_SOSFMT, SI_SOSSTOP, SI_SOSALERT, SI_PWRSAVE, SI_BATTERY, SI_BIGTEXT,
-  SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD,
+  SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_COMPLINK, SI_BLEPIN, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD,
   SI_TELBASE, SI_TELLOC, SI_TELENV,
   SI_DMRETRY, SI_ROOMTRIES,
   SI_ADVERT, SI_ADVERTF, SI_CLEARMSG, SI_CLEARCONTACTS, SI_DLMAP, SI_SDPREP, SI_SDMAPS, SI_BACKUP, SI_RESTORE, SI_SDUPDATE, SI_ABOUT,
@@ -30,7 +36,7 @@ static const char* LABELS[SI_COUNT] = {
   "Voice self-test",
 #endif
   "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "SOS format", "SOS auto-stop", "SOS alerts", "Power saver", "Battery", "Large chat text",
-  "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
+  "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Companion link", "Bluetooth PIN", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
   "Share battery with", "Share position with", "Share sensors with",
   "DM retries", "Room auto-login tries",
   "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware", "About"
@@ -115,6 +121,46 @@ static const char* telemModeName(uint8_t m) {
   return "no one";
 }
 
+// Companion app link (Bluetooth / USB / WiFi) and the Bluetooth PIN: both are
+// read once at boot, so a change waits for a restart, offered on the row.
+static uint32_t blePinWanted(NodePrefs* p) { return p->ble_pin ? p->ble_pin : BLE_PIN_CODE; }
+static bool blePinPending(UITask& ui) {
+  return ui.mesh && ui.prefs && blePinWanted(ui.prefs) != ui.mesh->getBLEPin();
+}
+
+// Enter twice within 4 s restarts (saved contacts first)
+static void confirmRestart(UITask& ui) {
+  static uint32_t armed = 0;
+  if (!armed || millis() - armed > 4000) {
+    armed = millis() ? millis() : 1;
+    ui.toast("Press Enter again to restart now", C_YELLOW);
+    return;
+  }
+  armed = 0;
+  if (ui.mesh) ui.mesh->saveContacts();
+  delay(200);
+  ESP.restart();
+}
+
+static void companionLinkValue(UITask& ui, char* v, size_t n) {
+  const uint8_t run = DeckLink::runningMode(), want = DeckLink::savedMode();
+  DeckLink* l = DeckLink::current();
+  const bool linked = l && l->isConnected();
+  if (want != run) {
+    snprintf(v, n, "%s - restart", DeckLink::modeName(want));
+  } else if (run == DeckLink::LINK_WIFI) {
+    if (l && l->wifiListening())
+      snprintf(v, n, "WiFi %s:%u%s", WiFi.localIP().toString().c_str(),
+               (unsigned)DeckLink::WIFI_PORT, linked ? " linked" : "");
+    else
+      snprintf(v, n, "WiFi (connect WiFi)");
+  } else if (run == DeckLink::LINK_USB) {
+    snprintf(v, n, "%s", !(l && l->usbReady()) ? "USB (failed)" : linked ? "USB, app linked" : "USB");
+  } else {
+    snprintf(v, n, "%s", ui.bluetoothLinked() ? "Bluetooth, linked" : ui.bluetoothOn() ? "Bluetooth" : "Bluetooth (off)");
+  }
+}
+
 // Rows that open a screen of their own get a cyan label, so it's clear there
 // is more behind them (values on the right still show "  >" too).
 static bool isSubMenuItem(int i) {
@@ -132,7 +178,7 @@ static bool isSubMenuItem(int i) {
 
 static bool isTextItem(int i) {
   return i == SI_NAME || i == SI_FREQ || i == SI_MANLAT || i == SI_MANLON ||
-         i == SI_WIFISSID || i == SI_WIFIPASS;
+         i == SI_WIFISSID || i == SI_WIFIPASS || i == SI_BLEPIN;
 }
 
 // rows whose value steps up/down with left/right (not plain on/off toggles)
@@ -141,6 +187,7 @@ static bool isStepItem(int i) {
     case SI_SF: case SI_BW: case SI_CR: case SI_PATHMODE: case SI_POWER:
     case SI_BRIGHT: case SI_KBLIGHT: case SI_TIMEOUT: case SI_TZ: case SI_VOL: case SI_TOUCHMAP:
     case SI_TBSPEED: case SI_ADVINT: case SI_ADVMOVE: case SI_ROOMTRIES: case SI_DMRETRY: case SI_SOSSTOP:
+    case SI_COMPLINK:
       return true;
     default:
       return false;
@@ -262,6 +309,11 @@ void SettingsScreen::draw() {
       case SI_WIFISSID: ellipsize(v, 18, ui.wifiSsid()[0] ? ui.wifiSsid() : "(not set)"); break;
       case SI_WIFIPASS: strcpy(v, ui.wifiPass()[0] ? "****" : "(none)"); break;
       case SI_WIFI: { int ws = ui.wifiState(); strcpy(v, ws == 2 ? "connected" : ws == 1 ? "connecting" : "off"); break; }
+      case SI_COMPLINK: companionLinkValue(ui, v, sizeof(v)); break;
+      case SI_BLEPIN:
+        if (blePinPending(ui)) snprintf(v, sizeof(v), "%06lu - restart", (unsigned long)blePinWanted(p));
+        else snprintf(v, sizeof(v), p->ble_pin ? "%06lu" : "%06lu (default)", (unsigned long)blePinWanted(p));
+        break;
       case SI_DLMAP:   strcpy(v, ">"); break;
       case SI_SDPREP:  strcpy(v, ">"); break;
       case SI_LOCPOL:  strcpy(v, p->advert_loc_policy ? "yes" : "no"); break;
@@ -343,6 +395,18 @@ void SettingsScreen::draw() {
       c.print("picked = Contacts > Telemetry, b/p/s keys");
   }
   else if (item == SI_DMRETRY) c.print("L/R=change  resend a DM that gets no ACK");
+  else if (item == SI_COMPLINK) {
+    if (DeckLink::restartPending()) c.print("Enter=restart now to switch the app link");
+    else if (DeckLink::runningMode() == DeckLink::LINK_WIFI) {
+      c.setTextColor(C_YELLOW);
+      c.print("NO password: anyone on this WiFi can use it");
+    }
+    else c.print("L/R=Bluetooth/USB/WiFi  link for the app");
+  }
+  else if (item == SI_BLEPIN) {
+    if (blePinPending(ui)) c.print("Enter=restart to use it  L/R=type another");
+    else c.print("Enter: 6 digits, r=random, 0=default");
+  }
   else if (item == SI_QUIET) c.print("no message sounds/wake until off; SOS sounds");
   else if (item == SI_NOTIFY) c.print("mentions, tones, wake, quiet hours");
   else if (item == SI_SOSALERT) c.print("alarm + full screen for an incoming SOS");
@@ -514,6 +578,20 @@ void SettingsScreen::adjust(int dir) {
       *m = (uint8_t)((v + (dir > 0 ? 1 : 2)) % 3);
       break;
     }
+    case SI_COMPLINK: {     // own file (/companion.cfg); used from the next start
+      uint8_t m = (uint8_t)((DeckLink::savedMode() + (dir > 0 ? 1 : DeckLink::LINK_COUNT - 1)) % DeckLink::LINK_COUNT);
+      DeckLink::saveMode(m);
+      if (m == DeckLink::runningMode()) ui.toast("Same as now - no restart needed");
+      else if (m == DeckLink::LINK_WIFI) ui.toast("WiFi: NO password, anyone on the WiFi can use it", C_YELLOW);
+      else if (m == DeckLink::LINK_USB) ui.toast("USB: debug log off. Enter = restart", C_YELLOW);
+      else ui.toast("Bluetooth. Enter = restart", C_YELLOW);
+      return;
+    }
+    case SI_BLEPIN:         // L/R: type a PIN (Enter restarts while one waits)
+      _editing = true;
+      _edit[0] = 0;
+      _elen = 0;
+      return;
     case SI_DMRETRY: {      // off / 1 / 2 / 3, wraps so Enter cycles; own file, not DeckSettings
       int n = ((int)ui.dmRetries() + dir + UITask::DM_RETRIES_MAX + 1) % (UITask::DM_RETRIES_MAX + 1);
       ui.setDmRetries((uint8_t)n);
@@ -609,6 +687,16 @@ void SettingsScreen::select() {
       break;
     case SI_WIFI:
       if (ui.wifiState() == 0) ui.wifiConnect(); else ui.wifiOff();
+      break;
+    case SI_COMPLINK:
+      if (DeckLink::restartPending()) confirmRestart(ui);
+      else adjust(1);
+      break;
+    case SI_BLEPIN:
+      if (blePinPending(ui)) { confirmRestart(ui); break; }
+      _editing = true;
+      snprintf(_edit, sizeof(_edit), "%06lu", (unsigned long)blePinWanted(p));
+      _elen = strlen(_edit);
       break;
     case SI_GPSINFO:
       ui.go(SCR_GPS);
@@ -707,6 +795,38 @@ void SettingsScreen::applyEdit() {
       ui.saveWifi();
       ui.toast("WiFi password saved");
       break;
+    case SI_BLEPIN: {
+      // MeshCore's rule (same as the app's "set PIN"): 0 = default, or 6 digits
+      uint32_t pin = 0;
+      bool ok = true;
+      if (_elen == 0) break;
+      if (_edit[0] == 'r' || _edit[0] == 'R') {
+        pin = 100000 + esp_random() % 900000;
+      } else if (strcmp(_edit, "0") == 0) {
+        pin = 0;
+      } else {
+        ok = _elen == 6;
+        for (int k = 0; k < _elen && ok; k++) ok = _edit[k] >= '0' && _edit[k] <= '9';
+        if (ok) pin = strtoul(_edit, nullptr, 10);
+        ok = ok && pin >= 100000;
+      }
+      if (!ok) { ui.toast("PIN: 6 digits, first one not 0", C_RED); break; }
+      if (pin == p->ble_pin) { ui.toast("PIN unchanged"); break; }
+      p->ble_pin = pin;
+      ui.mesh->savePrefs();
+      const unsigned long shown = blePinWanted(p);
+      if (!blePinPending(ui)) { ui.toast("PIN is the one in use again"); break; }
+      // a paired phone never asks for the PIN again: forget them all at the
+      // restart, so only someone with the new PIN can pair
+      DeckLink::requestBondClear();
+      ui.termLog(C_TERM_SYS, "bluetooth: new PIN %06lu, used after a restart", shown);
+      ui.termLog(C_TERM_SYS, "bluetooth: paired phones are forgotten then. On the phone,");
+      ui.termLog(C_TERM_SYS, "  forget/unpair MeshDeck in Bluetooth settings, then pair again");
+      char t[52];
+      snprintf(t, sizeof(t), "PIN %06lu saved - Enter = restart", shown);
+      ui.toast(t, C_YELLOW);
+      break;
+    }
   }
   _editing = false;
 }

@@ -282,6 +282,7 @@ public:
   bool bluetoothOn() const;
   bool bluetoothLinked() const;        // a phone app is connected
   void setBluetooth(bool on);          // applies now and saves
+  void noteAppLink();                  // USB/WiFi app link came or went: terminal + toast
 
   // WiFi + connectivity (T-Deck Plus: built-in GPS, WiFi on the ESP32-S3)
   void loadWifi();
