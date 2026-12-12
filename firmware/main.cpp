@@ -4,7 +4,8 @@
  * Built on the open-source MeshCore stack (MIT licence).
  * Turns the T-Deck into a self-contained mesh communicator:
  * chat UI, offline map, repeater tools, noise monitor, terminal and more.
- * BLE companion mode stays available, so the phone apps still work too.
+ * The companion link (Bluetooth by default, or USB / WiFi, see DeckLink.h)
+ * stays available, so the phone and web apps still work too.
  */
 
 #include <Arduino.h>
@@ -14,8 +15,8 @@
 
 DataStore store(SPIFFS, rtc_clock);
 
-#include "DeckBLE.h"
-DeckBLE serial_interface;           // Bluetooth link, started only when wanted
+#include "DeckLink.h"
+DeckLink serial_interface;          // companion app link: Bluetooth, USB or WiFi
 
 #include "ui/UITask.h"
 #include "ui/GpsPower.h"
@@ -47,7 +48,13 @@ void halt() {
 }
 
 void setup() {
-  Serial.begin(115200);
+  // The companion link is needed before the USB log starts: with the app on
+  // USB, 'Serial' is never started, so no log line can land in its frames.
+  // (A failed mount here is fixed by the SPIFFS.begin(true) further down.)
+  if (SPIFFS.begin(false)) DeckLink::loadCfg();
+  const uint8_t link = DeckLink::savedMode();
+  if (link == DeckLink::LINK_USB) DeckLink::quietUsbLogs();
+  else Serial.begin(115200);
   createMesh();
 
   board.begin();
@@ -69,10 +76,12 @@ void setup() {
   ui_task.bootStatus("starting mesh...");
   the_mesh.begin(true);
 
-  ui_task.bootStatus("starting bluetooth...");
+  ui_task.bootStatus(link == DeckLink::LINK_USB  ? "starting USB app link..." :
+                     link == DeckLink::LINK_WIFI ? "starting WiFi app link..." : "starting bluetooth...");
   // Bluetooth switched off in the Quick panel: leave its radio off until it
-  // is switched on again (lets WiFi skip modem sleep for the Remote screen)
-  serial_interface.begin(BLE_NAME_PREFIX, the_mesh.getNodePrefs()->node_name, the_mesh.getBLEPin(),
+  // is switched on again (lets WiFi skip modem sleep for the Remote screen).
+  // With the app on USB or WiFi, the Bluetooth radio is not started at all.
+  serial_interface.begin(link, BLE_NAME_PREFIX, the_mesh.getNodePrefs()->node_name, the_mesh.getBLEPin(),
                          UITask::loadBluetoothOn());
   the_mesh.startInterface(serial_interface);
   serial_interface.endBoot();

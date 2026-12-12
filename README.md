@@ -90,7 +90,14 @@ Rendered at the T-Deck's native 320×240 display resolution.
 - **GPS ready**: plug an external UART/Grove GPS module into the T-Deck and enable it in Settings → GPS for live position in adverts, the map and SOS
 
 **Extras MeshOS doesn't have**
-- **BLE companion mode still works** - pair the official MeshCore phone app any time (PIN 123456)
+- **BLE companion mode still works** - pair the official MeshCore phone app any time (PIN 123456,
+  changeable in Settings → Bluetooth PIN: type 6 digits, or `r` for a random one; paired phones
+  are forgotten at the restart, so pair them again with the new PIN)
+- **Companion over USB or WiFi** (Settings → Companion link, takes a restart): USB uses MeshCore's
+  serial companion framing on the USB port (the USB debug log is off in that mode); WiFi listens on
+  TCP port 5000 while MeshDeck's WiFi is connected. The WiFi link has **no password** - anyone on
+  the same network can control the node - so only use it on a network you trust (the node's
+  private key can't be exported or imported over the WiFi link; use Bluetooth or USB for that)
 - Open source: every feature is editable C++
 - Firmware update without a cable: from a browser over WiFi, or `firmware.bin` on the SD card (Settings → Update firmware)
 

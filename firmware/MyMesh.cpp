@@ -1,4 +1,5 @@
 #include "MyMesh.h"
+#include "DeckLink.h"   // MeshDeck: which app link is in use
 #include "Battery.h"
 
 #include <Arduino.h> // needed for PlatformIO
@@ -2048,6 +2049,13 @@ void MyMesh::handleCmdFrame(size_t len) {
     memcpy(&reply[i], &used, 4); i += 4;
     memcpy(&reply[i], &total, 4); i += 4;
     _serial->writeFrame(reply, i);
+  } else if ((cmd_frame[0] == CMD_EXPORT_PRIVATE_KEY || cmd_frame[0] == CMD_IMPORT_PRIVATE_KEY)
+             && DeckLink::runningMode() == DeckLink::LINK_WIFI) {
+    // MeshDeck: the WiFi app link has no password, so nobody on the network
+    // may read or replace the node's identity key through it
+    writeDisabledFrame();
+    if (_ui) _ui->logF("app link: key %s refused over WiFi",
+                       cmd_frame[0] == CMD_EXPORT_PRIVATE_KEY ? "export" : "import");
   } else if (cmd_frame[0] == CMD_EXPORT_PRIVATE_KEY) {
 #if ENABLE_PRIVATE_KEY_EXPORT
     uint8_t reply[65];
