@@ -9,6 +9,7 @@
 #include "Display.h"
 #include "Scopes.h"
 #include "../DeckLink.h"
+#include "UpdateCheck.h"
 #include <helpers/TxtDataHelpers.h>
 #include <WiFi.h>
 #include <string.h>
@@ -28,7 +29,8 @@ enum SetItem : int {
   SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_COMPLINK, SI_BLEPIN, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD, SI_CTCLEAN,
   SI_TELBASE, SI_TELLOC, SI_TELENV,
   SI_DMRETRY, SI_ROOMTRIES,
-  SI_ADVERT, SI_ADVERTF, SI_CLEARMSG, SI_CLEARCONTACTS, SI_DLMAP, SI_SDPREP, SI_SDMAPS, SI_BACKUP, SI_RESTORE, SI_SDUPDATE, SI_ABOUT,
+  SI_ADVERT, SI_ADVERTF, SI_CLEARMSG, SI_CLEARCONTACTS, SI_DLMAP, SI_SDPREP, SI_SDMAPS, SI_BACKUP, SI_RESTORE, SI_SDUPDATE,
+  SI_UPDCHECK, SI_UPDCHAN, SI_UPDDAILY, SI_ABOUT,
   SI_COUNT
 };
 
@@ -43,7 +45,8 @@ static const char* LABELS[SI_COUNT] = {
   "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Companion link", "Bluetooth PIN", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts", "Remove contacts not heard",
   "Share battery with", "Share position with", "Share sensors with",
   "DM retries", "Room auto-login tries",
-  "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware", "About"
+  "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware",
+  "Check for update", "Update channel", "Check daily for update", "About"
 };
 
 // Row height follows the text size (Settings > Display). At Large / Huge the
@@ -173,7 +176,7 @@ static void companionLinkValue(UITask& ui, char* v, size_t n) {
 static bool isSubMenuItem(int i) {
   switch (i) {
     case SI_PRESET: case SI_TZ: case SI_BATTERY: case SI_GPSINFO: case SI_LOCKPIN:
-    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE: case SI_NOTIFY: case SI_DISPLAY:
+    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE: case SI_NOTIFY: case SI_DISPLAY: case SI_UPDCHECK:
 #ifdef MESHDECK_BETA
     case SI_VOICETEST:
 #endif
@@ -346,6 +349,9 @@ void SettingsScreen::draw() {
       case SI_ROOMTRIES: snprintf(v, sizeof(v), "%d", ui.autoLoginMaxTries()); break;
       case SI_SDMAPS:  snprintf(v, sizeof(v), "%d loaded  >", ui.sdmaps.count()); break;
       case SI_ADVERT: case SI_ADVERTF: case SI_SDUPDATE: case SI_BACKUP: case SI_RESTORE: strcpy(v, ">"); break;
+      case SI_UPDCHECK: strcpy(v, UpdCheck::newBuildSeen() ? "new build  >" : ">"); break;
+      case SI_UPDCHAN: strcpy(v, UpdCheck::channelName(UpdCheck::channel())); break;
+      case SI_UPDDAILY: strcpy(v, UpdCheck::cfg.daily ? "on" : "off"); break;
       case SI_ABOUT:   snprintf(v, sizeof(v), "v%s", MESHDECK_VERSION); break;
     }
 
@@ -442,6 +448,9 @@ void SettingsScreen::draw() {
   else if (item == SI_SOSALERT) c.print("alarm + full screen for an incoming SOS");
   else if (item == SI_SOSFMT) c.print("MECP: codes MECP apps read, then the text");
   else if (item == SI_SOSSTOP) c.print("L/R=change  beacon sends every 2 min");
+  else if (item == SI_UPDCHECK) c.print("asks before it installs anything");
+  else if (item == SI_UPDCHAN) c.print("L/R=change  build Check for update looks at");
+  else if (item == SI_UPDDAILY) c.print("on WiFi; only tells you, never installs");
   else if (_touch_hint) {
     if (item >= 0 && isTextItem(item)) c.print("tap again=edit  drag=scroll");
     else if (item >= 0 && isStepItem(item)) c.print("tap < or > to change  drag=scroll");
@@ -506,6 +515,14 @@ void SettingsScreen::adjust(int dir) {
     case SI_SOSFMT:                 // next beacon started uses it
       Sos::cfg.format = Sos::cfg.format == Sos::FMT_MECP ? Sos::FMT_MESHDECK : Sos::FMT_MECP;
       Sos::saveCfg();
+      return;
+    case SI_UPDCHAN:                // own file (/update.cfg), not DeckSettings
+      UpdCheck::setChannel(UpdCheck::channel() == UpdCheck::CH_BETA ? UpdCheck::CH_STABLE : UpdCheck::CH_BETA);
+      return;
+    case SI_UPDDAILY:               // own file (/update.cfg)
+      UpdCheck::setDaily(!UpdCheck::cfg.daily);
+      ui.toast(UpdCheck::cfg.daily ? "Daily check on: it tells you, never installs" : "Daily update check off",
+               UpdCheck::cfg.daily ? C_CYAN : C_FG_DIM);
       return;
     case SI_SOSSTOP: {
       static const uint8_t ST[] = { 0, 5, 10, 20 };
@@ -808,6 +825,9 @@ void SettingsScreen::select() {
       break;
     case SI_SDUPDATE:
       ui.go(SCR_UPDATE);     // from a browser (WiFi) or the SD card
+      break;
+    case SI_UPDCHECK:
+      ui.go(SCR_UPDCHECK);   // checks the web flasher; installs only if you choose Install
       break;
     case SI_ABOUT:
       ui.termLog(C_TERM_SYS, "MeshDeck v%s | MeshCore %s | built " FIRMWARE_BUILD_DATE, MESHDECK_VERSION, FIRMWARE_VERSION);
