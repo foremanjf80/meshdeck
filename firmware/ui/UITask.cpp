@@ -10,6 +10,7 @@
 #include "CoverageLog.h"
 #include "SosAlerts.h"
 #include "Notify.h"
+#include "Display.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -363,6 +364,8 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   loadRoomCreds();
   Sos::loadCfg();                 // incoming SOS alert options (/sos.cfg)
   Notify::loadCfg();              // mentions, sounds, wake, quiet hours (/notify.cfg)
+  Display::loadCfg();             // theme and text size (/display.cfg)
+  Display::apply(*this);
   // Auto-login saved rooms a few seconds after boot (mesh + paths settle)
   if (_room_cred_n > 0) _auto_login_at = millis() + 8000;
 
@@ -402,6 +405,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_RESTORE]   = new BackupScreen(*this, true);
   _screens[SCR_SOSALERT]  = new SosAlertScreen(*this);
   _screens[SCR_NOTIFY]    = new NotifyScreen(*this);
+  _screens[SCR_DISPLAY]   = new DisplayScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -2154,7 +2158,7 @@ void UITask::drawStatusBar(const char* title) {
   if (unread > 0) {
     x -= 24;
     c.fillRoundRect(x, 3, 20, 12, 6, C_RED);
-    c.setTextColor(0xFFFF);
+    c.setTextColor(C_ON_FILL);
     c.setCursor(x + (unread > 9 ? 4 : 8), 5);
     c.print(unread > 99 ? 99 : unread);
   }

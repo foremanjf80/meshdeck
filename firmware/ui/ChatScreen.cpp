@@ -1763,7 +1763,6 @@ struct BubbleLayout {
 #define DIV_EXTRA 14    // extra px taken by the "N new" divider
 #define QUOTE_H   11    // px of the quote line in a reply bubble
 #define QUOTE_IND 6     // quote text indent (after its bar)
-#define C_QUOTE_OUT RGB565(170, 195, 230)   // quote text on our own (blue) bubbles
 
 // A reply starts with "@[Name]", the mention form of the MeshCore phone app
 // (MeshDeck's Reply and tap-a-bubble write it too). Find what it answers: the

@@ -918,7 +918,7 @@ void RepeatersScreen::drawScan() {
     c.setCursor(8, y + 3);
     c.print(name);
     static const char* const KIND[] = { "Contact", "Heard", "New" };
-    static const uint16_t KCOL[] = { C_GREEN, C_CYAN, C_YELLOW };
+    const uint16_t KCOL[] = { C_GREEN, C_CYAN, C_YELLOW };
     c.setTextColor(KCOL[h.kind]);
     c.setCursor(8, y + 15);
     c.print(KIND[h.kind]);
@@ -1617,7 +1617,7 @@ void RepeatersScreen::drawAdmin() {
     c.setTextColor(C_FG_FAINT);
     c.setCursor(6, y);
     c.print("Last reply");
-    c.setTextColor(_act_col ? _act_col : C_FG);
+    c.setTextColor(_act_col ? Theme::remap(_act_col) : C_FG);
     printWrapped(c, 6, y + 12, _act_reply, (SCREEN_W - 12) / 6, 3);
   }
   c.setTextColor(C_FG_FAINT);

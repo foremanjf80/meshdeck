@@ -6,11 +6,13 @@
 #include "LockScreen.h"
 #include "SosAlerts.h"
 #include "Notify.h"
+#include "Display.h"
 #include <helpers/TxtDataHelpers.h>
 #include <string.h>
 
 enum SetItem : int {
   SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_POWER, SI_PRESET,
+  SI_DISPLAY,
   SI_BRIGHT, SI_KBLIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_LOCK, SI_LOCKPIN, SI_SOUND, SI_VOL, SI_QUIET, SI_NOTIFY,
 #ifdef MESHDECK_BETA
   SI_VOICETEST,
@@ -25,6 +27,7 @@ enum SetItem : int {
 
 static const char* LABELS[SI_COUNT] = {
   "Node name", "Frequency (MHz)", "Spreading factor", "Bandwidth (kHz)", "Coding rate", "Path mode", "TX power (dBm)", "Radio preset setup",
+  "Display (theme, text size)",
   "Brightness", "Keyboard light", "Screen timeout (s)", "Time zone", "Always-on clock", "Lock screen", "Lock PIN", "Sounds", "Volume", "Quiet now", "Notifications",
 #ifdef MESHDECK_BETA
   "Voice self-test",
@@ -120,7 +123,7 @@ static const char* telemModeName(uint8_t m) {
 static bool isSubMenuItem(int i) {
   switch (i) {
     case SI_PRESET: case SI_TZ: case SI_BATTERY: case SI_GPSINFO: case SI_LOCKPIN:
-    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE: case SI_NOTIFY:
+    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE: case SI_NOTIFY: case SI_DISPLAY:
 #ifdef MESHDECK_BETA
     case SI_VOICETEST:
 #endif
@@ -249,6 +252,7 @@ void SettingsScreen::draw() {
 #endif
       case SI_QUIET:   strcpy(v, Notify::cfg.quiet_now ? "on" : Notify::inQuietHours(ui) ? "off (quiet hours)" : "off"); break;
       case SI_NOTIFY:  strcpy(v, ">"); break;
+      case SI_DISPLAY: snprintf(v, sizeof(v), "%s, %s  >", Theme::name(Display::cfg.theme), Display::sizeName(Display::cfg.txt)); break;
       case SI_FLIP:    strcpy(v, ui.set.flip ? "yes" : "no"); break;
       case SI_TOUCHMAP: snprintf(v, sizeof(v), "%c", 'A' + ui.set.touch_map); break;
       case SI_TBSPEED:  snprintf(v, sizeof(v), "%d/5", ui.set.tb_speed); break;
@@ -345,6 +349,7 @@ void SettingsScreen::draw() {
   else if (item == SI_DMRETRY) c.print("L/R=change  resend a DM that gets no ACK");
   else if (item == SI_QUIET) c.print("no message sounds/wake until off; SOS sounds");
   else if (item == SI_NOTIFY) c.print("mentions, tones, wake, quiet hours");
+  else if (item == SI_DISPLAY) c.print("Sunlight / Night theme, Large / Huge text");
   else if (item == SI_SOSALERT) c.print("alarm + full screen for an incoming SOS");
   else if (item == SI_SOSFMT) c.print("MECP: codes MECP apps read, then the text");
   else if (item == SI_SOSSTOP) c.print("L/R=change  beacon sends every 2 min");
@@ -618,6 +623,9 @@ void SettingsScreen::select() {
       break;
     case SI_NOTIFY:
       ui.go(SCR_NOTIFY);
+      break;
+    case SI_DISPLAY:
+      ui.go(SCR_DISPLAY);
       break;
     case SI_BATTERY:
       ui.go(SCR_BATTERY);
