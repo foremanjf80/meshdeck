@@ -88,7 +88,8 @@ Rendered at the T-Deck's native 320×240 display resolution.
 - **Companion over USB or WiFi** (Settings → Companion link, takes a restart): USB uses MeshCore's
   serial companion framing on the USB port (the USB debug log is off in that mode); WiFi listens on
   TCP port 5000 while MeshDeck's WiFi is connected. The WiFi link has **no password** - anyone on
-  the same network can control the node - so only use it on a network you trust
+  the same network can control the node - so only use it on a network you trust (the node's
+  private key can't be exported or imported over the WiFi link; use Bluetooth or USB for that)
 - Open source: every feature is editable C++
 - Firmware update without a cable: from a browser over WiFi, or `firmware.bin` on the SD card (Settings → Update firmware)
 
