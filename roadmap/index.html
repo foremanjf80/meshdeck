@@ -58,6 +58,9 @@ td:first-child { font: 500 .9rem var(--mono); color: var(--dim); white-space: no
 .st.done { background: var(--ok-bg); color: var(--ok-fg); }
 .st.testing { background: var(--test-bg); color: var(--test-fg); }
 .st.partial { background: var(--part-bg); color: var(--part-fg); }
+.st.planned { background: transparent; color: var(--dim); box-shadow: inset 0 0 0 1px var(--line); }
+.phases td:first-child { font: 600 .95rem var(--display); color: inherit; white-space: normal; }
+.phases ul { margin: 0; padding-left: 18px; }
 details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
 details[open] { padding-bottom: 6px; }
 summary { cursor: pointer; padding: 12px 16px; font-family: var(--display); font-size: 1.05rem; }
@@ -74,22 +77,46 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <h1>MeshDeck roadmap</h1>
 <p class="sub">Updated 11 Dec 2026. Every feature marked <em>In MeshDeck</em> has been merged into official MeshDeck and is on the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>.</p>
 <div class="try">
-  <div><span class="try-k">Now in official MeshDeck</span>
-  <span class="try-t">The roadmap features have landed</span>
-  <span class="try-s">23 features tested on a T-Deck Plus and 5 mostly tested, all merged into MeshDeck. The official flasher is rebuilt from MeshDeck's main branch on every merge, so it has them now, even though its version still reads 1.0.0 until the next release.</span></div>
-  <div class="try-b"><a class="btn" href="https://meshdeck-os.github.io/meshdeck/">Open the official flasher</a><a class="btn alt" href="tour/">Feature tour</a></div>
+  <div><span class="try-k">Next round</span>
+  <span class="try-t">Phase 1, Chat, is being built on the nightly</span>
+  <span class="try-s">The first roadmap is done: 23 features tested on a T-Deck Plus and 5 mostly tested, all merged into official MeshDeck. The official flasher has them now, even though its version still reads 1.0.0 until the next release. New work is tested on the nightly first; for everyday use, flash official MeshDeck.</span></div>
+  <div class="try-b"><a class="btn" href="https://meshdeck-os.github.io/meshdeck/">Official flasher</a><a class="btn alt" href="#next">Next phases</a><a class="btn alt" href="tour/">Feature tour</a></div>
 </div>
 <h2 id="why">Why this roadmap</h2>
 <p>The T-Deck now has several firmwares, and the leading ones move fast. Some are closed source, and some charge for features. This roadmap is about bringing MeshDeck, which is free and open source under the MIT licence and built on MeshCore, which is open source too, level with the leading T-Deck firmwares quickly, so that the open option is also the best one from the start.</p>
-<p>Open-source software has a habit of arriving late: on the desktop, free systems spent many years catching up with commercial ones. The aim here is to skip that phase. The features people choose a firmware for are built in the open, free for everyone, and offered to MeshDeck one pull request at a time, for its maintainer to review.</p>
+<p>Open-source software has a habit of arriving late: on the desktop, free systems spent many years catching up with commercial ones. The aim here is to skip that phase. The features people choose a firmware for are built in the open, free for everyone, and offered to MeshDeck as pull requests, one per feature, for its maintainer to review.</p>
 <div class="note">This is an <strong>unofficial roadmap by foremanjf80</strong>, a MeshDeck contributor. It is not the
 official MeshDeck plan: every feature goes to the maintainer as a pull request, and the maintainer decides what goes in.
-The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a>; the preview build this page used to offer is retired.</div>
+The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">meshdeck-os.github.io/meshdeck</a>; work in progress is on the <a href="https://foremanjf80.github.io/meshdeck/">nightly</a>, which is for testing, not everyday use.</div>
+<h2 id="next">Next: the phases</h2>
+<p>With the first roadmap merged, the next round closes the gaps that both Wadamesh and Cairn have, going by their public docs and release notes. It works in phases, grouped by area: each phase is built and tested on the <a href="https://foremanjf80.github.io/meshdeck/">nightly</a>, then sent to MeshDeck together, still one pull request per feature, plus a small PR where the features meet. The full proposal is in <a href="https://github.com/meshdeck-os/meshdeck/issues/29#issuecomment-7642220959">#29</a>; the maintainer decides what goes in and in what order. Everything is written from scratch, and new options are off by default unless they're purely visual.</p>
+<div class="tw"><table class="phases"><thead><tr><th>Phase</th><th>What</th><th>State</th></tr></thead><tbody>
+<tr><td>1. Chat</td><td><ul>
+<li>Emoji and reactions: colour emoji in messages and names, reactions from the phone apps, an emoji picker</li>
+<li>Chat list filters (All / Unread / Direct / Channels), mark all read, unread counts kept after a restart</li>
+<li>Better typing: a text cursor, editable quick replies, a character counter, reply with a quote</li>
+<li>Notifications: @mentions, a tone per event (your own WAV files too), wake on message, quiet hours</li>
+<li>Already on the nightly: finger scroll on every long list, remote screen stays on after a restart, a guard against a stuck touch point, GPS speed auto-detect, Voice self-test (beta)</li>
+</ul></td><td><span class="st testing">In progress</span></td></tr>
+<tr><td>2. Display and contacts</td><td><ul>
+<li>Sunlight (high contrast) and red Night themes; text size Normal / Large / Huge</li>
+<li>Contacts: favourites, nicknames, sort and filter, share as a QR code, remove many at once</li>
+</ul></td><td><span class="st planned">Planned</span></td></tr>
+<tr><td>3. Connections and mesh</td><td><ul>
+<li>Region scopes: a default region, overridden per channel</li>
+<li>Companion over USB and WiFi; a changeable Bluetooth PIN</li>
+<li>Update check: see a new release, install over WiFi after you confirm, roll back if it doesn't boot</li>
+</ul></td><td><span class="st planned">Planned</span></td></tr>
+<tr><td>4. Small ones</td><td>12-hour clock and imperial units, several saved WiFi networks, a location privacy offset, hibernate and low-battery power-off, battery history kept across restarts, set your position from the map</td><td><span class="st planned">Planned</span></td></tr>
+<tr><td>Later</td><td>Spectrum waterfall, map traffic animation and an online map fallback, keyboard languages and accented letters, USB drive mode, voice notes, music player / voice recorder / picture viewer</td><td><span class="st planned">If wanted</span></td></tr>
+</tbody></table></div>
+<h2 id="done">The first roadmap: finished</h2>
+<p>Everything below was proposed in <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>, built, tested on a T-Deck Plus and merged into official MeshDeck. It stays here as a record of what was added and why.</p>
 <p>Each feature has a one-line summary in the tables, and a fold-out <strong>Details</strong> section below with what was built, the keys, and a screenshot from a T-Deck Plus running the preview build (names and positions replaced with made-up ones). A few still show an early mockup, drawn in MeshDeck's own font and colours and labelled MOCKUP, until a screenshot is taken. Layout and wording are up to the maintainer.</p>
 <p>To see everything working, flash official MeshDeck from https://meshdeck-os.github.io/meshdeck/ (Upgrade keeps your node): every item marked In MeshDeck is merged. The feature tour at https://foremanjf80.github.io/meshdeck/roadmap/tour/ walks through every capability: where to find it, how to try it, what to expect, with a Pass/Fail checklist you can paste back as a comment.</p>
 <p>Some ideas come from other T-Deck firmwares (Cairn, Wadamesh, MatterMesh OS, Meck) and from requests users have posted about them. Wadamesh and MatterMesh are GPL-3.0, and Cairn publishes release images and docs but no source, so anything here would be written from scratch, and MeshDeck stays MIT. Where another firmware already has a version of a feature, its screenshot is linked so you can see the idea working.</p>
 <h2 id="upstream">Sent to MeshDeck</h2>
-<p>Pull requests to <a href="https://github.com/meshdeck-os/meshdeck">meshdeck-os/meshdeck</a>. One PR per feature, each built and tested first, then reviewed and merged. #78 to #80 are small follow-ups where two features meet.</p>
+<p>Pull requests to <a href="https://github.com/meshdeck-os/meshdeck">meshdeck-os/meshdeck</a>. All merged. One PR per feature, each built and tested first, then reviewed and merged. #78 to #80 are small follow-ups where two features meet.</p>
 <div class="tw"><table><thead><tr><th>PR</th><th>What</th><th>State</th></tr></thead><tbody>
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/24">#24</a></td><td>Fix battery % and charging display; add clear-line in chat</td><td><span class="st done">Merged</span></td></tr>
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a></td><td>Fix settings overflow (reserved[1]); show when Power saver is on</td><td><span class="st done">Merged</span></td></tr>
@@ -404,7 +431,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </tr>
 </tbody>
 </table></div>
-<h2>Phase 2: level with the leaders</h2>
+<h2>Round 2: level with the leaders</h2>
 <p>These come from a clean-room comparison of the public docs and release notes of Meshtastic (its T-Deck UIs), Wadamesh, MatterMesh OS, Cairn and Meck. Only ideas were taken, and no code was read, so everything would be written from scratch and MeshDeck stays MIT. None of it is built yet, and the maintainer decides what goes in. The first eight are in priority order; the rest are smaller or less urgent.</p>
 <div class="tw"><table>
 <thead>
