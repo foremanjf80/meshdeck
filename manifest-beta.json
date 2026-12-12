@@ -1,6 +1,6 @@
 {
-  "name": "MeshDeck nightly 1.0.0_261211c-nightly with voice (beta)",
-  "version": "1.0.0_261211c-nightly-beta",
+  "name": "MeshDeck nightly 1.0.0_261211d-nightly with voice (beta)",
+  "version": "1.0.0_261211d-nightly-beta",
   "new_install_prompt_erase": true,
   "builds": [
     {
