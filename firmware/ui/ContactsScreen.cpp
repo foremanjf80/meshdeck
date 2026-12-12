@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "Emoji.h"
 #include "../MyMesh.h"
 #include <helpers/AdvertDataHelpers.h>
 #include <algorithm>
@@ -371,8 +372,8 @@ void ContactsScreen::drawRow(int fi, int y, bool sel) {
     nx = 37;
   }
   c.setTextColor(sel ? C_FG : C_FG_DIM);
-  char nm[26];
-  ellipsize(nm, fav ? 24 : 26, ui.cprefs.displayName(ct));
+  char nm[72];
+  Emo::fit(nm, sizeof(nm), ui.cprefs.displayName(ct), (fav ? 23 : 25) * 6);   // UTF-8: emoji names draw
   c.setCursor(nx, y + 3);
   c.print(nm);
 
@@ -909,11 +910,11 @@ void ContactsScreen::drawDetails() {
   const bool fav = ContactPrefs::isFav(*ct);
   int x = 8, y = STATUS_H + 8;
   if (fav) { drawStar(c, 15, y + 7, 7, C_YELLOW); x = 28; }
-  char buf[40];
+  char buf[72];
   c.setTextSize(2);
   c.setTextColor(C_FG);
   c.setCursor(x, y);
-  ellipsize(buf, fav ? 24 : 26, ui.cprefs.displayName(*ct));
+  Emo::fit(buf, sizeof(buf), ui.cprefs.displayName(*ct), SCREEN_W - 8 - x, 2);
   c.print(buf);
   c.setTextSize(1);
   y += 24;
@@ -929,7 +930,7 @@ void ContactsScreen::drawDetails() {
     y += 13;
   };
 
-  ellipsize(buf, 38, ct->name[0] ? ct->name : "?");
+  Emo::fit(buf, sizeof(buf), ct->name[0] ? ct->name : "?", 37 * 6);
   line("Advertised", buf, C_FG_DIM);
   const char* nk = ui.cprefs.nick(ct->id.pub_key);
   if (nk) line("Nickname", nk, C_FG);
@@ -977,8 +978,8 @@ void ContactsScreen::drawNick() {
   GFXcanvas16& c = ui.cv();
   ui.drawStatusBar("Nickname");
   ContactInfo* ct = ui.mesh ? ui.mesh->lookupContactByPubKey(_pub, PUB_KEY_SIZE) : nullptr;
-  char nm[40];
-  ellipsize(nm, sizeof(nm), ct && ct->name[0] ? ct->name : "?");
+  char nm[72];
+  Emo::fit(nm, sizeof(nm), ct && ct->name[0] ? ct->name : "?", 39 * 6);
   c.setTextColor(C_FG_DIM);
   c.setCursor(12, STATUS_H + 12);
   c.print("Local name for:");
@@ -1043,8 +1044,8 @@ void ContactsScreen::drawConfirm() {
   switch (_cf_kind) {
     case CF_ONE: {
       ContactInfo* ct = ui.mesh->lookupContactByPubKey(_pub, PUB_KEY_SIZE);
-      char nm[40];
-      ellipsize(nm, sizeof(nm), ct ? ui.cprefs.displayName(*ct) : "?");
+      char nm[72];
+      Emo::fit(nm, sizeof(nm), ct ? ui.cprefs.displayName(*ct) : "?", 39 * 6);
       line(nm, C_FG);
       if (_cf_favs) line("It is one of your favourites.", C_YELLOW);
       break;
