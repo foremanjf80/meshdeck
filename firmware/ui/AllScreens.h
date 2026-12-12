@@ -694,6 +694,26 @@ private:
 // Adds the /update page and API to the remote screen's web server (WebScreen.cpp).
 void updateWebRoutes(UITask& ui, WebServer& web);
 
+// Settings > Check for update (UpdateCheckScreen.cpp): is there another build
+// on the official web flasher, and Install / Not now. The work (check,
+// download, rollback) is in UpdateCheck.cpp, run from UITask::loop.
+class UpdateCheckScreen : public Screen {
+public:
+  UpdateCheckScreen(UITask& u) : Screen(u) {}
+  void enter() override;
+  void leave() override;
+  void draw() override;
+  bool key(uint8_t c) override;
+  bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
+  void tick1s() override { ui.requestDraw(); }
+private:
+  void install();
+  bool choosing() const;          // "Install / Not now" is showing
+  uint8_t _btn = 1;               // 0 = Install, 1 = Not now (the default)
+  bool _armed = false;            // touch: the highlighted button was tapped once
+};
+
 
 // Map pins (#25 phase 2): list, per-pin actions, and the name/type editor.
 // Opened from the map menu ("Pins..."), by dropping a pin, or by long-pressing one.
