@@ -745,12 +745,16 @@ void ChatScreen::rebuildContactPicker() {
   _cn = 0;
   if (!ui.mesh) return;
   int n = ui.mesh->getNumContacts();
-  for (int i = 0; i < n && _cn < CMAP_MAX; i++) {
-    ContactInfo ct;
-    if (!ui.mesh->getContactByIdx(i, ct)) continue;
-    if (ct.type == ADV_TYPE_NONE) continue;
-    if (!ct.name[0]) continue;
-    _cmap[_cn++] = i;
+  // two passes: favourites first, then the rest, each in table order
+  for (int pass = 0; pass < 2; pass++) {
+    for (int i = 0; i < n && _cn < CMAP_MAX; i++) {
+      ContactInfo ct;
+      if (!ui.mesh->getContactByIdx(i, ct)) continue;
+      if (ct.type == ADV_TYPE_NONE) continue;
+      if (!ct.name[0]) continue;
+      if (ContactPrefs::isFav(ct) != (pass == 0)) continue;
+      _cmap[_cn++] = i;
+    }
   }
   if (_csel >= _cn) _csel = _cn ? _cn - 1 : 0;
   if (_csel < 0) _csel = 0;
@@ -1162,7 +1166,7 @@ void ChatScreen::drawMsgInfo() {
   c.setTextSize(2);
   c.setTextColor(out ? C_ACCENT : nameColor(m->sender[0] ? m->sender : t->title));
   c.setCursor(8, y);
-  ellipsize(buf, 25, out ? "You" : (m->sender[0] ? m->sender : t->title));
+  ellipsize(buf, 25, out ? "You" : (m->sender[0] ? m->sender : ui.threadTitle(t)));
   c.print(buf);
   c.setTextSize(1);
   y += 20;
@@ -1391,7 +1395,7 @@ void ChatScreen::drawContactPicker() {
     char into[40];
     if (t && t->title[0]) {
       char nm[24];
-      ellipsize(nm, sizeof(nm), t->title);
+      ellipsize(nm, sizeof(nm), ui.threadTitle(t));
       snprintf(into, sizeof(into), "into: %s%s", t->kind == TK_CHANNEL ? "#" : "", nm);
     } else {
       strcpy(into, "into current chat");
@@ -1429,8 +1433,14 @@ void ChatScreen::drawContactPicker() {
     c.fillCircle(16, y + rh / 2 - 1, 5, tc);
     c.setTextColor(on ? C_FG : C_FG_DIM);
     char nm[30];
-    ellipsize(nm, sizeof(nm), ct.name[0] ? ct.name : "?");
+    const bool fav = ContactPrefs::isFav(ct);
+    ellipsize(nm, fav ? 28 : sizeof(nm), ui.cprefs.displayName(ct));
     c.setCursor(28, y + 5);
+    if (fav) {                       // favourite: a star before the name
+      c.setTextColor(C_YELLOW);
+      c.print("* ");
+      c.setTextColor(on ? C_FG : C_FG_DIM);
+    }
     c.print(nm);
     if (on) {
       c.setTextColor(C_ACCENT);
@@ -1636,7 +1646,7 @@ void ChatScreen::drawDeleteConfirm() {
   DeckThread* t = cur();
   c.setTextSize(1);
   char nm[28];
-  ellipsize(nm, sizeof(nm), t ? t->title : "?");
+  ellipsize(nm, sizeof(nm), t ? ui.threadTitle(t) : "?");
   char line[64];
   c.setTextColor(C_FG);
   c.setTextSize(2);
@@ -2321,7 +2331,7 @@ void ChatScreen::draw() {
       if (!tt) continue;
 
       char nm[16];
-      ellipsize(nm, sizeof(nm), tt->title);
+      ellipsize(nm, sizeof(nm), ui.threadTitle(tt));   // a contact's nickname, if set
       char label[20];
       snprintf(label, sizeof(label), "%s%s",
                tt->kind == TK_CHANNEL ? "#" : "", nm);

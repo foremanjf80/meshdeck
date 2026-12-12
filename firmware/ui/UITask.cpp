@@ -1417,8 +1417,10 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
   char buf[48];
   if (from.type == ADV_TYPE_ROOM)
     snprintf(buf, sizeof(buf), "%s%s | %.20s", mention ? "@ " : "", from.name, body_clean);
-  else
-    snprintf(buf, sizeof(buf), "%s: %.24s", sender_clean, body_clean);
+  else {
+    const char* nk = cprefs.nick(from.id.pub_key);   // the contact's nickname, if set
+    snprintf(buf, sizeof(buf), "%s: %.24s", nk ? nk : sender_clean, body_clean);
+  }
   // toast, sound and wake-up as set in Settings > Notifications (quiet hours,
   // tone per event); room posts sound like channel lines, a DM has its own tone
   Notify::onMessage(*this, mention ? Notify::EV_MENTION : is_room ? Notify::EV_CHANNEL : Notify::EV_DM,
