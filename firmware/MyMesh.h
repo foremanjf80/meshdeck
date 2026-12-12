@@ -161,6 +161,10 @@ public:
   // are logged in to. Returns the tag its reply carries (0 = not sent); the
   // reply goes to the UI's onAdminResponse(). A few can be in flight at once.
   uint32_t sendAdminRequest(const ContactInfo& to, const uint8_t* req, uint8_t len, uint32_t& est_timeout);
+  // Ask a repeater for the region names it floods (no login needed). Returns
+  // the tag (0 = not sent); the reply (after the tag: its clock, then the
+  // names, comma separated) goes to the UI's onAdminResponse() too.
+  uint32_t sendRegionsRequest(const ContactInfo& to, uint32_t& est_timeout);
   // What the last OK login reply from this server said: its clock, and when
   // we got it (our clock), and whether we are admin (1), guest (0) or the
   // reply didn't say (-1). false if no reply seen this boot.

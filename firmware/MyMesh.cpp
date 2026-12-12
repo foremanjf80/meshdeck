@@ -726,7 +726,15 @@ void MyMesh::sendFloodScoped(const ContactInfo& recipient, mesh::Packet* pkt, ui
 }
 void MyMesh::sendFloodScoped(const mesh::GroupChannel& channel, mesh::Packet* pkt, uint32_t delay_millis) {
   noteOwnFlood(pkt);   // MeshDeck: remember our channel message's hash for "heard xN"
-  // TODO: have per-channel send_scope
+  // MeshDeck: a region set for this channel on the device (Chat actions >
+  // Region) wins over the phone app's scope and the default scope.
+  {
+    TransportKey ch_scope;
+    if (_ui && _ui->channelFloodScope(channel, ch_scope.key)) {
+      sendFloodScoped(ch_scope, pkt, delay_millis);   // all-zero key = unscoped
+      return;
+    }
+  }
   if (send_unscoped) {
     sendFlood(pkt, delay_millis, _prefs.path_hash_mode + 1);  // app has explicitly requested un-scoped
   } else {
@@ -1372,10 +1380,46 @@ bool MyMesh::advertFlood() {
     pkt = createSelfAdvert(_prefs.node_name, sensors.node_lat, sensors.node_lon);
   }
   if (pkt) {
-    sendFlood(pkt);
+    // Same as the phone app's flood advert (CMD_SEND_SELF_ADVERT): use the
+    // default region scope if one is set, else a plain flood as before.
+    TransportKey scope;
+    memcpy(scope.key, _prefs.default_scope_key, sizeof(scope.key));
+    if (scope.isNull()) sendFlood(pkt);
+    else sendFloodScoped(scope, pkt, 0);
     return true;
   }
   return false;
+}
+
+// Ask a repeater which regions it floods for (MeshCore's anonymous REGIONS
+// request; the repeater answers only if the request reaches it direct).
+// Without a known path it is sent zero-hop, so only a repeater in radio range
+// answers. The reply comes back the way the request went (reversed path).
+uint32_t MyMesh::sendRegionsRequest(const ContactInfo& to, uint32_t& est_timeout) {
+  ContactInfo c = to;
+  uint8_t req[2 + MAX_PATH_SIZE];
+  int n = 0;
+  req[n++] = 0x01;   // ANON_REQ_TYPE_REGIONS (simple_repeater)
+  if (c.out_path_len == OUT_PATH_UNKNOWN) {
+    c.out_path_len = 0;          // zero-hop direct
+    req[n++] = 0;                // reply path: none (1-byte hashes, 0 hops)
+  } else {
+    const uint8_t hops = c.out_path_len & 63, hsz = (c.out_path_len >> 6) + 1;
+    if ((int)hops * hsz > MAX_PATH_SIZE) return 0;
+    req[n++] = c.out_path_len;   // same hash size and hop count, reversed below
+    for (int h = hops - 1; h >= 0; h--) {
+      memcpy(&req[n], &c.out_path[h * hsz], hsz);
+      n += hsz;
+    }
+  }
+  uint32_t tag = 0;
+  est_timeout = 0;
+  if (sendAnonReq(c, req, (uint8_t)n, tag, est_timeout) == MSG_SEND_FAILED || tag == 0) return 0;
+  AdminReq& r = admin_reqs[next_admin_req];   // reply goes to the UI's onAdminResponse()
+  next_admin_req = (uint8_t)((next_admin_req + 1) % (sizeof(admin_reqs) / sizeof(admin_reqs[0])));
+  r.tag = tag;
+  memcpy(r.prefix, to.id.pub_key, 4);
+  return tag;
 }
 
 void MyMesh::applyRadioPrefs() {

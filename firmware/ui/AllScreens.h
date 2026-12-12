@@ -135,8 +135,8 @@ private:
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
   enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO,
                           CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE, CA_FILTER, CA_MARK_UNREAD, CA_ALL_READ,
-                          CA_EMOJI };
-  static const int CA_MAX = 15;
+                          CA_EMOJI, CA_REGION };
+  static const int CA_MAX = 16;
   uint8_t _act_ids[CA_MAX];
   int buildActionList(const char* labels[CA_MAX]);
   int _act_top = 0;               // first visible row when the menu scrolls

@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "Scopes.h"
 #include "LineEdit.h"
 #include "MuteList.h"
 #include "Emoji.h"
@@ -627,6 +628,23 @@ int ChatScreen::buildActionList(const char* labels[CA_MAX]) {
     labels[n] = ui.channelMuted(t->channel_idx) ? "Unmute channel" : "Mute channel";
     _act_ids[n++] = CA_MUTE;
   }
+  if (t && t->kind == TK_CHANNEL && ui.channelMuteKey(t->channel_idx)) {
+    // flood region for this channel (Scopes.h); a press steps to the next one
+    static char rl[44];
+    char nm[Scopes::NAME_LEN], sh[13];   // keeps the row inside the menu
+    const Scopes::ChMode m = Scopes::channelMode(ui.channelMuteKey(t->channel_idx), nm, sizeof(nm));
+    if (m == Scopes::CH_NAMED) {
+      ellipsize(sh, sizeof(sh), nm);
+      snprintf(rl, sizeof(rl), "Region: %s", sh);
+    } else if (m == Scopes::CH_NONE) {
+      strcpy(rl, "Region: none");
+    } else {
+      const char* d = Scopes::defaultName(ui);
+      ellipsize(sh, sizeof(sh), d[0] ? d : "none");
+      snprintf(rl, sizeof(rl), "Region: default (%s)", sh);
+    }
+    labels[n] = rl; _act_ids[n++] = CA_REGION;
+  }
   labels[n] = "Jump to latest";    _act_ids[n++] = CA_JUMP;
   labels[n] = "Message info";      _act_ids[n++] = CA_INFO;    // newest received message
   if (newestOut(false) >= 0) { labels[n] = "Sent message info"; _act_ids[n++] = CA_SENT_INFO; }
@@ -702,6 +720,20 @@ void ChatScreen::runAction(int which) {
       char m[40];
       snprintf(m, sizeof(m), "%d message%s marked read", n, n == 1 ? "" : "s");
       ui.toast(m, C_GREEN);
+      return;
+    }
+    case CA_REGION: {
+      // stays open on this row, like Show: each press moves to the next region
+      DeckThread* t = cur();
+      if (!t || t->kind != TK_CHANNEL) { _overlay = OV_NONE; return; }
+      if (!Scopes::stepChannel(ui.channelMuteKey(t->channel_idx)))
+        ui.toast("Region list full (16 channels)", C_YELLOW);
+      else if (!Scopes::knownCount())
+        ui.toast("Add region names in Settings > Region", C_FG_DIM);
+      const char* labels[CA_MAX];
+      _nactions = buildActionList(labels);
+      for (int i = 0; i < _nactions; i++)
+        if (_act_ids[i] == CA_REGION) _act_sel = i;
       return;
     }
     case CA_MUTE: {
@@ -2315,6 +2347,21 @@ void ChatScreen::draw() {
   DeckThread* t = cur();
   _nhits = 0;
   _pill_on = false;
+
+  // this channel's own flood region (Chat actions > Region): faint, after
+  // the "Chat" title, so it is clear where a message will go
+  if (t && t->kind == TK_CHANNEL) {
+    char nm[Scopes::NAME_LEN];
+    const Scopes::ChMode m = Scopes::channelMode(ui.channelMuteKey(t->channel_idx), nm, sizeof(nm));
+    if (m != Scopes::CH_DEFAULT) {
+      char tag[16];
+      if (m == Scopes::CH_NAMED) ellipsize(tag, sizeof(tag), nm);
+      else strcpy(tag, "no region");
+      c.setTextColor(C_FG_FAINT);
+      c.setCursor(6 + 6 * 6, 5);
+      c.print(tag);
+    }
+  }
 
   // Unread-jump bookkeeping only applies to the thread it was set up for
   const bool trk = _viewing && t && t == _trk;

@@ -180,6 +180,7 @@ public:
   void onSendTimeout() override;
   void onOwnFloodEcho(const uint8_t* hash, uint8_t path_len, const uint8_t* path) override;
   void logF(const char* fmt, ...) override;
+  bool channelFloodScope(const mesh::GroupChannel& channel, uint8_t key[16]) override;   // Scopes.h
 
   // ---- services for screens ----
   GFXcanvas16& cv() { return hw.cv(); }

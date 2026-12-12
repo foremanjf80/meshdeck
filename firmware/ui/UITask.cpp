@@ -12,6 +12,7 @@
 #include "Notify.h"
 #include "Emoji.h"
 #include "Display.h"
+#include "Scopes.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -329,6 +330,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   cprefs.load();                  // contact nicknames, list sort, clean-up (/ctprefs.cfg)
   reacts.begin();
   Emo::recentLoad();
+  Scopes::load();                 // per-channel regions, known region names (/regions.cfg)
   dtrack.bind(&store);
   loadDmRetries();
   loadRoomCreds();
@@ -2051,8 +2053,13 @@ void UITask::onDiscoverResp(uint8_t node_type, const uint8_t* pub_key, int8_t sn
 }
 
 void UITask::onAdminResponse(const ContactInfo& from, uint32_t tag, const uint8_t* data, uint8_t len) {
+  if (Scopes::onReply(*this, from, tag, data, len)) return;   // Settings > Find regions
   RepeatersScreen* r = (RepeatersScreen*)_screens[SCR_REPEATERS];
   if (r && r->onAdminReply(from.id.pub_key, tag, data, len) && _cur == SCR_REPEATERS) _dirty = true;
+}
+
+bool UITask::channelFloodScope(const mesh::GroupChannel& channel, uint8_t key[16]) {
+  return Scopes::channelScope(channel.secret, sizeof(channel.secret), key);
 }
 
 void UITask::repLogFrom(const ContactInfo& from, const char* text) {
