@@ -101,4 +101,8 @@ public:
   virtual void onOwnFloodEcho(const uint8_t* hash, uint8_t path_len, const uint8_t* path) {}
   // free-form log line for the terminal screen (also mirrored to USB serial)
   virtual void logF(const char* fmt, ...) {}
+  // flood region scope set on the device for this channel. Return true to use
+  // key (16 bytes; all zero = send without a scope) instead of the usual
+  // default scope; false = no override for this channel.
+  virtual bool channelFloodScope(const mesh::GroupChannel& channel, uint8_t key[16]) { return false; }
 };
