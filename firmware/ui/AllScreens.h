@@ -5,6 +5,7 @@
 #include "UITask.h"
 #include "MapOverlay.h"
 #include "TouchScroll.h"
+#include "QuickReplies.h"
 #include <helpers/ContactInfo.h>
 
 // ---------------------------------------------------------------- Home
@@ -104,6 +105,12 @@ private:
   int _scroll = 0;           // px from bottom
   char _compose[MD_TEXT_LEN];
   int _clen = 0;
+  int _cur = 0;              // text cursor: byte offset in _compose (LineEdit.h)
+  int _cview = 0;            // first byte shown in the message box
+  int  composeLimit();       // bytes MeshCore can send in this chat
+  int  insertCompose(const char* s, int n, bool toast_if_cut);   // at the cursor, within the limit
+  void insertMention(int msg_idx, bool at_start);   // "@[Name] " for a message's sender
+  bool senderFullName(DeckThread* t, DeckMsg* m, char* out, size_t sz);
   // backspace acceleration (#16): sustained fast deletes remove whole words
   uint32_t _bs_last = 0;
   int _bs_run = 0;
@@ -121,16 +128,32 @@ private:
   char    _add_name[32] = {0};
 
   // Long-press UI
-  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE };
+  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE, OV_QEDIT, OV_EMOJI };
   Overlay _overlay = OV_NONE;
   int _act_sel = 0;               // actions menu selection
   int _nactions = 0;              // active action count (channel-dependent)
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
   enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO,
-                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE };
-  static const int CA_MAX = 11;
+                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE, CA_FILTER, CA_MARK_UNREAD, CA_ALL_READ,
+                          CA_EMOJI };
+  static const int CA_MAX = 15;
   uint8_t _act_ids[CA_MAX];
   int buildActionList(const char* labels[CA_MAX]);
+  int _act_top = 0;               // first visible row when the menu scrolls
+  int _act_drag = 0;              // touch-drag remainder (px)
+  void actScroll(int n, int vis); // keep _act_sel inside the visible rows
+
+  // Chat filter: which chats get a tab. Saved in /chatfilter.cfg.
+  enum ChatFilter : uint8_t { CF_ALL = 0, CF_UNREAD, CF_DIRECT, CF_CHANNELS, CF_COUNT };
+  uint8_t _filter = CF_ALL;
+  bool _filter_loaded = false;
+  int16_t _chip_x1 = 0;           // right edge of the filter chip on the tab bar (taps)
+  void loadFilter();
+  void cycleFilter();
+  bool filterMatch(const DeckThread* t) const;
+  void rebuildOrder(int keep);    // _order = threads passing the filter, plus thread `keep`
+  uint32_t _allread_armed = 0;    // "Mark all chats read" asks for a second press
+  bool _keep_unread = false;      // "Mark this chat unread": leaving must not settle it
 
   // Message info: long-press a message (or Chat actions > Message info) to see
   // its hops, signal and the repeaters it came through.
@@ -148,8 +171,31 @@ private:
   bool infoCanResend();
   void infoCopy();                      // c: copy the message text (paste from Quick messages)
   void infoStep(int dir);               // trackball: older (-1) / newer (+1) message
+  // Emoji picker: the $ key (or Shift+Alt+E), the smiley in the message bar or Chat actions >
+  // Insert emoji puts one in the message; e in Message info reacts with one.
+  bool _emo_react = false;              // picking a reaction for _info_idx
+  int  _emo_sel = 0;                    // selected cell
+  int  _emo_top = 0;                    // first visible row
+  void openEmoji(bool react);
+  void closeEmoji();
+  void drawEmojiPicker();
+  int  emojiHead();                     // cells in the top row (recent / quick), 0 = none
+  int  emojiCells();
+  int  emojiAt(int cell);               // bitmap index, or -1 for an empty cell
+  void emojiMove(int d);
+  void emojiChoose(int cell, bool keep_open);
+  bool insertEmoji(int idx);
+  bool infoCanReact();
   int  cannedRows();                    // quick messages rows (+1 Paste row when copied)
   void pickCanned(int row);
+  void drawCanned();
+  // Quick message editor (picker: e = edit the highlighted one)
+  int  _qe_slot = -1;
+  char _qedit[QR_LEN];
+  int  _qlen = 0, _qcur = 0, _qview = 0;
+  void openQuickEdit(int row);
+  void drawQuickEdit();
+  void saveQuickEdit();
   int  newestOut(bool failed_only);     // newest outgoing msg index in this thread, or -1
   bool _pick_new_msg = false;     // contact picker mode: true = open DM, false = share
   bool openDMAt(int picker_i);    // open/create a DM thread for the picked contact (#6)
@@ -498,6 +544,7 @@ private:
 
 class SettingsScreen : public Screen {
 public:
+  bool textFieldOpen() const override { return _editing; }
   SettingsScreen(UITask& u) : Screen(u) {}
   void enter() override;
   void draw() override;
@@ -922,6 +969,7 @@ private:
 
 class WifiScreen : public Screen {
 public:
+  bool textFieldOpen() const override { return _editing; }
   WifiScreen(UITask& u) : Screen(u) {}
   void enter() override;
   void draw() override;
@@ -950,6 +998,9 @@ private:
 
 class ChannelsScreen : public Screen {
 public:
+  bool textFieldOpen() const override {
+    return _mode == ADD_NAME || _mode == ADD_KEY || _mode == RENAME || _mode == REKEY;
+  }
   ChannelsScreen(UITask& u) : Screen(u) {}
   void enter() override;
   void draw() override;
