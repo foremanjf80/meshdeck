@@ -9,6 +9,7 @@
 #include "LockScreen.h"
 #include "CoverageLog.h"
 #include "SosAlerts.h"
+#include "Find.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -361,6 +362,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   loadDmRetries();
   loadRoomCreds();
   Sos::loadCfg();                 // incoming SOS alert options (/sos.cfg)
+  Find::loadCfg();                // Find my T-Deck code word (/find.cfg)
   // Auto-login saved rooms a few seconds after boot (mesh + paths settle)
   if (_room_cred_n > 0) _auto_login_at = millis() + 8000;
 
@@ -399,6 +401,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_BACKUP]    = new BackupScreen(*this, false);
   _screens[SCR_RESTORE]   = new BackupScreen(*this, true);
   _screens[SCR_SOSALERT]  = new SosAlertScreen(*this);
+  _screens[SCR_FIND]      = new FindScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -1376,6 +1379,8 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
     sanitizeAscii(place);
     Sos::onMessage(*this, sender_clean, body_clean, true, 0, place, from.id.pub_key, ts);
   }
+  // Find my T-Deck: the code word in a DM from a contact (not a room) sounds the alarm
+  if (from.type == ADV_TYPE_CHAT) Find::onDM(*this, sender_clean, body_clean, from.id.pub_key);
 
   char buf[48];
   if (from.type == ADV_TYPE_ROOM)
@@ -2292,6 +2297,7 @@ void UITask::loop() {
     sendSOSNow();
   }
   Sos::loop(*this);                        // received SOS: pop-up + alarm
+  Find::loop(*this);                       // Find my T-Deck alarm
 
   // NTP clock sync: when WiFi is connected, fetch UTC once and set the RTC.
   if (wifiState() == 2) {
@@ -2461,7 +2467,7 @@ bool UITask::lockNow() {
 // and first-boot setup. It is still there when you leave them.
 bool UITask::lockShowing() const {
   return _lock && _lock->showing() && _cur != SCR_VOICE && _cur != SCR_SOSALERT &&
-         _cur != SCR_ONBOARD;
+         _cur != SCR_FIND && _cur != SCR_ONBOARD;
 }
 
 // Remap a letter key to the number/symbol printed on it (T-Deck legend), used
@@ -2553,6 +2559,13 @@ void UITask::dispatchInput() {
   bool has_touch = hw.readTouch(te);
   if (!has_touch && _inj_tap) {
     te.kind = TouchEvent::TAP; te.x = _inj_x; te.y = _inj_y; has_touch = true; _inj_tap = false;
+  }
+
+  // Find my T-Deck alarm: any key, ball move or touch stops it, whatever is on
+  // screen (the lock stays locked), and is not passed on.
+  if (Find::active() && (k || nv != NAV_NONE || has_touch)) {
+    Find::stop(*this);
+    return;
   }
 
   if (!hw.isDisplayOn()) {
