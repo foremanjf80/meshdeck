@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck nightly</h1>
-  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.0.0_261211d-nightly, built 11 Dec 2026</p>
+  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.0.0_261212-nightly, built 12 Dec 2026</p>
 
   <a class="roadmap" href="https://meshdeck-os.github.io/meshdeck/">
     <span class="rm-k">Recommended for most people</span>
@@ -77,8 +77,9 @@
   <p class="goal">The <a href="roadmap/"><strong>roadmap</strong></a> shows every feature with screenshots and its pull request, the <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through each one, and the <a href="testplan/"><strong>test plan</strong></a> has 52 checks whose results you can post on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
 
   <h2>What's in this nightly</h2>
-  <p>1.0.0_261211d-nightly is official MeshDeck's main branch (as of #80) plus:</p>
+  <p>1.0.0_261212-nightly is official MeshDeck's main branch (as of #80) plus:</p>
   <ul>
+    <li><strong>Find my T-Deck:</strong> a loud alarm that flashes the screen and keyboard light, even with Sounds off, to find a misplaced T-Deck. Set it off with the red button on the Remote screen page, or set Settings &rarr; Find code word and then either DM that word to the T-Deck from another node (it answers with its battery level) or, when the Remote screen is off, open the T-Deck's address in a browser on the same WiFi and enter the word. Any key stops it; it stops by itself after 2 minutes. Off until you set a code word, apart from the Remote screen button.</li>
     <li><strong>Finger scrolling on every long list:</strong> drag to scroll Channels, Contacts, Repeaters (list, scan answers, Neighbours), Traffic, Time zone, Heard, Restore from SD, Map download, the WiFi network picker, Telemetry, the Terminal log and the Trace picker, like Settings already does. Taps work as before.</li>
     <li><strong>Stuck-touch guard:</strong> if the touch screen keeps reporting a touch that isn't there (taps and drags stop working), that point is ignored after 10 s so your finger works again, and the Terminal says so. Switching the T-Deck off and on clears the cause.</li>
     <li><strong>Remote screen stays on:</strong> once you turn it on in WiFi, it comes back by itself after a restart or a WiFi drop, until you turn it off. It has no password, so only keep it on at home.</li>
@@ -123,7 +124,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261211d-nightly. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261212-nightly. The voice build also prints "beta build: Codec2 voice" in the Terminal.</p>
 
   <h2>Going back to official MeshDeck</h2>
   <p>Open the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>, choose Upgrade and <strong>leave "Erase device" unticked</strong>: your node, contacts, channels and messages carry over. Without a cable, install its <a href="https://meshdeck-os.github.io/meshdeck/meshdeck.bin">meshdeck.bin</a> from Settings &rarr; Update firmware.</p>
@@ -195,11 +196,11 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-nightly-full.bin">meshdeck-nightly-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>792d104dcda86ec58fada177bba3584f84597fa05b63adcb9b94a1eef8423b80</code></span></li>
+      <span class="small">SHA-256 <code>5ca21443e116c8ea9191c2f01bdcfe3558da32f1b852c821267ce7b9c13aee8d</code></span></li>
     <li><a href="meshdeck-nightly.bin">meshdeck-nightly.bin</a>: the app only, to install without a cable. Settings &rarr; Update firmware, then open the address it shows in a browser on the same WiFi, or copy the file to the SD card as <code>/firmware.bin</code> and press S.<br>
-      <span class="small">SHA-256 <code>5e4b31da539b73b8ca906be8350772f4915f07f1737b158818b231cde49310de</code></span></li>
+      <span class="small">SHA-256 <code>8b7fd0ef7a7adfd7b1d0b7c76b97e3ade4bfeb49d863e93646a5565e054a918c</code></span></li>
     <li><a href="meshdeck-nightly-beta-full.bin">meshdeck-nightly-beta-full.bin</a> and <a href="meshdeck-nightly-beta.bin">meshdeck-nightly-beta.bin</a>: the same two files for the voice (beta) build.<br>
-      <span class="small">SHA-256 <code>b044c5bb799cae22bbd3584cbfe8c14a3850b4f44f353436ca9a8ad1aa083aa4</code> (full) and <code>0eb529452a0c8e144bd43a53aaad2d2a4dea07d76256cb15eddd39c4295138db</code> (app)</span></li>
+      <span class="small">SHA-256 <code>44c8adca74dbb522c4b743911f0b8e8ff4f2ce528be0f3a68695f8b67883c47b</code> (full) and <code>8b70f1e553ed1afc9dc88c02c4cdc7dd2f3149e608a82894b70a2e090135719f</code> (app)</span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/nightly"><code>nightly</code></a> on foremanjf80/meshdeck. Both builds come from the same source; the voice build is the <code>MeshDeck_TDeck_868_beta</code> environment. It includes the Codec2 speech codec, which is LGPL-2.1: its source and licence are in <a href="https://github.com/foremanjf80/meshdeck/tree/nightly/firmware/codec2"><code>firmware/codec2</code></a>.</li>
   </ul>
 </main>
