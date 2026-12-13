@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck nightly</h1>
-  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.0.0_261212-nightly, built 12 Dec 2026</p>
+  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.1.0_261213-nightly, built 13 Dec 2026</p>
 
   <a class="roadmap" href="https://meshdeck-os.github.io/meshdeck/">
     <span class="rm-k">Recommended for most people</span>
@@ -77,7 +77,7 @@
   <p class="goal">The <a href="roadmap/"><strong>roadmap</strong></a> shows every feature with screenshots and its pull request, the <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through each one, and the <a href="testplan/"><strong>test plan</strong></a> has 52 checks whose results you can post on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
 
   <h2>What's in this nightly</h2>
-  <p>1.0.0_261212-nightly is official MeshDeck's main branch (as of #80) plus:</p>
+  <p>1.1.0_261213-nightly is official MeshDeck v1.1.0 plus:</p>
   <ul>
     <li><strong>Find my T-Deck:</strong> a loud alarm that flashes the screen and keyboard light, even with Sounds off, to find a misplaced T-Deck. Set it off with the red button on the Remote screen page, or set Settings &rarr; Find code word and then either DM that word to the T-Deck from another node (it answers with its battery level) or, when the Remote screen is off, open the T-Deck's address in a browser on the same WiFi and enter the word. Any key stops it; it stops by itself after 2 minutes. Off until you set a code word, apart from the Remote screen button.</li>
     <li><strong>Finger scrolling on every long list:</strong> drag to scroll Channels, Contacts, Repeaters (list, scan answers, Neighbours), Traffic, Time zone, Heard, Restore from SD, Map download, the WiFi network picker, Telemetry, the Terminal log and the Trace picker, like Settings already does. Taps work as before.</li>
@@ -126,7 +126,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.0.0_261212-nightly.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.1.0_261213-nightly.</p>
   <p class="small">The nightly is one build, without voice. For push-to-talk voice calls, use the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>'s Beta channel. The voice self-test from earlier nightlies is on its way there in <a href="https://github.com/meshdeck-os/meshdeck/pull/82">#82</a>.</p>
 
   <h2>Going back to official MeshDeck</h2>
@@ -199,9 +199,9 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-nightly-full.bin">meshdeck-nightly-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>5ca21443e116c8ea9191c2f01bdcfe3558da32f1b852c821267ce7b9c13aee8d</code></span></li>
+      <span class="small">SHA-256 <code>e13d37ee63fa0ffe0b7316d23c19ddf513a482f552164771bc1c7ada8523fa12</code></span></li>
     <li><a href="meshdeck-nightly.bin">meshdeck-nightly.bin</a>: the app only, to install without a cable. Settings &rarr; Update firmware, then open the address it shows in a browser on the same WiFi, or copy the file to the SD card as <code>/firmware.bin</code> and press S.<br>
-      <span class="small">SHA-256 <code>8b7fd0ef7a7adfd7b1d0b7c76b97e3ade4bfeb49d863e93646a5565e054a918c</code></span></li>
+      <span class="small">SHA-256 <code>b44c9988ea672f9458ba00221f9b3704f730deb740e836f4d47999b251634be0</code></span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/nightly"><code>nightly</code></a> on foremanjf80/meshdeck.</li>
   </ul>
 </main>
