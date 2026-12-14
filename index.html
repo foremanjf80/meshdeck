@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck nightly</h1>
-  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.1.0_261213b-nightly, built 13 Dec 2026</p>
+  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.1.0_261214-nightly, built 14 Dec 2026</p>
 
   <a class="roadmap" href="https://meshdeck-os.github.io/meshdeck/">
     <span class="rm-k">Recommended for most people</span>
@@ -77,14 +77,14 @@
   <p class="goal">The <a href="roadmap/"><strong>roadmap</strong></a> shows every feature with screenshots and its pull request, the <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through each one, and the <a href="testplan/"><strong>test plan</strong></a> has 52 checks whose results you can post on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
 
   <h2>What's in this nightly</h2>
-  <p>1.1.0_261213b-nightly is official MeshDeck v1.1.0 plus Roadmap 2's Phase 1 (chat), approved on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> and on its way to MeshDeck as pull requests:</p>
+  <p>1.1.0_261214-nightly is official MeshDeck v1.1.0 plus Roadmap 2's Phase 1 (chat), approved on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> and on its way to MeshDeck as pull requests:</p>
   <ul>
-    <li><strong>Emoji and reactions:</strong> emoji in messages and names show in colour instead of "?". Press the <strong>$</strong> key (or tap the smiley in the message bar) for an emoji picker with your recently used ones first; press $ twice for a "$". Reactions from the MeshCore phone apps show as a small chip under the message, and you can react too (Message info &rarr; e).</li>
+    <li><strong>Emoji and reactions:</strong> emoji in messages and names show in colour instead of "?". Press the <strong>$</strong> key (or tap the grey face button at the right of the message bar) for an emoji picker with your recently used ones first; press $ twice for a "$". Reactions from the MeshCore phone apps show as a small chip under the message, and you can react too (Message info &rarr; e).</li>
     <li><strong>Chat filters:</strong> tap the chip at the left of the chat tabs for All / Unread / Direct / Channels. Chat actions (/ or long-press) has Mark all chats read and Mark this chat unread. Unread counts are now kept when the T-Deck restarts.</li>
     <li><strong>Better typing:</strong> a text cursor (trackball left/right, or tap to place it), a bytes-left counter near the 160-byte limit, quick messages you can edit (e in the list), and Reply (r in Message info) that starts your message with @[Name] and shows a quote line. The 123 layer now goes back to letters by itself when you leave the text field that turned it on, and tapping the "123" badge switches back too.</li>
     <li><strong>Notifications:</strong> Settings &rarr; Notifications. A line that mentions you gets its own tone and an orange outline, even in a muted channel; separate tones for DMs, channels and mentions (or your own WAV files from the SD card); wake on message on / 10 s / off; quiet hours and Quiet now. The SOS alarm is never silenced.</li>
     <li><strong>Find my T-Deck:</strong> a loud alarm that flashes the screen and keyboard light, even with Sounds off, to find a misplaced T-Deck. Set it off with the red button on the Remote screen page, or set Settings &rarr; Find code word and then either DM that word to the T-Deck from another node (it answers with its battery level) or, when the Remote screen is off, open the T-Deck's address in a browser on the same WiFi and enter the word. Any key stops it; it stops by itself after 2 minutes. Off until you set a code word, apart from the Remote screen button.</li>
-    <li><strong>Finger scrolling on every long list:</strong> drag to scroll Channels, Contacts, Repeaters (list, scan answers, Neighbours), Traffic, Time zone, Heard, Restore from SD, Map download, the WiFi network picker, Telemetry, the Terminal log and the Trace picker, like Settings already does. Taps work as before.</li>
+    <li><strong>Finger scrolling on every long list:</strong> drag to scroll Channels, Contacts, Repeaters (list, scan answers, Neighbours), Traffic, Time zone, Heard, Restore from SD, Map download, the WiFi network picker, Telemetry, the Terminal log and the Trace picker, like Settings already does. Taps work as before, and the Repeaters list now takes taps too: tap a row to pick it, tap it again to open it.</li>
     <li><strong>Stuck-touch guard:</strong> if the touch screen keeps reporting a touch that isn't there (taps and drags stop working), that point is ignored after 10 s so your finger works again, and the Terminal says so. Switching the T-Deck off and on clears the cause.</li>
     <li><strong>Remote screen stays on:</strong> once you turn it on in WiFi, it comes back by itself after a restart or a WiFi drop, until you turn it off. It has no password, so only keep it on at home.</li>
     <li><strong>GPS serial speed auto-detect:</strong> at start-up the T-Deck finds the GPS module's speed (38400, or 9600 for modules such as the CYPHER-M8K), so GPS works on boards that need 9600. Also sent to MeshDeck as <a href="https://github.com/meshdeck-os/meshdeck/pull/81">#81</a>.</li>
@@ -92,7 +92,7 @@
   <h3>Phase 1: chat</h3>
   <div class="shots">
     <figure><a href="img/nightly/p1-emoji-picker.png"><img src="img/nightly/p1-emoji-picker.png" width="640" height="480" loading="lazy" alt="Emoji picker with recently used emoji and a grid of colour emoji"></a>
-      <figcaption><strong>Emoji picker:</strong> press $ in a chat (or tap the smiley). Recently used first; Enter inserts, space inserts and stays open, $ again types a "$".</figcaption></figure>
+      <figcaption><strong>Emoji picker:</strong> press $ in a chat (or tap the face button). Recently used first; Enter inserts, space inserts and stays open, $ again types a "$".</figcaption></figure>
     <figure><a href="img/nightly/p1-chat-actions.png"><img src="img/nightly/p1-chat-actions.png" width="640" height="480" loading="lazy" alt="Chat actions menu with Insert emoji and the Show channels only filter row"></a>
       <figcaption><strong>Chat actions:</strong> / or a long-press. "Show: ..." steps the chat filter (All, Unread, Direct, Channels); the chip at the left of the chat tabs does the same with a tap.</figcaption></figure>
     <figure><a href="img/nightly/p1-edit-quick-message.png"><img src="img/nightly/p1-edit-quick-message.png" width="640" height="480" loading="lazy" alt="Editing a quick message with a text cursor and a bytes-left count"></a>
@@ -141,7 +141,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.1.0_261213b-nightly.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.1.0_261214-nightly.</p>
   <p class="small">The nightly is one build, without voice. For push-to-talk voice calls, use the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>'s Beta channel. The voice self-test from earlier nightlies is on its way there in <a href="https://github.com/meshdeck-os/meshdeck/pull/82">#82</a>.</p>
 
   <h2>Going back to official MeshDeck</h2>
@@ -214,9 +214,9 @@
   <h2>Other ways to install</h2>
   <ul>
     <li><a href="meshdeck-nightly-full.bin">meshdeck-nightly-full.bin</a>: the full image; flash it at offset <code>0x0</code> with esptool.<br>
-      <span class="small">SHA-256 <code>90a6d4b47df62bfcb2cfe23e3fc943a312c1ff62921e3c37dcc2a0482ab0d93e</code></span></li>
+      <span class="small">SHA-256 <code>cf77ac7e569313fa759fbd477aeb3f5db78010f86bf08f4b2fe1512b9b64120d</code></span></li>
     <li><a href="meshdeck-nightly.bin">meshdeck-nightly.bin</a>: the app only, to install without a cable. Settings &rarr; Update firmware, then open the address it shows in a browser on the same WiFi, or copy the file to the SD card as <code>/firmware.bin</code> and press S.<br>
-      <span class="small">SHA-256 <code>d1196753df8e29de349e2d286d6f1e8ecc3ec6e129653b3adb0d111c9c815122</code></span></li>
+      <span class="small">SHA-256 <code>955ac676c1897159b9ee2181be19e93bf2ae1a8575654282dc78b58de046565e</code></span></li>
     <li>Source: branch <a href="https://github.com/foremanjf80/meshdeck/tree/nightly"><code>nightly</code></a> on foremanjf80/meshdeck.</li>
   </ul>
 </main>
