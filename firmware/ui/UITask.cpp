@@ -9,6 +9,8 @@
 #include "LockScreen.h"
 #include "CoverageLog.h"
 #include "SosAlerts.h"
+#include "Notify.h"
+#include "Emoji.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -35,31 +37,56 @@
 #define ROOM_CRED_MAGIC 0x524D4331u  // "RMC1"
 
 // ---------------------------------------------------------------- text utils
-// Built-in GFX font: glyphs for 0x20..0x7E only. UTF-8 / * / - / ... print as junk.
+// sanitizeAscii / ellipsize give plain ASCII for places that count characters
+// (fixed-width layouts, files, logs). Chat text, names and toasts keep UTF-8:
+// the canvas draws it (Emoji.h).
+
+// One non-ASCII source character -> ASCII in out (at most as many chars as it
+// had bytes, so in-place use is safe). Returns bytes used.
+static int foldOne(const unsigned char* r, char* out, int* olen) {
+  const unsigned char c = *r;
+  if (c >= 0xC2 && c <= 0xF4) {
+    uint32_t cp;
+    const int n = Emo::decode((const char*)r, cp);
+    if (cp == 0xFFFE) {                         // cut short: skip what is there
+      int k = 1;
+      while (k < 4 && (r[k] & 0xC0) == 0x80) k++;
+      out[0] = '?';
+      *olen = 1;
+      return k;
+    }
+    if (cp == 0x200D || Emo::invisible(cp)) { *olen = 0; return n; }   // joiners, selectors
+    const char* f = Emo::fold(cp);
+    const int fl = f ? (int)strlen(f) : 0;
+    if (f && fl <= n) { memcpy(out, f, fl); *olen = fl; }
+    else { out[0] = '?'; *olen = 1; }
+    return n;
+  }
+  out[0] = '?';                                 // Latin-1 / lone continuation / other high bytes
+  *olen = 1;
+  return 1;
+}
 
 void sanitizeAscii(char* s) {
   if (!s) return;
   char* w = s;
   const unsigned char* r = (const unsigned char*)s;
   while (*r) {
-    unsigned char c = *r++;
+    unsigned char c = *r;
     if (c >= 0x20 && c <= 0x7E) {
       *w++ = (char)c;
+      r++;
     } else if (c == '\n' || c == '\t') {
       *w++ = ' ';
-    } else if (c >= 0xC2 && c <= 0xF4) {
-      // Valid UTF-8 lead: skip continuation bytes, one '?' per codepoint
-      int extra = 1;
-      if ((c & 0xF0) == 0xE0) extra = 2;
-      else if ((c & 0xF8) == 0xF0) extra = 3;
-      else if ((c & 0xE0) != 0xC0) extra = 0;  // invalid lead (C0/C1 overlong)
-      while (extra-- > 0 && (*r & 0xC0) == 0x80) r++;
-      *w++ = '?';
+      r++;
     } else if (c >= 0x80) {
-      // Latin-1 / lone continuation / other high bytes -> '?' (never drop)
-      *w++ = '?';
+      char f[4];
+      int fl;
+      r += foldOne(r, f, &fl);
+      for (int i = 0; i < fl; i++) *w++ = f[i];
+    } else {
+      r++;                                      // drop other controls
     }
-    // drop other controls (0x00-0x1F except \n\t already handled)
   }
   *w = 0;
 }
@@ -71,20 +98,22 @@ void ellipsize(char* dst, size_t dst_sz, const char* src) {
   size_t wi = 0;
   const unsigned char* r = (const unsigned char*)src;
   while (*r && wi + 1 < dst_sz) {
-    unsigned char c = *r++;
+    unsigned char c = *r;
     if (c >= 0x20 && c <= 0x7E) {
       dst[wi++] = (char)c;
+      r++;
     } else if (c == '\n' || c == '\t') {
-      if (wi + 1 < dst_sz) dst[wi++] = ' ';
-    } else if (c >= 0xC2 && c <= 0xF4) {
-      int extra = 1;
-      if ((c & 0xF0) == 0xE0) extra = 2;
-      else if ((c & 0xF8) == 0xF0) extra = 3;
-      else if ((c & 0xE0) != 0xC0) extra = 0;
-      while (extra-- > 0 && (*r & 0xC0) == 0x80) r++;
-      if (wi + 1 < dst_sz) dst[wi++] = '?';
+      dst[wi++] = ' ';
+      r++;
     } else if (c >= 0x80) {
-      if (wi + 1 < dst_sz) dst[wi++] = '?';
+      char f[4];
+      int fl;
+      const int n = foldOne(r, f, &fl);
+      if (wi + fl >= dst_sz) break;             // doesn't fit whole: stop here
+      r += n;
+      for (int i = 0; i < fl; i++) dst[wi++] = f[i];
+    } else {
+      r++;
     }
   }
   dst[wi] = 0;
@@ -92,6 +121,7 @@ void ellipsize(char* dst, size_t dst_sz, const char* src) {
   // the buffer is complete and stays as it is.
   if (*r && dst_sz >= 4) {
     size_t keep = dst_sz - 4;  // room for "..." + NUL
+    if (keep > wi) keep = wi;
     dst[keep] = '.';
     dst[keep + 1] = '.';
     dst[keep + 2] = '.';
@@ -99,65 +129,7 @@ void ellipsize(char* dst, size_t dst_sz, const char* src) {
   }
 }
 
-// tiny emoji glyphs, drawn procedurally (12x12)
-struct EmojiDef { const char* utf8; uint8_t kind; };
-static const EmojiDef EMOJIS[] = {
-  { "\xF0\x9F\x98\x80", 0 },  // grinning
-  { "\xF0\x9F\x98\x82", 1 },  // joy
-  { "\xF0\x9F\x98\x89", 2 },  // wink
-  { "\xF0\x9F\x98\xA2", 3 },  // cry
-  { "\xE2\x9D\xA4",     4 },  // heart
-  { "\xF0\x9F\x91\x8D", 5 },  // thumbs up
-  { "\xF0\x9F\x94\xA5", 6 },  // fire
-  { "\xF0\x9F\x98\xAE", 7 },  // wow
-};
-
-static void drawEmoji(GFXcanvas16& cv, int x, int y, uint8_t kind) {
-  int cxx = x + 6, cy = y + 6;
-  switch (kind) {
-    case 4:   // heart
-      cv.fillCircle(cxx - 3, cy - 2, 3, C_RED);
-      cv.fillCircle(cxx + 3, cy - 2, 3, C_RED);
-      cv.fillTriangle(cxx - 6, cy - 1, cxx + 6, cy - 1, cxx, cy + 6, C_RED);
-      return;
-    case 5:   // thumbs up
-      cv.fillRect(x + 1, cy, 4, 6, C_YELLOW);
-      cv.fillRect(x + 5, cy - 3, 6, 9, C_YELLOW);
-      cv.fillRect(x + 5, cy - 6, 3, 4, C_YELLOW);
-      return;
-    case 6:   // fire
-      cv.fillTriangle(cxx, y, cxx - 5, y + 10, cxx + 5, y + 10, C_ORANGE);
-      cv.fillTriangle(cxx, y + 4, cxx - 3, y + 11, cxx + 3, y + 11, C_YELLOW);
-      return;
-    default: break;
-  }
-  // face variants
-  cv.fillCircle(cxx, cy, 6, C_YELLOW);
-  cv.fillCircle(cxx - 2, cy - 2, 1, 0x0000);
-  if (kind == 2) cv.drawFastHLine(cxx + 1, cy - 2, 3, 0x0000);   // wink
-  else cv.fillCircle(cxx + 2, cy - 2, 1, 0x0000);
-  if (kind == 0 || kind == 1) {  // smile
-    cv.drawFastHLine(cxx - 3, cy + 2, 7, 0x0000);
-    cv.drawFastHLine(cxx - 2, cy + 3, 5, 0x0000);
-  } else if (kind == 3) {        // cry
-    cv.drawFastHLine(cxx - 2, cy + 3, 5, 0x0000);
-    cv.fillRect(cxx - 4, cy - 1, 2, 4, C_ACCENT);
-  } else if (kind == 7) {        // wow
-    cv.drawCircle(cxx, cy + 2, 2, 0x0000);
-  } else {
-    cv.drawFastHLine(cxx - 2, cy + 2, 5, 0x0000);
-  }
-}
-
-static int matchEmoji(const char* p, uint8_t& kind) {
-  for (auto& e : EMOJIS) {
-    size_t l = strlen(e.utf8);
-    if (strncmp(p, e.utf8, l) == 0) { kind = e.kind; return (int)l; }
-  }
-  return 0;
-}
-
-// draws wrapped text with emoji support; returns pixel height used
+// draws wrapped UTF-8 text (emoji as bitmaps, see Emoji.h); returns pixel height used
 static int richTextInternal(GFXcanvas16* cv, int x, int y, int max_w, const char* text,
                             uint16_t color, int ts, bool render) {
   int cw = 6 * ts, ch = 8 * ts;
@@ -171,40 +143,35 @@ static int richTextInternal(GFXcanvas16* cv, int x, int y, int max_w, const char
   }
   while (*p) {
     if (*p == '\n') { cx = 0; cy += line_h; p++; continue; }
-    uint8_t kind;
-    int el = matchEmoji(p, kind);
-    if (el > 0) {
-      if (cx + 13 > max_w) { cx = 0; cy += line_h; }
-      if (render && cv) drawEmoji(*cv, x + cx, y + cy + (ch > 12 ? (ch - 12) / 2 : 0) - 1, kind);
-      cx += 14;
-      p += el;
-      continue;
-    }
-    if ((uint8_t)*p >= 0x80) {   // other UTF-8: skip continuation bytes, print block
-      p++;
-      while ((uint8_t)*p >= 0x80 && ((uint8_t)*p & 0xC0) == 0x80) p++;
-      if (cx + cw > max_w) { cx = 0; cy += line_h; }
-      if (render && cv) { cv->setCursor(x + cx, y + cy); cv->write('?'); }
-      cx += cw;
-      continue;
-    }
-    // measure next word for wrap decision
     if (*p == ' ') {
       if (cx != 0) cx += cw;
       p++;
       continue;
     }
-    int wlen = 0;
+    // measure the next word (whole characters / emoji) for the wrap decision
     const char* q = p;
-    while (*q && *q != ' ' && *q != '\n' && (uint8_t)*q < 0x80 && !matchEmoji(q, kind)) { wlen++; q++; }
-    int wpx = wlen * cw;
-    if (cx != 0 && cx + wpx > max_w && wpx <= max_w) { cx = 0; cy += line_h; }
-    for (int i = 0; i < wlen; i++) {
-      if (cx + cw > max_w) { cx = 0; cy += line_h; }
-      if (render && cv) { cv->setCursor(x + cx, y + cy); cv->write(p[i]); }
-      cx += cw;
+    int wpx = 0;
+    while (*q && *q != ' ' && *q != '\n') {
+      int px;
+      int n = Emo::cluster(q, ts, &px);
+      if (n <= 0) break;
+      q += n;
+      wpx += px;
     }
-    p += wlen;
+    if (q == p) { p++; continue; }
+    if (cx != 0 && cx + wpx > max_w && wpx <= max_w) { cx = 0; cy += line_h; }
+    while (p < q) {
+      int px;
+      int n = Emo::cluster(p, ts, &px);
+      if (n <= 0) { p = q; break; }
+      if (cx > 0 && cx + px > max_w) { cx = 0; cy += line_h; }
+      if (render && cv) {
+        cv->setCursor(x + cx, y + cy);
+        for (int i = 0; i < n; i++) cv->write((uint8_t)p[i]);
+      }
+      cx += px;
+      p += n;
+    }
   }
   return cy + line_h;
 }
@@ -350,10 +317,13 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
 
   store.begin();
   mutes.load();
+  reacts.begin();
+  Emo::recentLoad();
   dtrack.bind(&store);
   loadDmRetries();
   loadRoomCreds();
   Sos::loadCfg();                 // incoming SOS alert options (/sos.cfg)
+  Notify::loadCfg();              // mentions, sounds, wake, quiet hours (/notify.cfg)
   // Auto-login saved rooms a few seconds after boot (mesh + paths settle)
   if (_room_cred_n > 0) _auto_login_at = millis() + 8000;
 
@@ -392,6 +362,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_BACKUP]    = new BackupScreen(*this, false);
   _screens[SCR_RESTORE]   = new BackupScreen(*this, true);
   _screens[SCR_SOSALERT]  = new SosAlertScreen(*this);
+  _screens[SCR_NOTIFY]    = new NotifyScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -513,12 +484,14 @@ void UITask::go(ScreenId id) {
   if (_screens[_cur]) _screens[_cur]->leave();
   if (_stack_len < 8) _stack[_stack_len++] = _cur;
   _cur = id;
+  _sym_badge_x = -1;                 // drawn again by the new screen's status bar
   _screens[_cur]->enter();
   _dirty = true;
 }
 
 void UITask::back() {
   if (_screens[_cur]) _screens[_cur]->leave();
+  _sym_badge_x = -1;                 // drawn again by the next screen's status bar
   if (_stack_len > 0) {
     _cur = _stack[--_stack_len];
     _screens[_cur]->enter();
@@ -538,8 +511,8 @@ void UITask::goHome() {
 }
 
 void UITask::toast(const char* msg, uint16_t color) {
-  StrHelper::strncpy(_toast, msg, sizeof(_toast));
-  sanitizeAscii(_toast);  // GFX font: no UTF-8 / fancy punctuation
+  Emo::copy(_toast, sizeof(_toast), msg);
+  Emo::clean(_toast);     // UTF-8 kept (emoji in names); controls / broken bytes cleaned
   _toast_color = color;
   _toast_until = millis() + 2600;
   _dirty = true;
@@ -1127,17 +1100,17 @@ void UITask::reresolveThreadSenders(DeckThread* t) {
         }
 
         if (author && author->name[0]) {
-          StrHelper::strncpy(m->sender, author->name, sizeof(m->sender));
+          Emo::copy(m->sender, sizeof(m->sender), author->name);
           changed = true;
         }
       }
     }
 
-    // Always scrub for GFX: contact/channel nicknames often contain UTF-8
-    // (accents, fancy punctuation) that the T-Deck font cannot draw.
+    // Names stay UTF-8 (the canvas draws emoji / accents); only repair
+    // control characters and broken bytes.
     char before[MD_SENDER_LEN];
     StrHelper::strncpy(before, m->sender, sizeof(before));
-    sanitizeAscii(m->sender);
+    Emo::clean(m->sender);
     if (strcmp(before, m->sender) != 0) changed = true;
   }
 
@@ -1163,6 +1136,8 @@ void UITask::onVoiceRecv(const mesh::GroupChannel& channel,
   }
 
   // Live voice stays on the call UI only - do not spam chat with "voice 0.9s".
+  hw.wavStop();                    // the speaker is voice's now (no notification clip)
+  _voice_rx_ms = millis();
   VoiceScreen* vs = static_cast<VoiceScreen*>(_screens[SCR_VOICE]);
   if (vs) vs->pushRxVoice(voice_data, len, end_of_stream, name, snr, nullptr);
 
@@ -1198,6 +1173,8 @@ void UITask::onVoiceRecvFromContact(const ContactInfo& from,
   // INVITE rings once inside VoiceScreen::handleCallControl.
   // Live call media is never written to chat (was "voice 0.9s" spam each burst).
   const bool is_ctrl = (len >= 1 && (voice_data[0] & 0x80) != 0);
+  hw.wavStop();                    // the speaker is voice's now (no notification clip)
+  _voice_rx_ms = millis();
 
   VoiceScreen* vs = static_cast<VoiceScreen*>(_screens[SCR_VOICE]);
   if (vs) vs->pushRxVoice(voice_data, len, end_of_stream, from.name, snr, &from);
@@ -1239,7 +1216,7 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
     }
 
     if (author && author->name[0]) {
-      StrHelper::strncpy(sender, author->name, sizeof(sender));
+      Emo::copy(sender, sizeof(sender), author->name);
       got_name = true;
     } else {
       // Unknown author - show short id instead of the room name
@@ -1281,7 +1258,7 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
 
   // ---- 3. Last resort: room / contact name ----
   if (!got_name) {
-    StrHelper::strncpy(sender, from.name, sizeof(sender));
+    Emo::copy(sender, sizeof(sender), from.name);
   }
 
   if (!body || !*body) body = text;
@@ -1293,13 +1270,14 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
           sender,
           text);
 
-  // Sanitize for GFX (room posts can include UTF-8 / emoji)
+  // Kept as UTF-8 (the canvas draws emoji and accents); only controls and
+  // broken bytes are cleaned. Cut at a character boundary.
   char sender_clean[MD_SENDER_LEN];
   char body_clean[MD_TEXT_LEN];
-  StrHelper::strncpy(sender_clean, sender, sizeof(sender_clean));
-  StrHelper::strncpy(body_clean, body, sizeof(body_clean));
-  sanitizeAscii(sender_clean);
-  sanitizeAscii(body_clean);
+  Emo::copy(sender_clean, sizeof(sender_clean), sender);
+  Emo::copy(body_clean, sizeof(body_clean), body);
+  Emo::clean(sender_clean);
+  Emo::clean(body_clean);
   if (!body_clean[0] && body && body[0]) {
     // Sanitize wiped body - keep a placeholder so the post is still visible
     StrHelper::strncpy(body_clean, "(message)", sizeof(body_clean));
@@ -1314,10 +1292,30 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
 
   // ---- store + UI ----
   DeckThread* t = blocked ? nullptr : store.forContact(from.id.pub_key, from.name);
+  // An emoji reaction from a phone app: a chip under the message it points at
+  // (no line, sound or unread); if that message isn't here, a normal line.
+  int reaction = 0;
+  if (t && from.type != ADV_TYPE_REPEATER) {
+    const bool room = from.type == ADV_TYPE_ROOM;
+    const uint8_t* who_key = (room && sender_prefix) ? sender_prefix : from.id.pub_key;
+    char who[12];
+    snprintf(who, sizeof(who), "%02X%02X%02X%02X", who_key[0], who_key[1], who_key[2], who_key[3]);
+    char fb[MD_TEXT_LEN];
+    reaction = takeReaction(t, body, who, sender_clean, room, false, fb, sizeof(fb));
+    // "r:hhhh:ii" looks like "Name: text" to the split above
+    if (reaction == 0 && body != text)
+      reaction = takeReaction(t, text, who, sender_clean, room, false, fb, sizeof(fb));
+    if (reaction > 0) {
+      _rx_route_ok = false;
+      termLog(C_TERM_RX, "[%s] %s reacted", from.name, sender_clean);
+    } else if (reaction < 0) {
+      Emo::copy(body_clean, sizeof(body_clean), fb);
+    }
+  }
   // A DM resent because its ACK got lost keeps its original timestamp (MeshCore
   // retries, and DM retries here): if this copy is already shown, skip it.
   // MeshCore has already sent the ACK, so the sender still sees Delivered.
-  if (t && sender_ts && from.type != ADV_TYPE_ROOM && from.type != ADV_TYPE_REPEATER) {
+  if (t && reaction <= 0 && sender_ts && from.type != ADV_TYPE_ROOM && from.type != ADV_TYPE_REPEATER) {
     for (int j = t->count - 1, k = 0; j >= 0 && k < 8; j--, k++) {
       DeckMsg* old = store.msgAt(t, j);
       if (old && !(old->flags & MF_OUT) && old->ts == ts && strcmp(old->text, body_clean) == 0) {
@@ -1327,8 +1325,16 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
       }
     }
   }
-  if (t) {
-    attachRxRoute(t, store.addMsg(t, sender_clean, body_clean, ts, 0, (int8_t)(snr * 4), path_len, 0));
+  // A room post that names us is a mention (a DM is always for us anyway).
+  // A reaction never is, even one that names us as the target's author.
+  const bool is_room = from.type == ADV_TYPE_ROOM;
+  const bool mention = is_room && !blocked && reaction == 0 &&
+                       Notify::isMention(body_clean, prefs ? prefs->node_name : nullptr);
+  if (t && reaction > 0) {
+    _dirty = true;                       // chip added; nothing stored
+  } else if (t) {
+    attachRxRoute(t, store.addMsg(t, sender_clean, body_clean, ts, mention ? MF_MENTION : 0,
+                                  (int8_t)(snr * 4), path_len, 0));
   } else if (!blocked) {
     termLog(C_TERM_ERR, "store full - dropped msg from %s", from.name);
   }
@@ -1360,6 +1366,7 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
     termLog(C_TERM_SYS, "hidden: %s is blocked", sender_clean);
     return;
   }
+  if (reaction > 0) return;              // shown as a chip: no SOS check, popup or sound
 
   // Incoming SOS (MeshDeck text or MECP): alarm + full-screen alert (roadmap #4)
   if (from.type != ADV_TYPE_REPEATER) {
@@ -1367,19 +1374,29 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
     if (from.type == ADV_TYPE_ROOM) snprintf(place, sizeof(place), "room %s", from.name);
     else StrHelper::strncpy(place, "direct message", sizeof(place));
     sanitizeAscii(place);
-    Sos::onMessage(*this, sender_clean, body_clean, true, 0, place, from.id.pub_key, ts);
+    char sos_from[MD_SENDER_LEN], sos_body[MD_TEXT_LEN];   // SOS code works on ASCII
+    StrHelper::strncpy(sos_from, sender_clean, sizeof(sos_from));
+    StrHelper::strncpy(sos_body, body_clean, sizeof(sos_body));
+    sanitizeAscii(sos_from);
+    sanitizeAscii(sos_body);
+    Sos::onMessage(*this, sos_from, sos_body, true, 0, place, from.id.pub_key, ts);
   }
 
   char buf[48];
   if (from.type == ADV_TYPE_ROOM)
-    snprintf(buf, sizeof(buf), "%s | %.20s", from.name, body_clean);
+    snprintf(buf, sizeof(buf), "%s%s | %.20s", mention ? "@ " : "", from.name, body_clean);
   else
     snprintf(buf, sizeof(buf), "%s: %.24s", sender_clean, body_clean);
-  if (_cur != SCR_CHAT) toast(buf, C_GREEN);
-  hw.chimeMessage();
-  if (!hw.isDisplayOn()) hw.displayOn();
-  hw.kickActivity();
-  _dirty = true;
+  // A reaction whose message isn't here is a line, but a quiet one: popup only
+  if (reaction < 0) {
+    if (_cur != SCR_CHAT) toast(buf, C_GREEN);
+    _dirty = true;
+    return;
+  }
+  // toast, sound and wake-up as set in Settings > Notifications (quiet hours,
+  // tone per event); room posts sound like channel lines, a DM has its own tone
+  Notify::onMessage(*this, mention ? Notify::EV_MENTION : is_room ? Notify::EV_CHANNEL : Notify::EV_DM,
+                    false, buf, mention ? C_ORANGE : C_GREEN);
 }
 
 void UITask::onCliResponse(const ContactInfo& from, const char* text) {
@@ -1410,16 +1427,20 @@ ContactInfo* UITask::findRecentContact(const uint8_t* prefix6) {
 void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const char* text,
                           uint32_t ts, uint8_t path_len, float snr) {
   char sender[MD_SENDER_LEN];
+  char full_name[RX_NAME];                  // the whole name (sender keeps 15 bytes)
   const char* body = strchr(text, ':');
   if (body && body - text < (int)sizeof(sender) + 12) {
     size_t sl = body - text;
-    if (sl >= sizeof(sender)) sl = sizeof(sender) - 1;
-    memcpy(sender, text, sl);
-    sender[sl] = 0;
+    if (sl >= sizeof(full_name)) sl = sizeof(full_name) - 1;
+    memcpy(full_name, text, sl);
+    full_name[sl] = 0;
+    Emo::clean(full_name);
+    Emo::copy(sender, sizeof(sender), full_name);   // never cut inside a character
     body++;
     while (*body == ' ') body++;
   } else {
     strcpy(sender, "?");
+    full_name[0] = 0;
     body = text;
   }
 
@@ -1440,11 +1461,11 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
           snr,
           sender);
 
-  // GFX font is ASCII-only; channel nicks often have UTF-8 accents/emoji
-  sanitizeAscii(sender);
+  // Kept as UTF-8: the canvas draws emoji and accents (Emoji.h)
+  Emo::clean(sender);
   char body_clean[MD_TEXT_LEN];
-  StrHelper::strncpy(body_clean, body ? body : "", sizeof(body_clean));
-  sanitizeAscii(body_clean);
+  Emo::copy(body_clean, sizeof(body_clean), body ? body : "");
+  Emo::clean(body_clean);
   if (!body_clean[0] && body && body[0])
     StrHelper::strncpy(body_clean, "(message)", sizeof(body_clean));
 
@@ -1456,6 +1477,22 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
     return;
   }
 
+  // Emoji reaction from a phone app: a chip under the message it points at.
+  // Uses the sender's own timestamp (ts), which is what the hash covers.
+  DeckThread* t = store.forChannel(channel_idx, channel_name);
+  int r = 0;
+  if (t) {
+    char fb[MD_TEXT_LEN];
+    r = takeReaction(t, body ? body : "", full_name[0] ? full_name : sender, sender, false,
+                               channelMuted(channel_idx), fb, sizeof(fb));
+    if (r > 0) {
+      _rx_route_ok = false;
+      _dirty = true;
+      return;
+    }
+    if (r < 0) Emo::copy(body_clean, sizeof(body_clean), fb);
+  }
+
   // Incoming SOS: alarm + full-screen alert (roadmap #4). Checked before the
   // repeat collapse and the mute below, so a repeated beacon still updates
   // its alert and an SOS in a muted channel still alerts.
@@ -1463,10 +1500,18 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
     char place[24];
     snprintf(place, sizeof(place), "#%s", channel_name ? channel_name : "?");
     sanitizeAscii(place);
-    Sos::onMessage(*this, sender, body_clean, false, channel_idx, place, nullptr, msg_ts);
+    char sos_from[MD_SENDER_LEN], sos_body[MD_TEXT_LEN];   // SOS code works on ASCII
+    StrHelper::strncpy(sos_from, sender, sizeof(sos_from));
+    StrHelper::strncpy(sos_body, body_clean, sizeof(sos_body));
+    sanitizeAscii(sos_from);
+    sanitizeAscii(sos_body);
+    Sos::onMessage(*this, sos_from, sos_body, false, channel_idx, place, nullptr, msg_ts);
   }
 
-  DeckThread* t = store.forChannel(channel_idx, channel_name);
+  // A line that names us ("@[Name]" or the name as a word): highlighted in
+  // chat, own tone, and it alerts even in a muted channel (Notify options).
+  // A reaction's "@[Name]" names the author of the message reacted to: no mention.
+  const bool mention = r == 0 && Notify::isMention(body_clean, prefs ? prefs->node_name : nullptr);
   if (t) {
     // Same text from the same sender within an hour: count it on the earlier
     // line ("x2") instead of a new line, with no unread, sound or popup.
@@ -1474,22 +1519,25 @@ void UITask::onChannelMsg(uint8_t channel_idx, const char* channel_name, const c
       _dirty = true;
       return;
     }
-    attachRxRoute(t, store.addMsg(t, sender, body_clean, msg_ts, 0, (int8_t)(snr * 4), path_len, 0));
+    DeckMsg* m = store.addMsg(t, sender, body_clean, msg_ts, mention ? MF_MENTION : 0,
+                              (int8_t)(snr * 4), path_len, 0);
+    if (m && full_name[0]) reacts.noteName(m, full_name);   // reactions name the full sender
+    attachRxRoute(t, m);
   }
 
   // Muted channel (#6): stored and counted, but no popup, sound or wake-up
-  if (channelMuted(channel_idx)) {
+  // (Notify::onMessage), unless it's a mention and mentions may alert there.
+  char buf[48];
+  if (r < 0) {
+    // a reaction whose message isn't here: a line, but no sound or wake-up
+    snprintf(buf, sizeof(buf), "#%s %.24s", channel_name, body_clean);
+    if (!channelMuted(channel_idx) && _cur != SCR_CHAT) toast(buf, C_ACCENT);
     _dirty = true;
     return;
   }
-
-  char buf[48];
-  snprintf(buf, sizeof(buf), "#%s %.20s", channel_name, text);
-  if (_cur != SCR_CHAT) toast(buf, C_ACCENT);
-  hw.chimeMessage();
-  if (!hw.isDisplayOn()) hw.displayOn();
-  hw.kickActivity();
-  _dirty = true;
+  snprintf(buf, sizeof(buf), "%s#%s %.20s", mention ? "@ " : "", channel_name, text);
+  Notify::onMessage(*this, mention ? Notify::EV_MENTION : Notify::EV_CHANNEL,
+                    channelMuted(channel_idx), buf, mention ? C_ORANGE : C_ACCENT);
 }
 
 void UITask::onAckDelivered(uint32_t ack, const ContactInfo* contact, uint32_t trip_ms) {
@@ -1612,14 +1660,19 @@ void UITask::onRawRxBytes(float snr, float rssi, const uint8_t* raw, int len) {
   CovLog::onRx(snr, rssi, raw, len);       // no-op unless the coverage log is on
 }
 
+static void hopName(MyMesh* m, const uint8_t* h, int e, char* out, size_t n);  // below
+
 void UITask::onTraceResult(uint32_t tag, uint8_t path_len, const uint8_t* path_hashes,
                            const uint8_t* path_snrs, uint8_t snr_count, float final_snr) {
   if (trace.tag != 0 && tag == trace.tag) {
     trace.valid = true;
-    trace.hops = snr_count > 16 ? 16 : snr_count;
+    const int e = trace.hash_bytes ? trace.hash_bytes : 1;
+    trace.hops = snr_count > sizeof(trace.snrs) ? sizeof(trace.snrs) : snr_count;
     for (int i = 0; i < trace.hops; i++) {
       trace.snrs[i] = (int8_t)path_snrs[i];
-      trace.hashes[i] = i < path_len ? path_hashes[i] : 0;
+      const bool have = (i + 1) * e <= path_len;
+      trace.hashes[i] = have ? path_hashes[i * e] : 0;
+      if (have) hopName(mesh, &path_hashes[i * e], e, trace.names[i], sizeof(trace.names[i]));
     }
     trace.final_snr = final_snr;
     trace.at_millis = millis();
@@ -1741,8 +1794,8 @@ bool UITask::sendDM(const uint8_t* pub_prefix, const char* text) {
   }
   mesh->registerExpectedAck(expected_ack, c);
   char me[MD_SENDER_LEN];
-  StrHelper::strncpy(me, prefs->node_name, sizeof(me));
-  sanitizeAscii(me);
+  Emo::copy(me, sizeof(me), prefs->node_name);
+  Emo::clean(me);
   const uint8_t route = res == MSG_SEND_SENT_FLOOD ? 0xFF : c->out_path_len;
   DeckThread* t = store.forContact(c->id.pub_key, c->name);
   DeckMsg* m = t ? store.addMsg(t, me, text, now, MF_OUT, 0, route, expected_ack) : nullptr;
@@ -1751,42 +1804,183 @@ bool UITask::sendDM(const uint8_t* pub_prefix, const char* text) {
   return true;
 }
 
-bool UITask::sendChannel(uint8_t channel_idx, const char* text) {
+bool UITask::sendChannel(uint8_t channel_idx, const char* text_in) {
   ChannelDetails ch;
   if (!mesh->getChannel(channel_idx, ch)) { toast("No such channel", C_RED); return false; }
+  // MeshCore cuts "<name>: <text>" at MAX_TEXT_LEN bytes; cut first, at a
+  // character boundary, so no half emoji goes out and the stored copy is
+  // exactly what was sent (reactions to it hash that text)
+  char text[MD_TEXT_LEN];
+  int room = MAX_TEXT_LEN - (int)strlen(prefs->node_name) - 2;
+  if (room < 1) room = 1;
+  Emo::copy(text, (size_t)room + 1 < sizeof(text) ? (size_t)room + 1 : sizeof(text), text_in);
+  const uint32_t now = epochNow();                 // one timestamp for the packet and the stored copy
   mesh->takeOwnTextFlood(nullptr);                 // drop any stale hash before this send
-  if (!mesh->sendGroupMessage(epochNow(), ch.channel, prefs->node_name, text, strlen(text))) {
+  if (!mesh->sendGroupMessage(now, ch.channel, prefs->node_name, text, strlen(text))) {
     toast("Send failed", C_RED);
     hw.chimeError();
     return false;
   }
   char me[MD_SENDER_LEN];
-  StrHelper::strncpy(me, prefs->node_name, sizeof(me));
-  sanitizeAscii(me);
+  Emo::copy(me, sizeof(me), prefs->node_name);
+  Emo::clean(me);
   DeckThread* t = store.forChannel(channel_idx, ch.name);
-  DeckMsg* m = t ? store.addMsg(t, me, text, epochNow(), MF_OUT | MF_DELIVERED, 0, 0, 0) : nullptr;
+  DeckMsg* m = t ? store.addMsg(t, me, text, now, MF_OUT | MF_DELIVERED, 0, 0, 0) : nullptr;
   if (m) trackSent(t, m, m->ts, 0, 0, 0xFF);      // no ACK on channels: just "heard xN"
   termLog(C_TERM_TX, "[#%s] %s: %s", ch.name, prefs->node_name, text);
   return true;
 }
 
-bool UITask::startTrace(const ContactInfo& target) {
-  if (target.out_path_len == 0xFF) {
-    toast("No known path yet", C_YELLOW);
+// ---------------------------------------------------------------- reactions
+
+bool UITask::threadIsRoom(const DeckThread* t) {
+  if (!t || t->kind != TK_CONTACT || !mesh) return false;
+  ContactInfo* c = mesh->lookupContactByPubKey(t->pub_prefix, 6);
+  return c && c->type == ADV_TYPE_ROOM;
+}
+
+int UITask::takeReaction(DeckThread* t, const char* body, const char* who, const char* shown,
+                         bool room, bool quiet, char* fb, size_t fb_sz) {
+  ReactParse p;
+  if (!t || !body || !Reactions::parse(body, p)) return 0;
+  const char* self = prefs ? prefs->node_name : "";
+  const int idx = reacts.findTarget(t, p, room, self);
+  if (idx < 0) {
+    Reactions::describe(p, fb, fb_sz);
+    Emo::clean(fb);
+    termLog(C_TERM_SYS, "reaction from %s: message not here, shown as a line", who);
+    return -1;
+  }
+  const uint8_t htype = p.type == RH_MC1 && room ? RH_ROOM : p.type;
+  const bool fresh = reacts.add(t, htype, p.hash, p.emoji, who, false);
+  if (fresh && !quiet) {
+    // a quiet popup only: reactions don't count as unread and don't chime
+    char line[64];
+    char nm[24];
+    Emo::copy(nm, sizeof(nm), shown ? shown : who);
+    snprintf(line, sizeof(line), "%s reacted %s", nm, p.emoji);
+    if (_cur != SCR_CHAT) toast(line, C_ACCENT);
+    if (hw.isDisplayOn()) hw.kickActivity();
+  }
+  return 1;
+}
+
+bool UITask::sendReaction(DeckThread* t, int msg_idx, int emoji_idx) {
+  DeckMsg* m = t ? store.msgAt(t, msg_idx) : nullptr;
+  const uint32_t cp = Emo::cpAt(emoji_idx);
+  if (!m || !cp || !mesh || !prefs) return false;
+  if ((m->flags & MF_VOICE) || !m->text[0]) { toast("Can't react to this message", C_YELLOW); return false; }
+  if (threadIsRoom(t)) { toast("Reactions in rooms: not yet", C_YELLOW); return false; }
+  // the emoji as phones expect it (text-style ones need U+FE0F)
+  char emo[12];
+  int n = Emo::encode(cp, emo);
+  if (Emo::needsVS16(cp)) n += Emo::encode(0xFE0F, emo + n);
+  emo[n] = 0;
+  uint8_t h[5];
+  Reactions::hashMC1(m->text, m->ts, h);
+  char h8[9];
+  Reactions::crockford(h, h8);
+  char txt[MAX_TEXT_LEN];
+  const uint32_t now = epochNow();
+  bool ok = false;
+  if (t->kind == TK_CHANNEL) {
+    ChannelDetails ch;
+    if (!mesh->getChannel(t->channel_idx, ch)) { toast("No such channel", C_RED); return false; }
+    // MeshCore One form: "@[<who wrote it>]<emoji>\n<hash>"
+    const char* author = (m->flags & MF_OUT) ? prefs->node_name : reacts.fullName(m);
+    snprintf(txt, sizeof(txt), "@[%s]%s\n%s", author, emo, h8);
+    mesh->takeOwnTextFlood(nullptr);
+    ok = mesh->sendGroupMessage(now, ch.channel, prefs->node_name, txt, strlen(txt));
+  } else {
+    ContactInfo* c = contactByPrefix(t->pub_prefix);
+    if (!c) { toast("Contact not found", C_RED); return false; }
+    if (!allowSendToContact(*c, true)) return false;
+    snprintf(txt, sizeof(txt), "%s\n%s", emo, h8);
+    uint32_t ack = 0, est = 0;
+    mesh->takeOwnTextFlood(nullptr);
+    ok = mesh->sendMessage(*c, now, 0, txt, ack, est) != MSG_SEND_FAILED;
+  }
+  if (!ok) {
+    toast("Send failed", C_RED);
+    hw.chimeError();
     return false;
   }
-  uint32_t tag = mesh->sendTracePath(target.out_path, target.out_path_len);
+  reacts.add(t, RH_MC1, h, emo, prefs->node_name, true);
+  termLog(C_TERM_TX, "reaction %s -> %.30s", emo, m->text);
+  _dirty = true;
+  return true;
+}
+
+// A trace only comes back if it is sent there AND back: each repeater on the
+// list adds its SNR and passes it on, and we hear the last one. So the list is
+// the route out, the target itself if it relays (repeater or room server),
+// then the route back. A chat node doesn't relay, so that trace turns at the
+// last repeater before it; a chat node in direct range can't be traced.
+bool UITask::startTrace(const ContactInfo& target) {
+  uint8_t route[MAX_PATH_SIZE];
+  uint8_t enc = 0;
+  if (!mesh->getRouteTo(target, route, enc)) {
+    toast("No known route yet", C_YELLOW);
+    return false;
+  }
+  const int n = enc & 63, sz = (enc >> 6) + 1;
+  const int e = sz >= 2 ? 2 : 1;              // trace hashes are 1 or 2 bytes
+  const bool relays = target.type == ADV_TYPE_REPEATER || target.type == ADV_TYPE_ROOM;
+  if (!relays && n == 0) {
+    toast("In direct range: only repeaters answer a trace", C_YELLOW);
+    return false;
+  }
+  const int back = relays ? n : n - 1;
+  const int total = n + (relays ? 1 : 0) + back;
+  if (total > (int)(sizeof(trace.snrs))) {
+    toast("Route too long to trace", C_YELLOW);
+    return false;
+  }
+  uint8_t tp[sizeof(trace.snrs) * 2];
+  int k = 0;
+  for (int h = 0; h < n; h++)     { memcpy(&tp[k], &route[h * sz], e); k += e; }
+  if (relays)                     { memcpy(&tp[k], target.id.pub_key, e); k += e; }
+  for (int h = back - 1; h >= 0; h--) { memcpy(&tp[k], &route[h * sz], e); k += e; }
+
+  uint32_t tag = mesh->sendTracePath(tp, k, e == 2 ? 1 : 0);
   if (!tag) { toast("Trace failed to send", C_RED); return false; }
   memset(&trace, 0, sizeof(trace));
   trace.tag = tag;
   trace.sent_millis = millis();
+  trace.hash_bytes = e;
+  trace.to_last_repeater = !relays;
   StrHelper::strncpy(trace.target, target.name, sizeof(trace.target));
-  termLog(C_TERM_TX, "trace -> %s (%d hops out)", target.name, target.out_path_len);
+  termLog(C_TERM_TX, "trace -> %s (%d hops each way)", target.name, relays ? n + 1 : n);
   return true;
+}
+
+// Name of the repeater (or room) whose key starts with these hash bytes.
+static void hopName(MyMesh* m, const uint8_t* h, int e, char* out, size_t n) {
+  out[0] = 0;
+  const int cnt = m->getNumContacts();
+  for (int i = 0; i < cnt; i++) {
+    ContactInfo ct;
+    if (!m->getContactByIdx(i, ct)) continue;
+    if (ct.type != ADV_TYPE_REPEATER && ct.type != ADV_TYPE_ROOM) continue;
+    if (memcmp(ct.id.pub_key, h, e) != 0) continue;
+    StrHelper::strncpy(out, ct.name, n);
+    return;
+  }
+}
+
+bool UITask::voiceBusy() {
+#ifdef MESHDECK_BETA
+  if (_cur == SCR_VOICE) return true;
+  VoiceScreen* vs = static_cast<VoiceScreen*>(_screens[SCR_VOICE]);
+  if (vs && (vs->isInCall() || vs->hasIncomingCall())) return true;
+  if (_voice_rx_ms && millis() - _voice_rx_ms < 5000) return true;
+#endif
+  return false;
 }
 
 bool UITask::startVoiceCall(const ContactInfo& to) {
 #ifdef MESHDECK_BETA
+  hw.wavStop();                    // a notification clip must not hold the speaker
   VoiceScreen* vs = static_cast<VoiceScreen*>(_screens[SCR_VOICE]);
   if (!vs) {
     toast("Voice unavailable", C_RED);
@@ -2136,6 +2330,14 @@ void UITask::drawStatusBar(const char* title) {
     c.print("W");
   }
 
+  // Quiet now / quiet hours in force: message sounds and wake-ups are off
+  if (Notify::quietActive(*this)) {
+    x -= 12;
+    c.setTextColor(C_PURPLE);
+    c.setCursor(x, 5);
+    c.print("Q");
+  }
+
   // BLE connected marker
   if (hasConnection()) {
     x -= 12;
@@ -2146,9 +2348,13 @@ void UITask::drawStatusBar(const char* title) {
 
   // Software number/symbol layer (Alt+C) is on: letters type numbers, so keep
   // a marker up the whole time, not just the short toast.
+  // Drawn in the middle of the bar, away from the buttons below the corners
+  // (Home's Edit and Apps), with a wide tap zone: tap = back to letters.
+  _sym_badge_x = -1;
   if (_sym_shift) {
-    x -= 24;
-    drawSymBadge(x, 3);
+    const int bx = (SCREEN_W - 21) / 2;
+    c.fillRect(bx - 3, 0, 27, STATUS_H, C_BG_ALT);   // over a long title
+    drawSymBadge(bx, 3);
   }
 
   // recording a trail (roadmap 14): "REC" when there's room left of the
@@ -2166,7 +2372,8 @@ void UITask::drawStatusBar(const char* title) {
 }
 
 void UITask::drawSymBadge(int x, int y) {
-  if (!_sym_shift) return;
+  if (!_sym_shift) { _sym_badge_x = -1; return; }
+  _sym_badge_x = x;                  // tap zone (dispatchInput) is centred on it
   GFXcanvas16& c = cv();
   c.fillRoundRect(x, y, 21, 12, 3, C_CYAN);
   c.setTextSize(1);
@@ -2195,6 +2402,13 @@ void UITask::loop() {
   }
 
   store.loop();
+  // notification WAV clip from SD (Notify.cpp): next slice + speaker refill;
+  // voice (beta) takes the speaker over at once
+  if (hw.wavBusy()) {
+    if (voiceBusy()) hw.wavStop();
+    else hw.soundPoll();
+  }
+  reacts.loop();
   CovLog::tick();                          // coverage log: write a batch to SD when due
   if (_web) _web->handleClient();          // remote screen web server
   if (_cur == SCR_FILES)                   // SD file manager: time-sliced card work
@@ -2270,6 +2484,8 @@ void UITask::loop() {
 
   // NTP clock sync: when WiFi is connected, fetch UTC once and set the RTC.
   if (wifiState() == 2) {
+    // Remote screen kept on: start it again after a restart or a WiFi drop
+    if (_remote_want && !_remote_on) startRemoteScreen();
     if (!_ntp_started) {
       configTime(0, 0, "pool.ntp.org", "time.nist.gov");
       _ntp_started = true;
@@ -2399,7 +2615,8 @@ void UITask::loop() {
 void UITask::checkDim() {
   if (set.timeout_s == 0) return;
   uint32_t idle = millis() - hw.lastActivityMillis();
-  bool expired = idle > (uint32_t)set.timeout_s * 1000;
+  // a short look after a message (Notify Wake = 10 s) ends like a timeout
+  bool expired = idle > (uint32_t)set.timeout_s * 1000 || Notify::shortWakeOver(hw);
 
   if (set.always_on) {
     // Always-On Clock: don't power the panel off (the clock must stay visible),
@@ -2464,6 +2681,10 @@ static uint8_t symMap(uint8_t k) {
 //    status bar). Drags that start there aren't passed to the screen; the lift
 //    still is (so screens can reset their drag state) unless it opened the panel.
 #define QUICK_PANEL_KEY  0x11
+// Tap zone of the "123" badge (centre of the status bar): a thumb aimed at the
+// top edge lands lower, so it reaches down to just above Home's buttons (y 40).
+#define SYM_TAP_BOTTOM   40
+#define SYM_TAP_HALF_W   45
 #define QUICK_SWIPE_TOP  16
 
 // Screens the Quick panel must not open over: leaving the incoming SOS alert
@@ -2499,6 +2720,13 @@ void UITask::dispatchInput() {
       termLog(C_TERM_ERR, "kbd: no reply, I2C bus reset #%u%s", (unsigned)r,
               hw.kbRecoveryPaused() ? " (pausing resets)" : "");
     }
+    static uint16_t seen_ghosts = 0;
+    uint16_t g = hw.touchGhosts();
+    if (g != seen_ghosts) {
+      seen_ghosts = g;
+      termLog(C_TERM_ERR, "touch: ignoring stuck point at %d,%d",
+              hw.touchGhostX(), hw.touchGhostY());
+    }
   }
 
   // Software number/symbol layer. The stock keyboard chip's Alt key does NOT
@@ -2507,6 +2735,7 @@ void UITask::dispatchInput() {
   // number/symbol. (Settings text fields also toggle it with the trackball.)
   if (k == 0x0C) {
     _sym_shift = !_sym_shift;
+    _sym_field = false;
     toast(_sym_shift ? "123 / symbols ON" : "letters", _sym_shift ? C_ACCENT : C_FG_DIM);
     _dirty = true;
     k = 0;
@@ -2520,6 +2749,9 @@ void UITask::dispatchInput() {
   if (!has_touch && _inj_tap) {
     te.kind = TouchEvent::TAP; te.x = _inj_x; te.y = _inj_y; has_touch = true; _inj_tap = false;
   }
+
+  // A layer the trackball switched on in a text field ends with the field.
+  if (_sym_field && _sym_shift && !(_screens[_cur] && _screens[_cur]->textFieldOpen())) symOff();
 
   if (!hw.isDisplayOn()) {
     if (k || nv != NAV_NONE || has_touch) {
@@ -2619,7 +2851,12 @@ void UITask::dispatchInput() {
     if (!used && nv == NAV_BACK) back();   // trackball press-and-hold = back
     _dirty = true;
   }
-  if (has_touch && quickSwipe(te)) {
+  if (has_touch && te.kind == TouchEvent::TAP && _sym_shift && _sym_badge_x >= 0 &&
+      te.y < SYM_TAP_BOTTOM && te.x >= _sym_badge_x + 10 - SYM_TAP_HALF_W &&
+      te.x <= _sym_badge_x + 10 + SYM_TAP_HALF_W) {
+    symOff();                                  // tap the "123" badge: back to letters
+    toast("letters", C_FG_DIM);
+  } else if (has_touch && quickSwipe(te)) {
     _dirty = true;
   } else if (has_touch) {
     used = s->touch(te);
@@ -2635,7 +2872,7 @@ void UITask::drawAll() {
   // toast popup overlays everything
   if (_toast_until && millis() < _toast_until && _toast[0]) {
     GFXcanvas16& c = cv();
-    int w = strlen(_toast) * 6 + 20;
+    int w = Emo::width(_toast) + 20;
     if (w > SCREEN_W - 10) w = SCREEN_W - 10;
     int x = (SCREEN_W - w) / 2;
     c.fillRoundRect(x, 24, w, 22, 8, C_BG_RAISED);
@@ -2643,8 +2880,8 @@ void UITask::drawAll() {
     c.setTextSize(1);
     c.setTextColor(C_FG);
     c.setCursor(x + 10, 31);
-    char t[52];
-    ellipsize(t, (w - 16) / 6 + 1 > 51 ? 51 : (w - 16) / 6 + 1, _toast);
+    char t[sizeof(_toast)];
+    Emo::fit(t, sizeof(t), _toast, w - 16);
     c.print(t);
   }
 
@@ -3444,16 +3681,18 @@ void UITask::loadWifi() {
   String s = f.readStringUntil('\n'); s.trim();
   String p = f.readStringUntil('\n'); p.trim();
   String w = f.readStringUntil('\n');
+  String r = f.readStringUntil('\n');
   StrHelper::strncpy(_wifi_ssid, s.c_str(), sizeof(_wifi_ssid));
   StrHelper::strncpy(_wifi_pass, p.c_str(), sizeof(_wifi_pass));
   _wifi_want = w.toInt() != 0;
+  _remote_want = r.toInt() != 0;
   f.close();
 }
 
 void UITask::saveWifi() {
   File f = SPIFFS.open("/wifi.cfg", "w");
   if (!f) return;
-  f.printf("%s\n%s\n%d\n", _wifi_ssid, _wifi_pass, _wifi_want ? 1 : 0);
+  f.printf("%s\n%s\n%d\n%d\n", _wifi_ssid, _wifi_pass, _wifi_want ? 1 : 0, _remote_want ? 1 : 0);
   f.close();
 }
 
@@ -3465,6 +3704,12 @@ void UITask::wifiConnect() {
   WiFi.begin(_wifi_ssid, _wifi_pass);
   toast("WiFi: connecting...", C_CYAN);
   termLog(C_TERM_SYS, "WiFi connecting to %s", _wifi_ssid);
+}
+
+void UITask::setRemoteScreenKept(bool on) {
+  if (on) startRemoteScreen(); else stopRemoteScreen();
+  _remote_want = _remote_on;             // only kept if it really started
+  saveWifi();
 }
 
 void UITask::wifiOff() {

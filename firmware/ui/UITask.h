@@ -8,6 +8,7 @@
 #include "DeckHW.h"
 #include "MessageStore.h"
 #include "MuteList.h"
+#include "Reactions.h"
 #include "DeliveryTrack.h"
 #include "SDMap.h"
 #include "NewMap.h"
@@ -26,7 +27,7 @@ class LockScreen;   // lock screen overlay (LockScreen.h)
 enum ScreenId : uint8_t {
   SCR_HOME = 0, SCR_CHAT, SCR_CONTACTS, SCR_MAP, SCR_NEWMAPS, SCR_LASTHEARD, SCR_REPEATERS,
   SCR_TRACE, SCR_NOISE, SCR_TERMINAL, SCR_SETTINGS, SCR_QR,
-  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_APPS, SCR_PINS, SCR_FILES, SCR_UPDATE, SCR_TRAILS, SCR_TZ, SCR_BATTERY, SCR_TRAFFIC, SCR_QUICK, SCR_TELEMETRY, SCR_BACKUP, SCR_RESTORE, SCR_SOSALERT, SCR_COUNT
+  SCR_ONBOARD, SCR_DIAG, SCR_SOS, SCR_MAPDL, SCR_WIFI, SCR_CHANNELS, SCR_VOICE, SCR_GPS, SCR_APPS, SCR_PINS, SCR_FILES, SCR_UPDATE, SCR_TRAILS, SCR_TZ, SCR_BATTERY, SCR_TRAFFIC, SCR_QUICK, SCR_TELEMETRY, SCR_BACKUP, SCR_RESTORE, SCR_SOSALERT, SCR_NOTIFY, SCR_COUNT
 };
 
 class Screen {
@@ -40,6 +41,10 @@ public:
   virtual bool nav(NavEvent e) { return false; }
   virtual bool touch(const TouchEvent& e) { return false; }
   virtual void tick1s() {}
+  /** True while a text field is open for typing. A number/symbol layer that
+   *  the trackball switched on in a field goes back to letters once this is
+   *  false again (the field closed, or another screen came up). */
+  virtual bool textFieldOpen() const { return false; }
 protected:
   UITask& ui;
 };
@@ -121,8 +126,11 @@ struct TraceResult {
   uint32_t tag;
   char target[28];
   uint8_t hops;
-  int8_t snrs[16];         // snr*4 per hop
-  uint8_t hashes[16];
+  int8_t snrs[32];         // snr*4 per hop
+  uint8_t hashes[32];      // first byte of each hop's hash
+  char names[32][12];      // hop names (repeaters we know), "" if unknown
+  uint8_t hash_bytes;      // 1 or 2 bytes per hop hash in the trace
+  bool to_last_repeater;   // target doesn't relay: turned at the repeater before it
   float final_snr;
   uint32_t at_millis;
   uint32_t sent_millis;
@@ -331,8 +339,15 @@ public:
     DeckThread* t = store.thread(idx);
     if (!t) return false;
     dtrack.threadRemoved(t, store.numThreads());
+    reacts.dropThread(t);
     return store.removeThread(idx);
   }
+  // emoji reactions (Reactions.h, saved in /meshdeck_react.bin)
+  Reactions reacts;
+  bool threadIsRoom(const DeckThread* t);
+  // React to message msg_idx of t with emoji (bitmap index, Emoji.h): sends the
+  // MeshCore One reaction text and shows it as a chip. Not for room servers.
+  bool sendReaction(DeckThread* t, int msg_idx, int emoji_idx);
   bool deliveryLive(const DeckThread* t) { return dtrack.live(t); }
   bool resendDM(DeckThread* t, DeckMsg* m);                       // a Not delivered DM, in place
   // automatic DM retries after no ACK: 0 = off (default), up to DM_RETRIES_MAX
@@ -401,6 +416,9 @@ public:
   // trace / voice (contact-oriented actions)
   bool startTrace(const ContactInfo& target);
   bool startVoiceCall(const ContactInfo& to);   // Contacts -> Call... (beta PTT)
+  // The speaker belongs to voice (beta): on the Voice screen, in or ringing a
+  // call, or voice heard in the last few seconds. No notification sounds then.
+  bool voiceBusy();
   void openTelemetry(const ContactInfo& c);      // Contacts -> Telemetry (sends a request)
   TraceResult trace;
 
@@ -435,7 +453,10 @@ public:
   bool lockShowing() const;            // the lock is covering the current screen
 
   // number/symbol entry layer (works regardless of the keyboard chip's alt key)
-  void toggleSym() { _sym_shift = !_sym_shift; _dirty = true; }
+  // Trackball in a text field (up = 123, down = letters). Switched on this way,
+  // the layer ends with the field; Alt+C turns it on until Alt+C again.
+  void toggleSym() { _sym_shift = !_sym_shift; _sym_field = _sym_shift; _dirty = true; }
+  void symOff() { _sym_shift = false; _sym_field = false; _dirty = true; }
   bool symShift() const { return _sym_shift; }
   void drawSymBadge(int x, int y);   // "123" chip (21x12) while the layer is on
 
@@ -443,6 +464,7 @@ public:
   void startRemoteScreen();
   void stopRemoteScreen();
   bool remoteScreenOn() const { return _remote_on; }
+  void setRemoteScreenKept(bool on);       // WiFi > Remote screen: on stays on across restarts
   static bool loadBluetoothOn();      // /bluetooth.cfg (read at boot by main.cpp too)
   const char* remoteScreenURL();
   // input injected by the web client (consumed in dispatchInput)
@@ -587,9 +609,12 @@ private:
   char _wifi_ssid[33] = "";
   char _wifi_pass[65] = "";
   bool _wifi_want = false;
+  bool _remote_want = false;          // Remote screen kept on: restarts whenever WiFi connects (/wifi.cfg line 4)
 
   // number/symbol layer state (see dispatchInput)
   bool _sym_shift = false;
+  bool _sym_field = false;          // the layer came from a text field's trackball
+  int16_t _sym_badge_x = -1;        // status bar "123" badge (tap = letters), -1 = not shown
 
   // NTP clock sync over WiFi
   bool _ntp_started = false;
@@ -607,6 +632,11 @@ private:
   uint8_t _rx_route_len = 0;
   uint8_t _rx_route[MD_ROUTE_BYTES];
   void    attachRxRoute(DeckThread* t, DeckMsg* m);
+  // incoming text that is a reaction: 1 = shown as a chip (or a repeat), 0 = not
+  // a reaction, -1 = its message isn't here (fb = text to show as a line instead)
+  // who: the reacting node (key for repeats), shown: its name for the popup
+  int takeReaction(DeckThread* t, const char* body, const char* who, const char* shown, bool room,
+                   bool quiet, char* fb, size_t fb_sz);
 
   // delivery status of our sends (DeliveryTrack.cpp)
   DeliveryTrack dtrack;
@@ -616,6 +646,7 @@ private:
   bool retryDM(DTEntry* e);
   uint8_t _dm_retries = 0;
   void loadDmRetries();
+  uint32_t _voice_rx_ms = 0;           // last voice packet heard (beta), for voiceBusy()
 
   // serial terminal input
   char _ser_line[96];
@@ -623,12 +654,15 @@ private:
 };
 
 // text helpers (implemented in UITask.cpp, used by screens)
-// Adafruit GFX default font is 7-bit ASCII only - never pass UTF-8 / fancy punctuation
-// to print()/printf or you get garbage glyphs.
+// The screen canvas (DeckCanvas, Emoji.h) draws UTF-8: emoji as colour bitmaps,
+// accented letters folded to ASCII, anything else as a placeholder box. UI
+// labels in the source should still be plain ASCII.
 int drawRichText(GFXcanvas16& cv, int x, int y, int max_w, const char* text,
                  uint16_t color, int text_size);   // returns height used; handles wrap + emoji
 int measureRichTextHeight(GFXcanvas16& cv, int max_w, const char* text, int text_size);
-// Copy src -> dst, keep printable ASCII (0x20-0x7E), replace others with '?', then ellipsize.
+// Copy src -> dst, keep printable ASCII (0x20-0x7E), fold accented letters,
+// replace others with '?', then ellipsize. (Emo::fit keeps UTF-8 + emoji.)
 void ellipsize(char* dst, size_t dst_sz, const char* src);
-// In-place: keep only printable ASCII; multi-byte UTF-8 -> single '?'.
+// In-place: keep only printable ASCII; accented letters fold (e-acute -> e),
+// other multi-byte UTF-8 -> single '?'.
 void sanitizeAscii(char* s);

@@ -68,6 +68,11 @@ public:
   void setTouchMap(uint8_t m) { _touch_map = m; }   // 0..3, see readTouch()
   bool hasTouch() const { return _touch_addr != 0; }
   int16_t touchStartY() const { return _t_start_y; }   // where the current/last touch began
+  // Stuck-touch guard: how many times a touch point that never moved was
+  // dropped since boot, and where the last one was (screen pixels).
+  uint16_t touchGhosts() const { return _ghosts; }
+  int16_t touchGhostX() const { return _ghost_sx; }
+  int16_t touchGhostY() const { return _ghost_sy; }
   bool hasKeyboard() const { return _kb_present; }
   // Number of runtime I2C bus recoveries done by readKey() since boot
   // (UITask logs each new one to the Terminal).
@@ -87,6 +92,22 @@ public:
   void chimeMessage();                      // incoming message; honors Sound
   void chimeBoot();                         // no-op (boot stays quiet)
   void chimeError();                        // honors Sound
+  // Notification tones (Notify.cpp picks one per event). chimeMessage() is the
+  // channel tone; DM and mention have their own. All honor Sound.
+  void chimeDM();
+  void chimeMention();
+
+  // -- WAV clips from the SD card (DeckWav.cpp) --
+  // 8/16-bit PCM, mono or stereo, 8..48 kHz; longer clips are cut at
+  // WAV_MAX_MS. wavPlay() checks the header in one short SD session and
+  // returns false (reason in err) if it can't be played. The clip is then
+  // read into PSRAM in short SD sessions and fed to the speaker without
+  // blocking, from soundPoll() (call it every UI loop). Honors Sound / Volume;
+  // any beep() or chime stops a clip that is still playing.
+  bool wavPlay(const char* path, char* err = nullptr, size_t errsz = 0);
+  void wavStop();
+  bool wavBusy() const { return _wav != nullptr; }
+  void soundPoll();
 
   // -- SD card (shared SPI bus; call sdBegin, use SD, then sdEnd) --
   bool sdBegin();
@@ -98,6 +119,8 @@ private:
   bool gt911Read(uint8_t* buf, uint8_t nbytes);
   void mapRawTouch(int16_t rx, int16_t ry, int16_t& sx, int16_t& sy) const;
   void i2sTone(uint16_t freq, uint16_t ms);
+  struct WavPlay* _wav = nullptr;           // clip being played (PSRAM), nullptr = none
+  bool wavFeed();                           // false = done
 
   SPIClass* _spi = nullptr;                 // HSPI shared bus (display + SD)
   Adafruit_ST7789* _tft = nullptr;
@@ -161,4 +184,13 @@ private:
   bool _t_moved = false;
   bool _pinch = false;
   int16_t _pinch_dist = 0;
+
+  // stuck-touch guard (see ghostFilter() in DeckHW.cpp)
+  uint8_t ghostFilter(uint8_t* buf, uint8_t n);
+  bool _ghost = false;                 // a stuck point is being dropped
+  int16_t _ghost_rx = 0, _ghost_ry = 0;  // its raw position
+  int16_t _gc_rx = 0, _gc_ry = 0;      // candidate: a point that hasn't moved...
+  uint32_t _gc_ms = 0;                 // ...since this time (0 = none)
+  uint16_t _ghosts = 0;
+  int16_t _ghost_sx = 0, _ghost_sy = 0;
 };

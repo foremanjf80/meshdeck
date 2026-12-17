@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "Emoji.h"
 #include "../MyMesh.h"
 #include <helpers/AdvertDataHelpers.h>
 #include <string.h>
@@ -159,8 +160,8 @@ void ContactsScreen::draw() {
             ct.type == ADV_TYPE_SENSOR   ? "S" : "");
 
     c.setTextColor(sel ? C_FG : C_FG_DIM);
-    char nm[26];
-    ellipsize(nm, sizeof(nm), ct.name);
+    char nm[72];
+    Emo::fit(nm, sizeof(nm), ct.name, 25 * 6);   // UTF-8: emoji names draw
     c.setCursor(24, y + 3);
     c.print(nm);
 
@@ -419,6 +420,8 @@ bool ContactsScreen::nav(NavEvent e) {
 }
 
 bool ContactsScreen::touch(const TouchEvent& e) {
+  // drag scrolls the filtered list; not while the actions menu is open
+  if (_menu < 0 && _ts.touch(e, _top, _sel, _fn, VISIBLE, ROW_H)) return true;
   if (e.kind != TouchEvent::TAP) return false;
   if (_menu >= 0) {
     _menu = -1;

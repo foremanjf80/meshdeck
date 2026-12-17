@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "Emoji.h"
 #include "../MyMesh.h"
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/TxtDataHelpers.h>
@@ -22,8 +23,8 @@ void RepeatersScreen::rebuild() {
     if (!ui.mesh->getContactByIdx(i, ct)) continue;
     if (ct.type != ADV_TYPE_REPEATER && ct.type != ADV_TYPE_ROOM) continue;
     memcpy(_prefixes[_n], ct.id.pub_key, 6);
-    StrHelper::strncpy(_names[_n], ct.name, sizeof(_names[_n]));
-    sanitizeAscii(_names[_n]);  // GFX font is ASCII-only
+    Emo::copy(_names[_n], sizeof(_names[_n]), ct.name);
+    Emo::clean(_names[_n]);     // UTF-8 kept: the canvas draws emoji / accents
     _types[_n] = ct.type;
     _last_adv[_n] = ct.lastmod;
     _n++;
@@ -108,8 +109,8 @@ void RepeatersScreen::onLoginFinished(const char* name, bool ok) {
   // Only update if this login result is for the console's peer
   if (name && name[0] && !timeout && _sel < _n) {
     char nm[sizeof(_names[0])];
-    StrHelper::strncpy(nm, name, sizeof(nm));
-    sanitizeAscii(nm);               // _names are sanitised too
+    Emo::copy(nm, sizeof(nm), name);
+    Emo::clean(nm);                  // same as _names
     if (strcmp(_names[_sel], nm) != 0) return;
   }
   const bool to_admin = _admin_after_login;
@@ -411,8 +412,8 @@ void RepeatersScreen::draw() {
     c.setTextColor(sel ? C_FG : C_FG_DIM);
     c.setCursor(12, y + 3);
     {
-      char name[22];
-      ellipsize(name, sizeof(name), _names[i]);
+      char name[64];
+      Emo::fit(name, sizeof(name), _names[i], 21 * 6);
       c.print(name);
     }
 
@@ -1351,6 +1352,29 @@ bool RepeatersScreen::adminNav(NavEvent e) {
 }
 
 bool RepeatersScreen::touch(const TouchEvent& e) {
+  // Drag scrolls whichever list is showing: repeaters, scan answers or the
+  // Neighbours tab. Login, console, Status and Actions don't scroll.
+  if (_mode == MODE_LIST && _ts.touch(e, _top, _sel, _n, RP_VIS, RP_ROW_H)) return true;
+  if (_mode == MODE_SCAN && _ts.touch(e, _htop, _hsel, _nh, SC_VIS, SC_ROW_H)) return true;
+  if (_mode == MODE_ADMIN && _tab == TAB_NEIGH &&
+      _ts.touch(e, _nbtop, _nbsel, _nbn, NB_VIS, NB_ROW_H)) return true;
+  // Tap a row to pick it, tap the picked row again to open it (as Enter does)
+  if (_mode == MODE_LIST && e.kind == TouchEvent::TAP && _n > 0) {
+    if (e.y < RP_TOP || e.y >= RP_TOP + RP_VIS * RP_ROW_H) return false;
+    const int idx = _top + (e.y - RP_TOP) / RP_ROW_H;
+    if (idx >= _n) return false;
+    if (idx == _sel) key(0x0D);
+    else _sel = idx;
+    return true;
+  }
+  if (_mode == MODE_SCAN && e.kind == TouchEvent::TAP && _nh > 0) {
+    if (e.y < SC_TOP || e.y >= SC_TOP + SC_VIS * SC_ROW_H) return false;
+    const int idx = _htop + (e.y - SC_TOP) / SC_ROW_H;
+    if (idx >= _nh) return false;
+    if (idx == _hsel) openHit();
+    else _hsel = idx;
+    return true;
+  }
   // Admin tabs can be tapped; everything else keeps the default (swipe = back)
   if (_mode != MODE_ADMIN || e.kind != TouchEvent::TAP) return false;
   if (e.y < AD_TAB_Y - 4 || e.y > AD_TAB_Y + AD_TAB_H + 4) return false;

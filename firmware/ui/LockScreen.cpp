@@ -1,5 +1,7 @@
 #include "LockScreen.h"
+#include "Emoji.h"
 #include "BatteryLog.h"
+#include "Notify.h"
 #include "../MyMesh.h"
 #include <helpers/TxtDataHelpers.h>
 #include <RTClib.h>
@@ -337,10 +339,15 @@ void LockScreen::drawFace() {
   DeckMsg* bm = nullptr;
   for (int t = 0; t < ui.store.numThreads(); t++) {
     DeckThread* th = ui.store.thread(t);
-    if (!th || ui.threadMuted(th)) continue;   // muted channel: not shown here
+    if (!th) continue;
+    // muted channel: not shown here, except a line naming us when mentions
+    // alert in muted channels (it woke the screen, so show what it was)
+    const bool muted = ui.threadMuted(th);
+    if (muted && !Notify::cfg.mention_muted) continue;
     for (int i = (int)th->count - 1; i >= 0; i--) {
       DeckMsg* m = ui.store.msgAt(th, i);
       if (!m || (m->flags & MF_OUT)) continue;
+      if (muted && !(m->flags & MF_MENTION)) continue;
       if (ui.mutes.senderBlocked(m->sender)) continue;   // blocked: hidden everywhere
       if (!bm || m->ts > bm->ts) { bm = m; bt = th; }
       break;                               // newest incoming in this thread
@@ -350,8 +357,8 @@ void LockScreen::drawFace() {
     const int y = 124;
     c.fillRoundRect(8, y, SCREEN_W - 16, 38, 6, C_BG_ALT);
     const char* who = bm->sender[0] ? bm->sender : bt->title;
-    char ws[20], where[24], ago[8], head[64];
-    ellipsize(ws, 17, who);
+    char ws[64], where[24], ago[8], head[64];
+    Emo::fit(ws, sizeof(ws), who, 16 * 6);      // UTF-8: emoji names draw
     if (bt->kind == TK_CHANNEL) { char tt[20]; ellipsize(tt, 17, bt->title); snprintf(where, sizeof(where), "#%s", tt); }
     else if (bm->sender[0] && strcmp(bm->sender, bt->title) != 0) ellipsize(where, 18, bt->title);   // room
     else strcpy(where, "DM");
@@ -369,8 +376,8 @@ void LockScreen::drawFace() {
     StrHelper::strncpy(line, bm->text, sizeof(line));
     char* nl = strpbrk(line, "\r\n");
     if (nl) *nl = 0;
-    char shown[50];
-    ellipsize(shown, sizeof(shown), line);
+    char shown[MD_TEXT_LEN];
+    Emo::fit(shown, sizeof(shown), line, 49 * 6);   // emoji draw in the preview too
     // SOS alerts stand out: MeshDeck text or MECP in red, drills in orange
     bool sos = strncmp(line, "SOS", 3) == 0 || strncmp(line, "MECP/", 5) == 0;
     bool drill = strncmp(line, "DRILL", 5) == 0 || strncmp(line, "MECP/3/D", 8) == 0;

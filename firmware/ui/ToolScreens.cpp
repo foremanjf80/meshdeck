@@ -1,4 +1,5 @@
 #include "AllScreens.h"
+#include "Emoji.h"
 #include "../MyMesh.h"
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/TxtDataHelpers.h>
@@ -57,8 +58,8 @@ void LastHeardScreen::draw() {
                   e->type == ADV_TYPE_ROOM     ? C_PURPLE : C_CYAN;
     c.fillRect(2, y, 3, LH_ROW_H - 2, tc);
 
-    char nm[19];
-    ellipsize(nm, sizeof(nm), e->name);
+    char nm[56];
+    Emo::fit(nm, sizeof(nm), e->name, 18 * 6);   // UTF-8: emoji names draw
     c.setTextColor(selected ? C_FG : C_FG);
     c.setCursor(10, y + 3);
     c.print(nm);
@@ -157,6 +158,7 @@ bool LastHeardScreen::key(uint8_t k) {
 }
 
 bool LastHeardScreen::touch(const TouchEvent& e) {
+  if (_ts.touch(e, _top, _sel, ui.heardCount(), LH_VIS, LH_ROW_H)) return true;   // drag scrolls
   if (e.kind != TouchEvent::TAP) return false;
   if (e.y < LH_TOP) return false;
 
@@ -517,6 +519,10 @@ bool NoiseScreen::touch(const TouchEvent& e) {
 
 // ============================================================ Trace route
 
+#define TRC_TOP   (STATUS_H + 20)
+#define TRC_ROW_H 17
+#define TRC_VIS   12
+
 void TraceScreen::enter() {
   rebuild();
   _picking = ui.trace.tag == 0;
@@ -528,10 +534,13 @@ void TraceScreen::rebuild() {
   for (int i = 0; i < n && _n < 24; i++) {
     ContactInfo ct;
     if (!ui.mesh->getContactByIdx(i, ct)) continue;
-    if (ct.out_path_len == 0xFF) continue;   // need a known path
+    uint8_t route[MAX_PATH_SIZE], enc = 0;
+    if (!ui.mesh->getRouteTo(ct, route, enc)) continue;     // need a known route
+    const bool relays = ct.type == ADV_TYPE_REPEATER || ct.type == ADV_TYPE_ROOM;
+    if (!relays && (enc & 63) == 0) continue;   // chat node in direct range: nothing answers
     memcpy(_prefixes[_n], ct.id.pub_key, 6);
     StrHelper::strncpy(_names[_n], ct.name, sizeof(_names[_n]));
-    _hops[_n] = ct.out_path_len;
+    _hops[_n] = enc & 63;
     _n++;
   }
   if (_sel >= _n) _sel = _n ? _n - 1 : 0;
@@ -546,17 +555,22 @@ void TraceScreen::draw() {
   if (_picking) {
     c.setTextColor(C_FG_DIM);
     c.setCursor(6, STATUS_H + 6);
-    c.print("Pick a target (only contacts with a known path):");
+    c.print("Pick a target (repeaters, or nodes beyond one):");
     if (_n == 0) {
       c.setTextColor(C_FG_FAINT);
       c.setCursor(40, 110);
-      c.print("No contacts with direct paths yet.");
+      c.print("No contacts with a known route yet.");
       c.setCursor(40, 124);
-      c.print("Message someone first so a path forms.");
+      c.print("Wait for adverts, or message someone.");
       return;
     }
-    for (int i = 0; i < _n && i < 12; i++) {
-      int y = STATUS_H + 20 + i * 17;
+    // up to 24 targets, 12 on screen: scroll to keep the selection in view
+    if (_sel < _top) _top = _sel;
+    if (_sel >= _top + TRC_VIS) _top = _sel - TRC_VIS + 1;
+    if (_top > _n - TRC_VIS) _top = _n > TRC_VIS ? _n - TRC_VIS : 0;
+    if (_top < 0) _top = 0;
+    for (int i = _top; i < _n && i < _top + TRC_VIS; i++) {
+      int y = TRC_TOP + (i - _top) * TRC_ROW_H;
       bool sel = i == _sel;
       if (sel) c.fillRoundRect(4, y - 2, SCREEN_W - 8, 16, 4, C_BG_RAISED);
       c.setTextColor(sel ? C_FG : C_FG_DIM);
@@ -593,15 +607,24 @@ void TraceScreen::draw() {
   char rt[48];
   snprintf(rt, sizeof(rt), "Round trip complete - %d hop%s", tr.hops, tr.hops == 1 ? "" : "s");
   c.print(rt);
+  if (tr.to_last_repeater) {
+    c.setTextColor(C_FG_FAINT);
+    c.setCursor(6, STATUS_H + 38);
+    c.print("(chat nodes don't relay: turned at the last repeater)");
+  }
 
-  // per-hop SNR bars
-  int y = STATUS_H + 48;
-  for (int i = 0; i < tr.hops; i++) {
+  // per-hop SNR: the signal each repeater heard, out and back
+  int y = STATUS_H + 52;
+  const int row = tr.hops > 9 ? 12 : 16;
+  const int fit = (SCREEN_H - 32 - y) / row;
+  const int shown = tr.hops > fit ? fit - 1 : tr.hops;
+  for (int i = 0; i < shown; i++) {
     float snr = tr.snrs[i] / 4.0f;
     c.setTextColor(C_FG_DIM);
     c.setCursor(10, y);
     char hop[40];
-    snprintf(hop, sizeof(hop), "hop %d  [%02X]", i + 1, tr.hashes[i]);
+    if (tr.names[i][0]) snprintf(hop, sizeof(hop), "%2d %.11s", i + 1, tr.names[i]);
+    else                snprintf(hop, sizeof(hop), "%2d [%02X]", i + 1, tr.hashes[i]);
     c.print(hop);
 
     int bw = (int)((snr + 20) * 4);   // -20..+10 dB -> 0..120px
@@ -614,7 +637,15 @@ void TraceScreen::draw() {
     c.setTextColor(C_FG);
     c.setCursor(126 + bw, y);
     c.print(sv);
-    y += 16;
+    y += row;
+  }
+  if (shown < tr.hops) {
+    c.setTextColor(C_FG_FAINT);
+    c.setCursor(10, y);
+    char more[24];
+    snprintf(more, sizeof(more), "+%d more hops", tr.hops - shown);
+    c.print(more);
+    y += row;
   }
   c.setTextColor(C_FG_DIM);
   c.setCursor(10, y + 4);
@@ -639,6 +670,12 @@ bool TraceScreen::key(uint8_t k) {
     if (c2 && ui.startTrace(*c2)) _picking = false;
     return true;
   }
+  return false;
+}
+
+// Picker only: drag scrolls the targets (pick one with the trackball / Enter).
+bool TraceScreen::touch(const TouchEvent& e) {
+  if (_picking && _ts.touch(e, _top, _sel, _n, TRC_VIS, TRC_ROW_H)) return true;
   return false;
 }
 

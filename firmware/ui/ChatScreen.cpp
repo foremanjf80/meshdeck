@@ -1,9 +1,13 @@
 #include "AllScreens.h"
+#include "LineEdit.h"
+#include "MuteList.h"
+#include "Emoji.h"
 #include "../MyMesh.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ContactInfo.h>
 #include <Utils.h>
+#include <SPIFFS.h>
 #include <ctype.h>
 
 #define TAB_H      16
@@ -11,18 +15,36 @@
 #define CHAT_TOP   (STATUS_H + 1 + TAB_H)
 #define CHAT_BOT   (SCREEN_H - INPUT_H)
 #define BUB_MAX_W  230
+// message bar, left to right: the typed text (with room for the "<"/">"
+// marks), the bytes-left counter (3 chars at most: limit 167, smallest 126)
+// and the emoji button
+#define EMO_BTN_X  (SCREEN_W - 22)   // emoji button (18 px) in the message bar
+#define EMOJI_KEY  0x05              // Shift+Alt+E (the keyboard chip sends a Ctrl code; plain Alt+E is just 'e')
+#define EMOJI_KEY2 '$'               // the $ key (0 printed on it): one press, no modifier.
+                                     // In the picker, $ again types a '$'. With the 123
+                                     // layer on the key types 0 as before.
+#define CNT_R      (EMO_BTN_X - 4)   // right edge of the bytes-left counter
+#define CMP_X      8
+#define CMP_W      (CNT_R - 18 - 8 - 8 - CMP_X)
+#define CNT_WARN   20       // counter turns yellow at this many bytes left
 
-// quick canned messages - open with a click on an empty compose bar
-static const char* CANNED[] = {
-  "On my way", "OK", "Received", "Yes", "No",
-  "At location", "Call me", "SOS - need help",
-};
-#define N_CANNED 8
+// quick canned messages - open with a click on an empty compose bar. The
+// texts can be changed (picker: e = edit) and live in QuickReplies.cpp.
+#define N_CANNED QR_SLOTS
 
 // One clipboard for all chats: Message info > c copies, Quick messages > Paste
 // puts it back in the message box (to resend a message nobody repeated, or to
 // pass a message on to another chat).
 static char g_clip[MD_TEXT_LEN];
+
+// Chat filter (tab bar chip, or Chat actions > Show): which chats get a tab.
+// Saved as one number in its own file, so DeckSettings stays unchanged.
+#define CHAT_FILTER_FILE "/chatfilter.cfg"
+static const char* const FILTER_CHIP[] = { "All", "Unread", "Direct", "Channels" };
+static const char* const FILTER_MENU[] = { "Show: all chats", "Show: unread only",
+                                           "Show: direct only", "Show: channels only" };
+static const char* const FILTER_EMPTY[] = { "No conversations yet", "No unread chats",
+                                            "No direct chats yet", "No channel chats" };
 
 // MeshCore apps share contacts in chat as:
 //   <publickeyhex:type:Name>
@@ -403,6 +425,117 @@ int ChatScreen::newestOut(bool failed_only) {
   return newestOutIn(ui, cur(), failed_only);
 }
 
+// ---------------------------------------------------------------- message box
+
+// Bytes MeshCore can carry in one text message to this chat
+// (src/helpers/BaseChatMesh.cpp, MAX_TEXT_LEN = 160):
+//  - DM: up to MAX_TEXT_LEN; a longer one is refused ("Send failed").
+//  - channel: goes out as "<node name>: <text>" inside the same MAX_TEXT_LEN,
+//    and MeshCore cuts off whatever doesn't fit without saying so.
+//  - room server: keeps posts to 150 bytes (MAX_POST_TEXT_LEN - 1 in
+//    examples/simple_room_server) and cuts the rest.
+#define ROOM_POST_MAX 150
+
+int ChatScreen::composeLimit() {
+  DeckThread* t = cur();
+  int lim = MAX_TEXT_LEN;
+  if (t && t->kind == TK_CHANNEL) {
+    lim -= (ui.prefs ? (int)strlen(ui.prefs->node_name) : 0) + 2;
+  } else if (t && ui.mesh) {
+    ContactInfo* c = ui.contactByPrefix(t->pub_prefix);
+    if (c && c->type == ADV_TYPE_ROOM) lim = ROOM_POST_MAX;
+  }
+  if (lim > MD_TEXT_LEN - 1) lim = MD_TEXT_LEN - 1;
+  if (lim < 1) lim = 1;
+  return lim;
+}
+
+// Insert at the cursor, but only up to the chat's byte limit: the rest is left
+// out (whole characters only) instead of being cut off on air later.
+int ChatScreen::insertCompose(const char* s, int n, bool toast_if_cut) {
+  LineEdit ed{_compose, (int)sizeof(_compose), _clen, _cur, _cview};
+  const int lim = composeLimit();
+  const int got = ed.insert(s, n, lim);
+  if (got < n && toast_if_cut) {
+    char msg[40];
+    if (got) snprintf(msg, sizeof(msg), "Cut to fit: %d bytes max", lim);
+    else snprintf(msg, sizeof(msg), "Message full (%d bytes)", lim);
+    ui.toast(msg, C_YELLOW);
+  }
+  return got;
+}
+
+// Does a stored chat sender name this node? Senders are kept as UTF-8 now
+// (first 15 bytes, cut at a character); lines saved by older firmware hold the
+// ASCII-cleaned form, which only counts when it has a letter or digit left
+// (an all-emoji name would be just "??" there and match other such names).
+static bool senderIs(const char* stored, const char* full) {
+  if (!stored || !stored[0] || !full || !full[0]) return false;
+  char nm[MD_SENDER_LEN];
+  Emo::copy(nm, sizeof(nm), full);
+  Emo::clean(nm);
+  if (strcmp(nm, stored) == 0) return true;
+  char key[MD_SENDER_LEN];
+  MuteList::senderKey(key, sizeof(key), full);   // the old ASCII form, "" if unreadable
+  return key[0] && strcmp(key, stored) == 0;
+}
+
+// The sender's name as their node calls itself, for a mention. A chat line
+// keeps only the first 15 bytes, so look for the full name: the DM contact,
+// the name the channel line came with (kept in RAM since boot), else a
+// contact or a heard advert with that short name.
+bool ChatScreen::senderFullName(DeckThread* t, DeckMsg* m, char* out, size_t sz) {
+  out[0] = 0;
+  if (!t || !m || (m->flags & MF_OUT) || !m->sender[0]) return false;
+  if (t->kind == TK_CONTACT) {
+    ContactInfo* c = ui.contactByPrefix(t->pub_prefix);
+    if (c && c->type != ADV_TYPE_ROOM && c->name[0]) {   // room posts name their author
+      Emo::copy(out, sz, c->name);
+      return true;
+    }
+  }
+  if (t->kind == TK_CHANNEL) {
+    const char* full = ui.reacts.fullName(m);
+    if (full != m->sender) { Emo::copy(out, sz, full); return true; }
+  }
+  if (ui.mesh) {
+    const int n = ui.mesh->getNumContacts();
+    for (int i = 0; i < n; i++) {
+      ContactInfo ct;
+      if (!ui.mesh->getContactByIdx(i, ct)) continue;
+      if (senderIs(m->sender, ct.name)) { Emo::copy(out, sz, ct.name); return true; }
+    }
+  }
+  for (int i = 0; i < ui.heardCount(); i++) {
+    const HeardEntry* e = ui.heardAt(i);
+    if (e && senderIs(m->sender, e->name)) { Emo::copy(out, sz, e->name); return true; }
+  }
+  Emo::copy(out, sz, m->sender);
+  return true;
+}
+
+// "@[Name] " for the sender of message msg_idx: the mention form of the
+// MeshCore phone app, so its users see who is answered. at_start (Reply): put
+// it at the front of the message (once) with the cursor at the end; else
+// (tap on a bubble) insert it at the cursor.
+void ChatScreen::insertMention(int msg_idx, bool at_start) {
+  DeckThread* t = cur();
+  DeckMsg* m = t ? ui.store.msgAt(t, msg_idx) : nullptr;
+  char name[40];
+  if (!senderFullName(t, m, name, sizeof(name))) {
+    ui.toast("No name to reply to", C_YELLOW);
+    return;
+  }
+  char tag[48];
+  const int n = snprintf(tag, sizeof(tag), "@[%s] ", name);
+  if (n <= 0 || n >= (int)sizeof(tag)) return;
+  if (at_start && _clen >= n && strncmp(_compose, tag, n) == 0) { _cur = _clen; return; }
+  if (_clen + n > composeLimit()) { ui.toast("No room for the mention", C_YELLOW); return; }
+  if (at_start) _cur = 0;
+  insertCompose(tag, n, false);
+  if (at_start) _cur = _clen;
+}
+
 void ChatScreen::tick1s() {
   // only the chat itself and Message info show live delivery state
   if (_canned >= 0 || _add_dlg != SHARE_NONE) return;
@@ -422,11 +555,11 @@ void ChatScreen::enter() {
   if (ui.mesh && ui.mesh->getChannel(0, ch)) {
     ui.store.forChannel(0, ch.name);
   }
-  ui.store.sortByRecent(_order);
-  _norder = ui.store.numThreads();
-
-  // jump to a requested thread (from contacts screen / notifications)
+  if (!_filter_loaded) loadFilter();
+  // jump to a requested thread (from contacts screen / notifications); it gets
+  // a tab even when the filter would hide it
   int want = ui.pendingThread();
+  rebuildOrder(want);
   if (want >= 0) {
     for (int i = 0; i < _norder; i++) {
       if (_order[i] == want) { _tab = i; break; }
@@ -467,6 +600,9 @@ void ChatScreen::openActions() {
   _add_dlg = SHARE_NONE;
   _overlay = OV_ACTIONS;
   _act_sel = 0;
+  _act_top = 0;
+  _act_drag = 0;
+  _allread_armed = 0;
   const char* labels[CA_MAX];
   _nactions = buildActionList(labels);
 }
@@ -481,6 +617,8 @@ int ChatScreen::buildActionList(const char* labels[CA_MAX]) {
   labels[n] = "New message...";    _act_ids[n++] = CA_NEW_MSG;
   labels[n] = "Share contact...";  _act_ids[n++] = CA_SHARE_CONTACT;
   labels[n] = "Quick messages";    _act_ids[n++] = CA_QUICK;
+  labels[n] = "Insert emoji...";   _act_ids[n++] = CA_EMOJI;
+  labels[n] = FILTER_MENU[_filter < CF_COUNT ? _filter : 0]; _act_ids[n++] = CA_FILTER;
   if (t && t->kind == TK_CHANNEL) { labels[n] = "Share this channel"; _act_ids[n++] = CA_SHARE_CHANNEL; }
   if (t && t->kind == TK_CHANNEL && ui.channelMuteKey(t->channel_idx)) {   // #6
     labels[n] = ui.channelMuted(t->channel_idx) ? "Unmute channel" : "Mute channel";
@@ -494,6 +632,14 @@ int ChatScreen::buildActionList(const char* labels[CA_MAX]) {
     _act_ids[n++] = CA_RESEND;
   }
   if (_clen > 0) { labels[n] = "Clear typed text"; _act_ids[n++] = CA_CLEAR; }
+  if (t && t->count > 0 && t->unread == 0 && !_keep_unread) {
+    labels[n] = "Mark this chat unread"; _act_ids[n++] = CA_MARK_UNREAD;
+  }
+  const bool armed = _allread_armed && millis() - _allread_armed <= 4000;
+  if (armed || ui.store.totalUnread() > 0) {
+    labels[n] = armed ? "Select again: all read" : "Mark all chats read";
+    _act_ids[n++] = CA_ALL_READ;
+  }
   if (t) { labels[n] = "Delete this chat..."; _act_ids[n++] = CA_DELETE; }
   return n;
 }
@@ -504,6 +650,7 @@ void ChatScreen::runAction(int which) {
     case CA_NEW_MSG:       _pick_new_msg = true;  openContactPicker(); return;
     case CA_SHARE_CONTACT: _pick_new_msg = false; openContactPicker(); return;
     case CA_QUICK:         _overlay = OV_NONE; _canned = 0; return;
+    case CA_EMOJI:         openEmoji(false); return;
     case CA_SHARE_CHANNEL: shareCurrentChannel(); _overlay = OV_NONE; return;
     case CA_JUMP:          jumpNewest(); _overlay = OV_NONE; return;
     case CA_CLEAR:         clearCompose(); _overlay = OV_NONE; return;
@@ -519,6 +666,41 @@ void ChatScreen::runAction(int which) {
       return;
     }
     case CA_DELETE:        _overlay = OV_DELETE; return;   // asks first
+    case CA_FILTER: {
+      // stays open on this row, so another press moves on to the next filter
+      cycleFilter();
+      const char* labels[CA_MAX];
+      _nactions = buildActionList(labels);   // rows can change with the chat shown
+      for (int i = 0; i < _nactions; i++)
+        if (_act_ids[i] == CA_FILTER) _act_sel = i;
+      return;
+    }
+    case CA_MARK_UNREAD: {
+      DeckThread* t = cur();
+      _overlay = OV_NONE;
+      if (!t) return;
+      ui.store.setUnread(t, 1);              // "1 new" above the newest message next time
+      _keep_unread = true;                   // leaving must not mark it read again
+      ui.toast("Marked unread", C_ACCENT);
+      return;
+    }
+    case CA_ALL_READ: {
+      // like Settings > Clear message history: a second press within 4 s
+      const uint32_t now = millis();
+      if (!_allread_armed || now - _allread_armed > 4000) {
+        _allread_armed = now | 1;
+        ui.toast("Marks every chat read - select again", C_YELLOW);
+        return;                              // menu stays open
+      }
+      _allread_armed = 0;
+      _overlay = OV_NONE;
+      _keep_unread = false;
+      const int n = ui.store.markAllRead();
+      char m[40];
+      snprintf(m, sizeof(m), "%d message%s marked read", n, n == 1 ? "" : "s");
+      ui.toast(m, C_GREEN);
+      return;
+    }
     case CA_MUTE: {
       DeckThread* t = cur();
       if (t && t->kind == TK_CHANNEL) ui.setChannelMuted(t->channel_idx, !ui.channelMuted(t->channel_idx));
@@ -689,6 +871,37 @@ bool ChatScreen::shareCurrentChannel() {
 #define PICK_LIST_TOP  (STATUS_H + 1 + 16)
 #define PICK_LIST_BOT  (SCREEN_H - 16)
 
+// Actions menu geometry, shared by drawing and touch. Up to 8 rows it sits
+// where it always did; a longer menu starts higher and scrolls (trackball
+// moves the highlight, a finger drag moves the rows).
+struct ActGeo { int mx, my, mw, mh, rh, vis; };
+static ActGeo actGeo(int n) {
+  ActGeo g;
+  g.rh = ACT_RH;
+  g.mw = ACT_MW;
+  g.mx = (SCREEN_W - g.mw) / 2;
+  g.my = STATUS_H + 28;
+  g.vis = n;
+  const int bot = SCREEN_H - 12;            // the hint line
+  if (g.my + n * g.rh + 20 > bot) {
+    g.my = STATUS_H + 6;
+    g.vis = (bot - g.my - 20) / g.rh;
+    if (g.vis > n) g.vis = n;
+    if (g.vis < 1) g.vis = 1;
+  }
+  g.mh = g.vis * g.rh + 20;
+  return g;
+}
+
+void ChatScreen::actScroll(int n, int vis) {
+  if (_act_sel >= n) _act_sel = n - 1;
+  if (_act_sel < 0) _act_sel = 0;
+  if (_act_sel < _act_top) _act_top = _act_sel;
+  if (_act_sel >= _act_top + vis) _act_top = _act_sel - vis + 1;
+  if (_act_top > n - vis) _act_top = n - vis;
+  if (_act_top < 0) _act_top = 0;
+}
+
 void ChatScreen::drawActionsMenu() {
   GFXcanvas16& c = ui.cv();
   // Full opaque screen only - never leave chat pixels under the menu
@@ -699,21 +912,28 @@ void ChatScreen::drawActionsMenu() {
   int n = buildActionList(labels);
   _nactions = n;
 
-  const int rh = ACT_RH, mw = ACT_MW, mh = n * rh + 20;
-  const int mx = (SCREEN_W - mw) / 2;
-  const int my = STATUS_H + 28;
+  const ActGeo g = actGeo(n);
+  actScroll(n, g.vis);
+  const int rh = g.rh, mw = g.mw, mh = g.mh, mx = g.mx, my = g.my;
 
   c.fillRoundRect(mx, my, mw, mh, 8, C_BG_RAISED);
   c.drawRoundRect(mx, my, mw, mh, 8, C_ACCENT);
   c.setTextSize(1);
-  for (int i = 0; i < n; i++) {
-    int ry = my + 8 + i * rh;
+  // more rows above / below: small arrows at the right edge
+  if (_act_top > 0)
+    c.fillTriangle(mx + mw - 12, my + 7, mx + mw - 8, my + 3, mx + mw - 4, my + 7, C_ACCENT);
+  if (_act_top + g.vis < n)
+    c.fillTriangle(mx + mw - 12, my + mh - 7, mx + mw - 8, my + mh - 3, mx + mw - 4, my + mh - 7, C_ACCENT);
+  for (int r = 0; r < g.vis; r++) {
+    const int i = _act_top + r;
+    int ry = my + 8 + r * rh;
     bool on = (i == _act_sel);
     if (on) c.fillRoundRect(mx + 4, ry - 2, mw - 8, rh - 2, 4, C_BG_ALT);
     c.setTextColor(on ? C_FG : C_FG_DIM);
-    c.setCursor(mx + 14, ry + 3);
+    c.setCursor(mx + 14, ry - 2 + (rh - 10) / 2);   // centred in the highlight (ry+3 at 20 px)
     c.print(labels[i]);
   }
+  if (my + mh > SCREEN_H - 14) return;      // long list: no room for the hint line
   c.setTextColor(C_FG_FAINT);
   c.setCursor(8, SCREEN_H - 12);
   c.print("up/down  enter=ok  back=close");
@@ -726,6 +946,10 @@ void ChatScreen::drawActionsMenu() {
 #define MI_BTN_H  22
 #define MI_BTN_X  8
 #define MI_BTN_Y  (SCREEN_H - 14 - MI_BTN_H - 2)
+#define MI_REACT_W 66
+#define MI_REACT_H 20
+#define MI_REACT_X (SCREEN_W - 8 - MI_REACT_W)
+#define MI_REACT_Y (STATUS_H + 3)
 
 void ChatScreen::openMsgInfo(int msg_idx) {
   _canned = -1;
@@ -749,10 +973,7 @@ bool ChatScreen::infoContact(ContactInfo& out) {
   for (int i = 0; i < n; i++) {
     ContactInfo ct;
     if (!ui.mesh->getContactByIdx(i, ct)) continue;
-    char nm[MD_SENDER_LEN];
-    StrHelper::strncpy(nm, ct.name, sizeof(nm));
-    sanitizeAscii(nm);
-    if (strcmp(nm, m->sender) == 0) { out = ct; return true; }
+    if (senderIs(m->sender, ct.name)) { out = ct; return true; }
   }
   return false;
 }
@@ -766,10 +987,7 @@ bool ChatScreen::infoHeard(ContactInfo& out) {
   for (int i = 0; i < ui.heardCount(); i++) {
     const HeardEntry* e = ui.heardAt(i);
     if (!e) continue;
-    char nm[MD_SENDER_LEN];
-    StrHelper::strncpy(nm, e->name, sizeof(nm));
-    sanitizeAscii(nm);
-    if (strcmp(nm, m->sender) != 0) continue;
+    if (!senderIs(m->sender, e->name)) continue;
     ContactInfo* recent = ui.findRecentContact(e->prefix);
     if (recent) { out = *recent; return true; }
   }
@@ -844,17 +1062,114 @@ int ChatScreen::cannedRows() { return N_CANNED + (g_clip[0] ? 1 : 0); }
 // fills the message box to check or edit first; the others send right away
 void ChatScreen::pickCanned(int row) {
   if (g_clip[0]) {
-    if (row == 0) {
+    if (row == 0) {                         // paste at the cursor, within the limit
       _canned = -1;
-      const int room = (int)sizeof(_compose) - 1 - _clen;
-      int n = (int)strlen(g_clip);
-      if (n > room) n = room;
-      if (n > 0) { memcpy(_compose + _clen, g_clip, n); _clen += n; _compose[_clen] = 0; }
+      insertCompose(g_clip, (int)strlen(g_clip), true);
       return;
     }
     row--;
   }
   sendCanned(row);
+}
+
+// Quick messages list: full screen, like the other overlays
+void ChatScreen::drawCanned() {
+  GFXcanvas16& c = ui.cv();
+  c.fillScreen(C_BG);
+  ui.drawStatusBar("Quick messages");
+  const int rows = cannedRows();
+  const int off = rows - N_CANNED;          // 1 when the Paste row is on top
+  const int rh = rows > N_CANNED ? 18 : 20;
+  const int mw = 200, mh = rows * rh + 20;
+  const int mx = (SCREEN_W - mw) / 2;
+  const int my = rows > N_CANNED ? STATUS_H + 6 : STATUS_H + 24;
+  c.fillRoundRect(mx, my, mw, mh, 8, C_BG_RAISED);
+  c.drawRoundRect(mx, my, mw, mh, 8, C_ACCENT);
+  c.setTextSize(1);
+  for (int i = 0; i < rows; i++) {
+    const int ry = my + 8 + i * rh;
+    const bool s = (i == _canned);
+    if (s) c.fillRoundRect(mx + 4, ry - 1, mw - 8, rh - 2, 4, C_ACCENT_DK);
+    c.setCursor(mx + 12, ry + (rh - 8) / 2);
+    char p[MD_TEXT_LEN + 8];                // UTF-8: emoji in a copied message draw
+    if (i < off) {
+      char tmp[MD_TEXT_LEN + 8];
+      snprintf(tmp, sizeof(tmp), "Paste: %s", g_clip);
+      Emo::fit(p, sizeof(p), tmp, 200 - 24);
+      c.setTextColor(s ? C_FG : C_GREEN);
+    } else {
+      Emo::fit(p, sizeof(p), QuickReplies::get(i - off), 200 - 24);
+      c.setTextColor(s ? C_FG : C_FG_DIM);
+    }
+    c.print(p);
+  }
+  c.setTextColor(C_FG_FAINT);
+  c.setCursor(8, SCREEN_H - 12);
+  c.print(off ? "enter=send (Paste: to box)  v=paste  e=edit" : "enter=send  e=edit  back=close");
+}
+
+// ---- quick message editor: Quick messages > e ----
+#define QE_BOX_Y  (STATUS_H + 30)
+#define QE_BOX_H  24
+#define QE_TEXT_X 18
+#define QE_TEXT_W (SCREEN_W - 2 * QE_TEXT_X - 6)
+
+void ChatScreen::openQuickEdit(int row) {
+  const int slot = row - (cannedRows() - N_CANNED);
+  if (slot < 0 || slot >= N_CANNED) { ui.toast("Pick a quick message to edit", C_YELLOW); return; }
+  _qe_slot = slot;
+  _qview = 0;
+  LineEdit ed{_qedit, (int)sizeof(_qedit), _qlen, _qcur, _qview};
+  ed.set(QuickReplies::get(slot));
+  _canned = -1;
+  _overlay = OV_QEDIT;
+}
+
+void ChatScreen::saveQuickEdit() {
+  if (_qe_slot < 0) { _overlay = OV_NONE; return; }
+  _qedit[_qlen] = 0;
+  QuickReplies::set(_qe_slot, _qedit);
+  ui.toast(QuickReplies::isCustom(_qe_slot) ? "Quick message saved" : "Built-in text restored", C_GREEN);
+  _overlay = OV_NONE;
+  _canned = _qe_slot + (cannedRows() - N_CANNED);   // back to the list, on that row
+  _qe_slot = -1;
+}
+
+void ChatScreen::drawQuickEdit() {
+  GFXcanvas16& c = ui.cv();
+  c.fillScreen(C_BG);
+  ui.drawStatusBar("Edit quick message");
+  c.setTextSize(1);
+  char line[64];
+  snprintf(line, sizeof(line), "Quick message %d of %d", _qe_slot + 1, N_CANNED);
+  c.setTextColor(C_FG_DIM);
+  c.setCursor(QE_TEXT_X - 6, STATUS_H + 14);
+  c.print(line);
+
+  c.fillRoundRect(QE_TEXT_X - 10, QE_BOX_Y, SCREEN_W - 2 * (QE_TEXT_X - 10), QE_BOX_H, 4, C_BG_RAISED);
+  c.drawRoundRect(QE_TEXT_X - 10, QE_BOX_Y, SCREEN_W - 2 * (QE_TEXT_X - 10), QE_BOX_H, 4, C_ACCENT);
+  LineEdit ed{_qedit, (int)sizeof(_qedit), _qlen, _qcur, _qview};
+  ed.draw(c, QE_TEXT_X, QE_BOX_Y + 8, QE_TEXT_W, C_FG, C_ACCENT, C_FG_FAINT, true);
+
+  const int left = QR_LEN - 1 - _qlen;
+  snprintf(line, sizeof(line), "%d bytes left", left);
+  c.setTextColor(left <= 8 ? C_YELLOW : C_FG_FAINT);
+  c.setCursor(SCREEN_W - QE_TEXT_X + 4 - (int)strlen(line) * 6, QE_BOX_Y + QE_BOX_H + 6);
+  c.print(line);
+
+  char b[(SCREEN_W - 2 * QE_TEXT_X) / 6 + 1], tmp[QR_LEN + 12];
+  snprintf(tmp, sizeof(tmp), "Built-in: %s", QuickReplies::builtin(_qe_slot));
+  ellipsize(b, sizeof(b), tmp);
+  c.setTextColor(C_FG_FAINT);
+  c.setCursor(QE_TEXT_X - 6, QE_BOX_Y + QE_BOX_H + 26);
+  c.print(b);
+  c.setCursor(QE_TEXT_X - 6, QE_BOX_Y + QE_BOX_H + 40);
+  c.print("Save it empty to go back to the built-in text.");
+  c.setCursor(QE_TEXT_X - 6, QE_BOX_Y + QE_BOX_H + 54);
+  c.print("Trackball left/right moves the cursor.");
+
+  c.setCursor(8, SCREEN_H - 12);
+  c.print("enter=save  shift+$=clear  back=cancel");
 }
 
 void ChatScreen::drawMsgInfo() {
@@ -872,8 +1187,19 @@ void ChatScreen::drawMsgInfo() {
   c.setTextSize(2);
   c.setTextColor(out ? C_ACCENT : nameColor(m->sender[0] ? m->sender : t->title));
   c.setCursor(8, y);
-  ellipsize(buf, 25, out ? "You" : (m->sender[0] ? m->sender : t->title));
-  c.print(buf);
+  {
+    char nm[64];
+    Emo::fit(nm, sizeof(nm), out ? "You" : (m->sender[0] ? m->sender : t->title),
+             MI_REACT_X - 8 - 6, 2);
+    c.print(nm);
+  }
+  if (infoCanReact()) {                     // e: react with an emoji
+    c.drawRoundRect(MI_REACT_X, MI_REACT_Y, MI_REACT_W, MI_REACT_H, 4, C_ACCENT);
+    c.setTextSize(1);
+    c.setTextColor(C_ACCENT);
+    c.setCursor(MI_REACT_X + 8, MI_REACT_Y + 6);
+    c.print("e  React");
+  }
   c.setTextSize(1);
   y += 20;
   if (m->ts > 1600000000UL) {               // clock was set when it arrived
@@ -887,8 +1213,8 @@ void ChatScreen::drawMsgInfo() {
     c.print(line);
   }
   y += 12;
-  char txt[(SCREEN_W - 16) / 6 + 1];
-  ellipsize(txt, sizeof(txt), m->text);
+  char txt[MD_TEXT_LEN];
+  Emo::fit(txt, sizeof(txt), m->text, SCREEN_W - 16);
   c.setTextColor(C_FG_FAINT);
   c.setCursor(8, y);
   c.print(txt);
@@ -1083,7 +1409,13 @@ void ChatScreen::drawMsgInfo() {
   }
   c.setTextColor(C_FG_FAINT);
   c.setCursor(8, SCREEN_H - 11);
-  c.print("up/down=other msgs  c=copy  back=close");
+  if (!out && infoCanReact())
+    c.print("up/dn=msgs  c=copy  r=reply  e=react  back");
+  else if (infoCanReact())
+    c.print("up/down=other msgs  c=copy  e=react  back=close");
+  else
+    c.print(out ? "up/down=other msgs  c=copy  back=close"
+                : "up/down=other msgs  c=copy  r=reply  back=close");
 }
 
 void ChatScreen::drawContactPicker() {
@@ -1097,10 +1429,10 @@ void ChatScreen::drawContactPicker() {
   c.setCursor(8, STATUS_H + 4);
   {
     DeckThread* t = cur();
-    char into[40];
+    char into[80];
     if (t && t->title[0]) {
-      char nm[24];
-      ellipsize(nm, sizeof(nm), t->title);
+      char nm[64];
+      Emo::fit(nm, sizeof(nm), t->title, 23 * 6);
       snprintf(into, sizeof(into), "into: %s%s", t->kind == TK_CHANNEL ? "#" : "", nm);
     } else {
       strcpy(into, "into current chat");
@@ -1137,8 +1469,8 @@ void ChatScreen::drawContactPicker() {
                   ct.type == ADV_TYPE_SENSOR   ? C_YELLOW : C_CYAN;
     c.fillCircle(16, y + rh / 2 - 1, 5, tc);
     c.setTextColor(on ? C_FG : C_FG_DIM);
-    char nm[30];
-    ellipsize(nm, sizeof(nm), ct.name[0] ? ct.name : "?");
+    char nm[72];
+    Emo::fit(nm, sizeof(nm), ct.name[0] ? ct.name : "?", 29 * 6);
     c.setCursor(28, y + 5);
     c.print(nm);
     if (on) {
@@ -1344,9 +1676,9 @@ void ChatScreen::drawDeleteConfirm() {
   ui.drawStatusBar("Delete chat");
   DeckThread* t = cur();
   c.setTextSize(1);
-  char nm[28];
-  ellipsize(nm, sizeof(nm), t ? t->title : "?");
-  char line[64];
+  char nm[64];
+  Emo::fit(nm, sizeof(nm), t ? t->title : "?", 27 * 6);
+  char line[80];
   c.setTextColor(C_FG);
   c.setTextSize(2);
   c.setCursor(16, STATUS_H + 22);
@@ -1385,8 +1717,7 @@ void ChatScreen::deleteCurrent() {
   int idx = _order[_tab];
   _trk = nullptr;                    // unread tracking pointed at the old tab layout
   if (!ui.deleteChatThread(idx)) return;
-  ui.store.sortByRecent(_order);
-  _norder = ui.store.numThreads();
+  rebuildOrder(-1);
   if (_tab >= _norder) _tab = _norder ? _norder - 1 : 0;
   _scroll = 0;
   beginThreadView();                 // start unread tracking on the tab now shown
@@ -1398,6 +1729,59 @@ DeckThread* ChatScreen::cur() {
   return ui.store.thread(_order[_tab]);
 }
 
+bool ChatScreen::filterMatch(const DeckThread* t) const {
+  if (!t) return false;
+  switch (_filter) {
+    case CF_UNREAD:   return t->unread > 0;
+    case CF_DIRECT:   return t->kind == TK_CONTACT;     // DMs and rooms
+    case CF_CHANNELS: return t->kind == TK_CHANNEL;
+    default:          return true;
+  }
+}
+
+// Tabs = threads passing the filter, newest first. `keep` (a thread index, or
+// -1) always gets a tab: the chat on screen must not vanish under the user
+// when it stops matching (Unread: it was just read). It drops out once the
+// user moves to another tab.
+void ChatScreen::rebuildOrder(int keep) {
+  int all[MD_MAX_THREADS];
+  ui.store.sortByRecent(all);
+  const int n = ui.store.numThreads();
+  _norder = 0;
+  for (int i = 0; i < n; i++)
+    if (all[i] == keep || filterMatch(ui.store.thread(all[i]))) _order[_norder++] = all[i];
+}
+
+void ChatScreen::loadFilter() {
+  _filter_loaded = true;
+  File f = SPIFFS.open(CHAT_FILTER_FILE, "r");
+  if (!f) return;                           // no file: All
+  int v = f.readStringUntil('\n').toInt();
+  f.close();
+  _filter = (v > 0 && v < CF_COUNT) ? (uint8_t)v : CF_ALL;
+}
+
+void ChatScreen::cycleFilter() {
+  _filter = (uint8_t)((_filter + 1) % CF_COUNT);
+  File f = SPIFFS.open(CHAT_FILTER_FILE, "w");
+  if (f) { f.printf("%u\n", (unsigned)_filter); f.close(); }
+  DeckThread* t = cur();
+  if (t && filterMatch(t)) {                // still a match: stay on it
+    const int idx = ui.store.indexOf(t);
+    rebuildOrder(idx);
+    for (int i = 0; i < _norder; i++)
+      if (_order[i] == idx) { _tab = i; break; }
+  } else {                                  // move to the newest chat that matches
+    settleRead();
+    rebuildOrder(-1);
+    _tab = 0;
+    beginThreadView();
+  }
+  char m[40];
+  snprintf(m, sizeof(m), "Chats: %s", FILTER_CHIP[_filter]);
+  ui.toast(m, C_ACCENT);
+}
+
 void ChatScreen::switchTab(int dir) {
   if (_norder == 0) return;
   closeOverlays();
@@ -1407,34 +1791,101 @@ void ChatScreen::switchTab(int dir) {
 }
 
 // ---- bubble layout (shared by draw() and the unread-jump scroll maths) ----
+#define CHIP_MAX  4     // reaction chips shown under one message
+
 struct BubbleLayout {
   bool out, show_name, has_share;
-  char name[18];      // truncated, ASCII-safe sender
+  char name[48];      // truncated sender (UTF-8: emoji names draw)
   char sig[24];       // hops + SNR on the name row
   char rep[6];        // "x3" for collapsed repeats (#6)
+  char quote[80];     // "Name: text" of the message a reply answers ("" = none), UTF-8
   int  bub_w, text_max_w, bub_h;
+  int  nchips, chip_h, chip_row;    // reactions: chips along the bubble bottom
+  ReactChip chips[CHIP_MAX];
 };
+
+// what layoutBubble needs to look up reactions (once per frame, not per bubble)
+struct ChipCtx {
+  UITask* ui;
+  const DeckThread* t;
+  bool any;           // the thread has reactions at all
+  bool room;
+};
+
+static ChipCtx chipCtx(UITask& ui, const DeckThread* t) {
+  ChipCtx x;
+  x.ui = &ui;
+  x.t = t;
+  x.any = t && ui.reacts.any(t);
+  x.room = x.any && ui.threadIsRoom(t);
+  return x;
+}
+
+static int chipW(const ReactChip& ch, int cs) {
+  int w = 3 + Emo::size(cs) + 3;
+  if (ch.count > 1) w += 1 + (ch.count >= 100 ? 3 : ch.count >= 10 ? 2 : 1) * 6 * cs;
+  return w;
+}
 
 #define BUB_GAP   8     // px between bubbles
 #define DIV_EXTRA 14    // extra px taken by the "N new" divider
+#define QUOTE_H   11    // px of the quote line in a reply bubble
+#define QUOTE_IND 6     // quote text indent (after its bar)
+#define C_QUOTE_OUT RGB565(170, 195, 230)   // quote text on our own (blue) bubbles
+
+// A reply starts with "@[Name]", the mention form of the MeshCore phone app
+// (MeshDeck's Reply and tap-a-bubble write it too). Find what it answers: the
+// newest earlier message from Name in this chat, and give it as "Name: text"
+// for a dim quote line above the reply. Names are compared the way a chat line
+// stores them (first 15 bytes, UTF-8; ASCII-cleaned in older history), which
+// also covers "@[me]".
+static bool replyQuote(UITask& ui, DeckThread* t, int i, const DeckMsg* m, char* out, size_t sz) {
+  out[0] = 0;
+  if (!t || !m || (m->flags & MF_VOICE) || m->text[0] != '@' || m->text[1] != '[') return false;
+  const char* nm = m->text + 2;
+  const char* close = strchr(nm, ']');
+  if (!close || close == nm || close - nm > 40) return false;
+  char name[41];
+  memcpy(name, nm, close - nm);
+  name[close - nm] = 0;
+  for (int j = i - 1, n = 0; j >= 0 && n < 24; j--, n++) {
+    const DeckMsg* q = ui.store.msgAt(t, j);
+    if (!q || (q->flags & MF_VOICE) || !q->text[0] || !senderIs(q->sender, name)) continue;
+    if (!(q->flags & MF_OUT) && ui.mutes.senderBlocked(q->sender)) continue;   // hidden (#6)
+    const char* qt = q->text;
+    if (qt[0] == '@' && qt[1] == '[') {      // it was a reply too: skip its own "@[..] "
+      const char* e = strchr(qt + 2, ']');
+      if (e && e[1]) { qt = e + 1; while (*qt == ' ') qt++; }
+    }
+    char tmp[MD_SENDER_LEN + MD_TEXT_LEN + 4];
+    snprintf(tmp, sizeof(tmp), "%s: %s", q->sender, qt);
+    Emo::fit(out, sz, tmp, BUB_MAX_W);       // UTF-8: emoji draw; cut to the bubble below
+    return true;
+  }
+  return false;
+}
 
 static int chatTextSize(UITask& ui) {
   return (ui.set.ui_flags & UIF_BIGTEXT) ? 2 : 1;   // Large chat text (#15)
 }
 
-static void layoutBubble(GFXcanvas16& c, const DeckMsg* m, int cs, BubbleLayout& L) {
+static void layoutBubble(UITask& ui, GFXcanvas16& c, DeckThread* t, int i, const DeckMsg* m, int cs,
+                         BubbleLayout& L, const ChipCtx& cx) {
   L.out = (m->flags & MF_OUT) != 0;
   L.show_name = !L.out && m->sender[0];
 
-  // Truncate + ASCII-scrub name (GFX font can't draw UTF-8 nick fragments)
+  // Truncated name, UTF-8 kept (the canvas draws emoji / accents)
   L.name[0] = 0;
-  if (L.show_name) {
-    ellipsize(L.name, sizeof(L.name), m->sender);
-    if (strlen(L.name) > 14) {
-      L.name[13] = '.';
-      L.name[14] = '.';
-      L.name[15] = 0;
-    }
+  if (L.show_name) Emo::fit(L.name, sizeof(L.name), m->sender, 14 * 6);
+
+  // Reactions (chips along the bottom of the bubble)
+  L.nchips = 0;
+  L.chip_h = cs >= 2 ? Emo::size(cs) + 4 : 13;
+  L.chip_row = 0;
+  if (cx.any) {
+    const char* self = cx.ui->prefs ? cx.ui->prefs->node_name : "";
+    L.nchips = cx.ui->reacts.chips(cx.t, m, cx.room, self, L.chips, CHIP_MAX);
+    if (L.nchips) L.chip_row = L.chip_h + 3;
   }
 
   // Name-line meta (hops + SNR) - build before width calc
@@ -1463,35 +1914,57 @@ static void layoutBubble(GFXcanvas16& c, const DeckMsg* m, int cs, BubbleLayout&
   // or multi-line text overflows into the next bubble.
   int bub_w = BUB_MAX_W;
 
-  // Message text width (raw char count; word-wrap may still add lines)
-  int longest = 0, cur_len = 0;
+  // Message text width in px per line (emoji are wider than a letter, UTF-8
+  // letters narrower than their bytes); word-wrap may still add lines
+  int longest = 0;
+  const char* ls = m->text;
   for (const char* p = m->text; ; p++) {
     if (*p == '\n' || *p == 0) {
-      if (cur_len > longest) longest = cur_len;
-      cur_len = 0;
+      const int w = Emo::widthN(ls, (int)(p - ls), cs);
+      if (w > longest) longest = w;
       if (!*p) break;
-    } else {
-      cur_len++;
+      ls = p + 1;
     }
   }
-  int want_w = longest * 6 * cs + 18;
+  int want_w = longest + 18;
 
   // Name row needs: pad + name + gap + sig + pad
   if (L.show_name) {
-    int name_row_w = 7 + (int)strlen(L.name) * 6 + rep_w + 8 + (int)strlen(L.sig) * 6 + 7;
+    int name_row_w = 7 + Emo::width(L.name) + rep_w + 8 + (int)strlen(L.sig) * 6 + 7;
     if (want_w < name_row_w) want_w = name_row_w;
+  }
+  if (L.nchips) {
+    int cw = 14 - 3;
+    for (int i = 0; i < L.nchips; i++) cw += chipW(L.chips[i], cs) + 3;
+    if (want_w < cw) want_w = cw;
+  }
+
+  // Reply: room for its quote line (cut to the widest bubble)
+  replyQuote(ui, t, i, m, L.quote, sizeof(L.quote));
+  if (L.quote[0]) {
+    int quote_w = 7 + QUOTE_IND + Emo::width(L.quote) + 7;
+    if (want_w < quote_w) want_w = quote_w;
   }
 
   if (want_w < bub_w) bub_w = want_w;
   if (bub_w < 40) bub_w = 40;
   if (bub_w > BUB_MAX_W) bub_w = BUB_MAX_W;
   L.bub_w = bub_w;
+  if (L.quote[0]) {
+    const int fit_px = bub_w - 14 - QUOTE_IND;
+    if (Emo::width(L.quote) > fit_px) {
+      char q[sizeof(L.quote)];
+      strcpy(q, L.quote);
+      Emo::fit(L.quote, sizeof(L.quote), q, fit_px);
+    }
+  }
 
   L.text_max_w = bub_w - 14;
   const int text_h = measureRichTextHeight(c, L.text_max_w, m->text, cs);
   L.has_share = messageHasShare(m->text);
   // top pad 4 + text + bottom pad 4; name row + optional "tap to add" chip
-  int bub_h = text_h + 8 + (L.show_name ? 10 : 0) + (L.has_share ? 12 : 0);
+  int bub_h = text_h + 8 + (L.show_name ? 10 : 0) + (L.quote[0] ? QUOTE_H : 0) + (L.has_share ? 12 : 0) +
+              L.chip_row;
   // Extra gap so wrapped last lines never kiss the next bubble
   if (bub_h < 18) bub_h = 18;
   L.bub_h = bub_h;
@@ -1504,6 +1977,7 @@ int ChatScreen::newestHeight(DeckThread* t, int n) {
   GFXcanvas16& c = ui.cv();
   const int cs = chatTextSize(ui);
   const int newest_out = newestOutIn(ui, t, false);
+  const ChipCtx cx = chipCtx(ui, t);
   int h = 0;
   for (int k = 0; k < n; k++) {
     const int i = t->count - 1 - k;
@@ -1511,7 +1985,7 @@ int ChatScreen::newestHeight(DeckThread* t, int n) {
     if (!m) continue;
     if (!(m->flags & MF_OUT) && ui.mutes.senderBlocked(m->sender)) continue;   // hidden (#6)
     BubbleLayout L;
-    layoutBubble(c, m, cs, L);
+    layoutBubble(ui, c, t, i, m, cs, L, cx);
     // + the delivery line under our own bubbles, as draw() stacks it
     h += L.bub_h + deliverySubH(ui, t, m, i == newest_out) + BUB_GAP;
   }
@@ -1540,6 +2014,7 @@ void ChatScreen::beginThreadView() {
   _ack_unseen = 0;
   _scroll = 0;
   _pill_on = false;
+  _keep_unread = false;
   DeckThread* t = cur();
   _trk = t;
   _viewing = (t != nullptr);
@@ -1593,14 +2068,171 @@ void ChatScreen::settleRead() {
   const int idx = ui.store.indexOf(t);
   if (idx < 0 || idx >= ui.store.numThreads()) return;
   syncTracking();
+  if (_keep_unread) return;                 // marked unread on purpose
   const int keep = incomingInNewest(t, _ack_unseen);
-  if (keep < (int)t->unread) t->unread = (uint16_t)keep;
+  if (keep < (int)t->unread) ui.store.setUnread(t, (uint16_t)keep);   // saved for the next boot
 }
 
 void ChatScreen::jumpNewest() {
   _scroll = 0;
   _unseen = 0;
   _pill_on = false;
+}
+
+// ---------------------------------------------------------------- emoji picker
+
+#define EMO_COLS  14
+#define EMO_CELL  22
+#define EMO_X0    ((SCREEN_W - EMO_COLS * EMO_CELL) / 2)
+#define EMO_Y0    (STATUS_H + 16)
+#define EMO_ROWS  ((SCREEN_H - 14 - EMO_Y0) / EMO_CELL)
+
+bool ChatScreen::insertEmoji(int idx) {
+  const uint32_t cp = Emo::cpAt(idx);
+  if (!cp) return false;
+  char e[8];
+  int n = Emo::encode(cp, e);
+  if (Emo::needsVS16(cp)) n += Emo::encode(0xFE0F, e + n);   // so phones show the emoji style
+  if (_clen + n > composeLimit()) {         // never half an emoji
+    char msg[40];
+    snprintf(msg, sizeof(msg), "Message full (%d bytes)", composeLimit());
+    ui.toast(msg, C_YELLOW);
+    return false;
+  }
+  insertCompose(e, n, false);               // at the cursor
+  Emo::recentPush(idx);
+  return true;
+}
+
+bool ChatScreen::infoCanReact() {
+  DeckThread* t = cur();
+  DeckMsg* m = t ? ui.store.msgAt(t, _info_idx) : nullptr;
+  return m && !(m->flags & MF_VOICE) && m->text[0] && !ui.threadIsRoom(t);
+}
+
+void ChatScreen::openEmoji(bool react) {
+  _canned = -1;
+  _add_dlg = SHARE_NONE;
+  _emo_react = react;
+  _overlay = OV_EMOJI;
+  _emo_sel = 0;
+  _emo_top = 0;
+}
+
+void ChatScreen::closeEmoji() {
+  _overlay = _emo_react ? OV_MSG_INFO : OV_NONE;   // a reaction started from Message info
+}
+
+int ChatScreen::emojiHead() {
+  return _emo_react ? Emo::quickCount() : Emo::recentCount();
+}
+
+int ChatScreen::emojiCells() {
+  return (emojiHead() ? EMO_COLS : 0) + Emo::pickCount();
+}
+
+int ChatScreen::emojiAt(int cell) {
+  const int head = emojiHead();
+  if (cell < 0) return -1;
+  if (head) {
+    if (cell < EMO_COLS) {
+      if (cell >= head) return -1;               // the top row is padded to a full row
+      return _emo_react ? Emo::quickAt(cell) : Emo::recentAt(cell);
+    }
+    cell -= EMO_COLS;
+  }
+  return Emo::pickAt(cell);
+}
+
+void ChatScreen::emojiMove(int d) {
+  const int cells = emojiCells();
+  int n = _emo_sel + d;
+  if (n < 0) n = d < -1 ? _emo_sel % EMO_COLS : 0;
+  if (n >= cells) n = cells - 1;
+  if (emojiAt(n) < 0) n = d > 0 ? EMO_COLS : emojiHead() - 1;   // skip the top row's padding
+  if (n < 0) n = 0;
+  _emo_sel = n;
+}
+
+void ChatScreen::emojiChoose(int cell, bool keep_open) {
+  const int idx = emojiAt(cell);
+  if (idx < 0) return;
+  if (_emo_react) {
+    if (ui.sendReaction(cur(), _info_idx, idx)) {
+      Emo::recentPush(idx);
+      ui.toast("Reaction sent", C_GREEN);
+      _overlay = OV_NONE;                         // back to the chat: the chip shows there
+    } else {
+      closeEmoji();
+    }
+    return;
+  }
+  insertEmoji(idx);
+  if (!keep_open) _overlay = OV_NONE;
+}
+
+void ChatScreen::drawEmojiPicker() {
+  GFXcanvas16& c = ui.cv();
+  c.fillScreen(C_BG);                             // exclusive overlay: no chat underneath
+  ui.drawStatusBar(_emo_react ? "React" : "Insert emoji");
+  const int head = emojiHead();
+  const int cells = emojiCells();
+  const int rows = (cells + EMO_COLS - 1) / EMO_COLS;
+  const int vis = EMO_ROWS;
+  if (_emo_sel >= cells) _emo_sel = cells - 1;
+  if (_emo_sel < 0) _emo_sel = 0;
+  const int srow = _emo_sel / EMO_COLS;
+  if (srow < _emo_top) _emo_top = srow;
+  if (srow >= _emo_top + vis) _emo_top = srow - vis + 1;
+  if (_emo_top > rows - vis) _emo_top = rows - vis > 0 ? rows - vis : 0;
+
+  // section of the selected emoji, and in react mode the message it's for
+  const char* lbl = (head && _emo_sel < EMO_COLS) ? (_emo_react ? "Quick reactions" : "Recently used")
+                    : Emo::catName(Emo::catOf(_emo_sel - (head ? EMO_COLS : 0)));
+  c.setTextSize(1);
+  c.setTextColor(C_ACCENT);
+  c.setCursor(8, STATUS_H + 4);
+  c.print(lbl);
+  if (_emo_react) {
+    DeckThread* t = cur();
+    DeckMsg* m = t ? ui.store.msgAt(t, _info_idx) : nullptr;
+    if (m) {
+      const int x = 8 + (int)strlen(lbl) * 6 + 12;
+      char snip[MD_TEXT_LEN];
+      Emo::fit(snip, sizeof(snip), m->text, SCREEN_W - 8 - x);
+      c.setTextColor(C_FG_DIM);
+      c.setCursor(x, STATUS_H + 4);
+      c.print(snip);
+    }
+  }
+
+  for (int r = 0; r < vis; r++) {
+    for (int col = 0; col < EMO_COLS; col++) {
+      const int cell = (_emo_top + r) * EMO_COLS + col;
+      if (cell >= cells) break;
+      const int x = EMO_X0 + col * EMO_CELL, y = EMO_Y0 + r * EMO_CELL;
+      if (cell == _emo_sel) {
+        c.fillRoundRect(x, y, EMO_CELL, EMO_CELL, 4, C_ACCENT_DK);
+        c.drawRoundRect(x, y, EMO_CELL, EMO_CELL, 4, C_ACCENT);
+      }
+      const int idx = emojiAt(cell);
+      if (idx >= 0) Emo::draw(c, x + (EMO_CELL - 18) / 2, y + (EMO_CELL - 18) / 2, idx, 18);
+    }
+  }
+  // the top row (recent / quick) apart from the full list
+  if (head && _emo_top == 0 && vis > 1)
+    c.drawFastHLine(EMO_X0, EMO_Y0 + EMO_CELL, EMO_COLS * EMO_CELL, C_FG_FAINT);
+  // scroll position
+  if (rows > vis) {
+    const int track = vis * EMO_CELL;
+    int bar_h = track * vis / rows;
+    if (bar_h < 6) bar_h = 6;
+    const int bar_y = EMO_Y0 + (track - bar_h) * _emo_top / (rows - vis);
+    c.fillRect(SCREEN_W - 3, bar_y, 2, bar_h, C_FG_FAINT);
+  }
+  c.setTextColor(C_FG_FAINT);
+  c.setCursor(6, SCREEN_H - 11);
+  c.print(_emo_react ? "enter=react  back=cancel" : "enter=insert  space=more  $=a $ sign  back=close");
 }
 
 void ChatScreen::draw() {
@@ -1625,38 +2257,16 @@ void ChatScreen::draw() {
     drawDeleteConfirm();
     return;
   }
+  if (_overlay == OV_QEDIT) {
+    drawQuickEdit();
+    return;
+  }
+  if (_overlay == OV_EMOJI) {
+    drawEmojiPicker();
+    return;
+  }
   if (_canned >= 0) {
-    // Quick messages as exclusive screen too
-    c.fillScreen(C_BG);
-    ui.drawStatusBar("Quick messages");
-    const int rows = cannedRows();
-    const int off = rows - N_CANNED;          // 1 when the Paste row is on top
-    const int rh = rows > N_CANNED ? 18 : 20;
-    const int mw = 200, mh = rows * rh + 20;
-    const int mx = (SCREEN_W - mw) / 2;
-    const int my = rows > N_CANNED ? STATUS_H + 6 : STATUS_H + 24;
-    c.fillRoundRect(mx, my, mw, mh, 8, C_BG_RAISED);
-    c.drawRoundRect(mx, my, mw, mh, 8, C_ACCENT);
-    c.setTextSize(1);
-    for (int i = 0; i < rows; i++) {
-      const int ry = my + 8 + i * rh;
-      const bool s = (i == _canned);
-      if (s) c.fillRoundRect(mx + 4, ry - 1, mw - 8, rh - 2, 4, C_ACCENT_DK);
-      c.setCursor(mx + 12, ry + (rh - 8) / 2);
-      if (i < off) {
-        char p[(200 - 24) / 6 + 1], tmp[MD_TEXT_LEN + 8];
-        snprintf(tmp, sizeof(tmp), "Paste: %s", g_clip);
-        ellipsize(p, sizeof(p), tmp);
-        c.setTextColor(s ? C_FG : C_GREEN);
-        c.print(p);
-      } else {
-        c.setTextColor(s ? C_FG : C_FG_DIM);
-        c.print(CANNED[i - off]);
-      }
-    }
-    c.setTextColor(C_FG_FAINT);
-    c.setCursor(8, SCREEN_H - 12);
-    c.print(off ? "enter=send (Paste: to box)  v=paste  back" : "enter=send  back=close");
+    drawCanned();      // Quick messages as exclusive screen too
     return;
   }
   if (_add_dlg != SHARE_NONE) {
@@ -1668,15 +2278,16 @@ void ChatScreen::draw() {
   ui.drawStatusBar("Chat");
 
   // Keep the current tab stable while threads are re-ordered
-  int prev_thread = _norder ? _order[_tab] : -1;
-  ui.store.sortByRecent(_order);
-  _norder = ui.store.numThreads();
+  int prev_thread = (_norder && _tab < _norder) ? _order[_tab] : -1;
+  rebuildOrder(prev_thread);
   if (prev_thread >= 0) {
     for (int i = 0; i < _norder; i++) {
       if (_order[i] == prev_thread) { _tab = i; break; }
     }
   }
   if (_tab >= _norder) _tab = 0;
+  // A chat just appeared in an empty (filtered) list: open it the usual way
+  if (!_trk && cur()) beginThreadView();
 
   DeckThread* t = cur();
   _nhits = 0;
@@ -1690,14 +2301,21 @@ void ChatScreen::draw() {
 
   // ---- messages first (bottom-up), constrained to [CHAT_TOP, CHAT_BOT) ----
   if (!t || t->count == 0) {
+    const char* msg = t ? "No messages yet - say hi!" : FILTER_EMPTY[_filter];
     c.setTextColor(C_FG_FAINT);
-    c.setCursor(70, (CHAT_TOP + CHAT_BOT) / 2);
-    c.print(t ? "No messages yet - say hi!" : "No conversations yet");
+    c.setCursor((SCREEN_W - (int)strlen(msg) * 6) / 2, (CHAT_TOP + CHAT_BOT) / 2);
+    c.print(msg);
+    if (!t && _filter != CF_ALL) {
+      static const char hint[] = "Tap the filter at top left, or / > Show";
+      c.setCursor((SCREEN_W - (int)strlen(hint) * 6) / 2, (CHAT_TOP + CHAT_BOT) / 2 + 14);
+      c.print(hint);
+    }
   } else {
     int y = CHAT_BOT - 4 + _scroll;
     bool dbg_once = true;
     const int cs = chatTextSize(ui);
     const int newest_out = newestOut(false);
+    const ChipCtx cx = chipCtx(ui, t);
 
     for (int i = t->count - 1; i >= 0 && y > CHAT_TOP; i--) {
       DeckMsg* m = ui.store.msgAt(t, i);
@@ -1707,7 +2325,7 @@ void ChatScreen::draw() {
       // Blocked node (#6): hide lines received before the block too
       if (!(m->flags & MF_OUT) && ui.mutes.senderBlocked(m->sender)) continue;
       BubbleLayout L;
-      layoutBubble(c, m, cs, L);
+      layoutBubble(ui, c, t, i, m, cs, L, cx);
       const bool out = L.out;
       const bool show_name = L.show_name;
       const char* namebuf = L.name;
@@ -1742,8 +2360,14 @@ void ChatScreen::draw() {
       const int bx = out ? (SCREEN_W - bub_w - 6) : 6;
 
       c.fillRoundRect(bx, by, bub_w, bub_h, 7, out ? C_BUB_OUT : C_BUB_IN);
+      // a line that names us (@mention): orange outline, "@" by its time
+      const bool mention = !out && (m->flags & MF_MENTION);
       if (has_share)
         c.drawRoundRect(bx, by, bub_w, bub_h, 7, C_CYAN);
+      else if (mention) {
+        c.drawRoundRect(bx, by, bub_w, bub_h, 7, C_ORANGE);
+        c.drawRoundRect(bx + 1, by + 1, bub_w - 2, bub_h - 2, 6, C_ORANGE);
+      }
 
       int ty = by + 4;
       if (show_name) {
@@ -1753,7 +2377,7 @@ void ChatScreen::draw() {
         c.print(namebuf);
         if (rep[0]) {
           c.setTextColor(C_ACCENT);
-          c.setCursor(bx + 7 + (int)strlen(namebuf) * 6 + 6, ty);
+          c.setCursor(bx + 7 + Emo::width(namebuf) + 6, ty);
           c.print(rep);
         }
 
@@ -1765,6 +2389,17 @@ void ChatScreen::draw() {
         ty += 10;
       }
 
+      // Reply: a dim line with the message it answers, behind a bar
+      if (L.quote[0]) {
+        const uint16_t qc = out ? C_QUOTE_OUT : C_FG_DIM;
+        c.drawFastVLine(bx + 7, ty - 1, 9, qc);
+        c.setTextSize(1);
+        c.setTextColor(qc);
+        c.setCursor(bx + 7 + QUOTE_IND, ty);
+        c.print(L.quote);
+        ty += QUOTE_H;
+      }
+
       // Contact shares: draw body in accent so it looks tappable
       const int used_h = drawRichText(c, bx + 7, ty, text_max_w, m->text,
                                       has_share ? C_CYAN :
@@ -1772,9 +2407,34 @@ void ChatScreen::draw() {
       (void)used_h;
       if (has_share && bub_h >= 28) {
         c.setTextColor(C_ACCENT);
-        c.setCursor(bx + 7, by + bub_h - 10);
+        c.setCursor(bx + 7, by + bub_h - 10 - L.chip_row);
         ParsedChannelShare chs;
         c.print(findChannelShare(m->text, chs) ? "tap to join" : "tap to add");
+      }
+
+      // Reaction chips: emoji + count, outlined when one of them is ours
+      if (L.nchips) {
+        const int esz = Emo::size(cs);
+        int chx = bx + 7;
+        const int chy = by + bub_h - 4 - L.chip_h;
+        for (int ci = 0; ci < L.nchips; ci++) {
+          const ReactChip& ch = L.chips[ci];
+          const int w = chipW(ch, cs);
+          if (chx + w > bx + bub_w - 4) break;
+          c.fillRoundRect(chx, chy, w, L.chip_h, 5, out ? C_ACCENT_DK : C_BG_ALT);
+          if (ch.mine) c.drawRoundRect(chx, chy, w, L.chip_h, 5, C_ACCENT);
+          Emo::drawStr(c, chx + 3, chy + (L.chip_h - esz) / 2, ch.emoji, esz, C_FG_DIM);
+          if (ch.count > 1) {
+            char num[4];
+            snprintf(num, sizeof(num), "%u", (unsigned)ch.count);
+            c.setTextSize(cs);
+            c.setTextColor(C_FG);
+            c.setCursor(chx + 3 + esz + 1, chy + (L.chip_h - 8 * cs) / 2 + 1);
+            c.print(num);
+          }
+          chx += w + 3;
+        }
+        c.setTextSize(1);
       }
 
       // Relative time under every bubble
@@ -1824,6 +2484,10 @@ void ChatScreen::draw() {
       } else {
         c.setCursor(bx + bub_w + 4, by + bub_h - 8);
         c.print(ago);
+        if (mention) {
+          c.setTextColor(C_ORANGE);
+          c.print(" @");
+        }
       }
 
       if (st) {   // right-aligned under the bubble
@@ -1902,20 +2566,31 @@ void ChatScreen::draw() {
   // ---- tab bar drawn LAST so messages can never cover it ----
   c.fillRect(0, STATUS_H + 1, SCREEN_W, TAB_H, C_BG);
   {
-    int tx = 4;
     c.setTextSize(1);
+    // filter chip first (tap = next filter); filled while a filter is on
+    const char* fl = FILTER_CHIP[_filter];
+    int fw = (int)strlen(fl) * 6 + 10;
+    if (fw < 30) fw = 30;                     // big enough for a finger
+    const bool fon = _filter != CF_ALL;
+    if (fon) c.fillRoundRect(2, STATUS_H + 2, fw, TAB_H - 3, 4, C_CYAN);
+    else     c.drawRoundRect(2, STATUS_H + 2, fw, TAB_H - 3, 4, C_FG_FAINT);
+    c.setTextColor(fon ? C_BG : C_FG_DIM);
+    c.setCursor(2 + (fw - (int)strlen(fl) * 6) / 2, STATUS_H + 5);
+    c.print(fl);
+    _chip_x1 = 2 + fw;
+    int tx = _chip_x1 + 4;
     for (int i = 0; i < _norder && tx < SCREEN_W - 20; i++) {
       DeckThread* tt = ui.store.thread(_order[i]);
       if (!tt) continue;
 
-      char nm[16];
-      ellipsize(nm, sizeof(nm), tt->title);
-      char label[20];
+      char nm[48];
+      Emo::fit(nm, sizeof(nm), tt->title, 15 * 6);
+      char label[52];
       snprintf(label, sizeof(label), "%s%s",
                tt->kind == TK_CHANNEL ? "#" : "", nm);
 
       const bool muted = ui.threadMuted(tt);   // #6
-      const int w = (int)strlen(label) * 6 + 12 + (muted ? 8 : 0);
+      const int w = Emo::width(label) + 12 + (muted ? 8 : 0);
       const bool selt = (i == _tab);
 
       if (selt) {
@@ -1943,14 +2618,16 @@ void ChatScreen::draw() {
   // ---- compose bar ----
   c.fillRect(0, CHAT_BOT, SCREEN_W, INPUT_H, C_BG_RAISED);
   c.setTextSize(1);
-
-  char shown[46];
-  const int maxc = 42;
-  if (_clen <= maxc) {
-    memcpy(shown, _compose, _clen);
-    shown[_clen] = 0;
-  } else {
-    snprintf(shown, sizeof(shown), "..%s", _compose + _clen - maxc + 2);
+  // emoji button at the right end (tap, or the $ key)
+  // A plain grey outline face, so it reads as a button and not as a message
+  {
+    const int fx = EMO_BTN_X + 9, fy = CHAT_BOT + INPUT_H / 2;
+    c.drawCircle(fx, fy, 7, C_FG_DIM);
+    c.drawPixel(fx - 3, fy - 2, C_FG_DIM);
+    c.drawPixel(fx + 3, fy - 2, C_FG_DIM);
+    c.drawPixel(fx - 3, fy + 2, C_FG_DIM);              // smile: a shallow curve
+    c.drawFastHLine(fx - 2, fy + 3, 5, C_FG_DIM);
+    c.drawPixel(fx + 3, fy + 2, C_FG_DIM);
   }
 
   c.setCursor(8, CHAT_BOT + 7);
@@ -1978,13 +2655,19 @@ void ChatScreen::draw() {
                   : "Type a message  (click=newest)");
     else
       c.print(t && t->kind == TK_CHANNEL
-                  ? "Message  (click=quick msgs)"
-                  : "Type a message  (click=quick)");
+                  ? "Message  (click=quick msgs  /=menu)"
+                  : "Type a message  (click=quick  /=menu)");
   } else {
-    c.setTextColor(C_FG);
-    c.print(shown);
-    const int cx = 8 + (int)strlen(shown) * 6;
-    c.fillRect(cx + 1, CHAT_BOT + 6, 2, 10, C_ACCENT);
+    // bytes left for this chat (MeshCore limits are in bytes, see composeLimit;
+    // an emoji takes 4)
+    const int left = composeLimit() - _clen;
+    char cnt[8];
+    snprintf(cnt, sizeof(cnt), "%d", left);
+    c.setTextColor(left <= 0 ? C_RED : left <= CNT_WARN ? C_YELLOW : C_FG_FAINT);
+    c.setCursor(CNT_R - (int)strlen(cnt) * 6, CHAT_BOT + 7);
+    c.print(cnt);
+    LineEdit ed{_compose, (int)sizeof(_compose), _clen, _cur, _cview};
+    ed.draw(c, CMP_X, CHAT_BOT + 7, CMP_W, left < 0 ? C_RED : C_FG, C_ACCENT, C_FG_DIM, true);
   }
 
   // Overlays handled by early-return above - do not paint them here
@@ -1994,29 +2677,45 @@ void ChatScreen::sendCompose() {
   DeckThread* t = cur();
   if (!t || _clen == 0) return;
   _compose[_clen] = 0;
+  // too long for this chat (typed in a DM, then moved to a channel): say so
+  // and keep the text, rather than let MeshCore cut it off or refuse it
+  const int over = _clen - composeLimit();
+  if (over > 0) {
+    char msg[40];
+    snprintf(msg, sizeof(msg), "Too long by %d byte%s", over, over == 1 ? "" : "s");
+    ui.toast(msg, C_RED);
+    ui.hw.chimeError();
+    return;
+  }
   bool ok;
   if (t->kind == TK_CHANNEL) ok = ui.sendChannel(t->channel_idx, _compose);
   else ok = ui.sendDM(t->pub_prefix, _compose);
   if (ok) {
-    _clen = 0;
-    _compose[0] = 0;
+    LineEdit{_compose, (int)sizeof(_compose), _clen, _cur, _cview}.clear();
     _scroll = 0;
     ui.hw.beep(1568, 40);
   }
 }
 
-// send one of the canned quick messages, then close the picker
+// send one of the quick messages, then close the picker. Sent as it is, so
+// a half-typed line in the message box stays there.
 void ChatScreen::sendCanned(int i) {
   _canned = -1;
-  if (i < 0 || i >= N_CANNED) return;
-  StrHelper::strncpy(_compose, CANNED[i], sizeof(_compose));
-  _clen = strlen(_compose);
-  sendCompose();
+  DeckThread* t = cur();
+  if (!t || i < 0 || i >= N_CANNED) return;
+  char txt[QR_LEN];                        // QR_LEN is well inside every chat's limit
+  StrHelper::strncpy(txt, QuickReplies::get(i), sizeof(txt));
+  if (!txt[0]) return;
+  const bool ok = t->kind == TK_CHANNEL ? ui.sendChannel(t->channel_idx, txt)
+                                        : ui.sendDM(t->pub_prefix, txt);
+  if (ok) {
+    _scroll = 0;
+    ui.hw.beep(1568, 40);
+  }
 }
 
 void ChatScreen::clearCompose() {
-  _clen = 0;
-  _compose[0] = 0;
+  LineEdit{_compose, (int)sizeof(_compose), _clen, _cur, _cview}.clear();
   ui.toast("text cleared", C_FG_DIM);
 }
 
@@ -2035,10 +2734,49 @@ bool ChatScreen::key(uint8_t k) {
     }
     return true;  // swallow keys while dialog open
   }
+  if (_overlay == OV_QEDIT) {
+    LineEdit ed{_qedit, (int)sizeof(_qedit), _qlen, _qcur, _qview};
+    if (k == 0x0D) { saveQuickEdit(); return true; }
+    if (k == 0x1B) { _overlay = OV_NONE; _canned = _qe_slot + (cannedRows() - N_CANNED); return true; }
+    if (k == 0x08 || k == 0x7F) {
+      if (_qlen == 0) { _overlay = OV_NONE; _canned = _qe_slot + (cannedRows() - N_CANNED); return true; }
+      ed.backspace();
+      return true;
+    }
+    if (k == 0x04) { ed.clear(); return true; }   // Shift + $, as in the message box
+    if (k >= 32 && k < 127) {
+      const char ch = (char)k;
+      if (!ed.insert(&ch, 1, QR_LEN - 1)) ui.toast("Quick message full", C_YELLOW);
+    }
+    return true;
+  }
+  if (_overlay == OV_EMOJI) {
+    if (k == 0x0D) { emojiChoose(_emo_sel, false); return true; }
+    if (k == ' ' && !_emo_react) { emojiChoose(_emo_sel, true); return true; }
+    if (k == EMOJI_KEY2) {             // $ twice = a plain '$' in the message
+      const bool react = _emo_react;
+      closeEmoji();
+      if (!react) { const char ch = '$'; insertCompose(&ch, 1, true); }
+      return true;
+    }
+    if (k == 0x1B || k == 0x08 || k == 0x7F || k == '`' || k == EMOJI_KEY) closeEmoji();
+    return true;
+  }
   if (_overlay == OV_MSG_INFO) {
+    if (k == 'e' || k == 'E') {
+      if (infoCanReact()) openEmoji(true);
+      else ui.toast(ui.threadIsRoom(cur()) ? "Reactions in rooms: not yet" : "Can't react to this message", C_YELLOW);
+      return true;
+    }
     if (k == 't' || k == 'T') { infoTrace(); return true; }
     if (k == 's' || k == 'S') { infoSave(); return true; }
-    if (k == 'r' || k == 'R') { infoResend(); return true; }
+    if (k == 'r' || k == 'R') {             // our failed message: resend; a received one: reply
+      if (infoCanResend()) { infoResend(); return true; }
+      DeckThread* t = cur();
+      DeckMsg* m = t ? ui.store.msgAt(t, _info_idx) : nullptr;
+      if (m && !(m->flags & MF_OUT)) { _overlay = OV_NONE; _scroll = 0; insertMention(_info_idx, true); }
+      return true;
+    }
     if (k == 'c' || k == 'C') { infoCopy(); return true; }
     if (k == 0x0D || k == 0x1B || k == 0x08 || k == 0x7F || k == '`') _overlay = OV_NONE;
     return true;                            // the typed line underneath stays untouched
@@ -2069,9 +2807,11 @@ bool ChatScreen::key(uint8_t k) {
     if (k >= '1' && k <= '0' + N_CANNED) { sendCanned(k - '1'); return true; }
     if (k == 0x0D) { pickCanned(_canned); return true; }
     if ((k == 'v' || k == 'V') && g_clip[0]) { pickCanned(0); return true; }
+    if (k == 'e' || k == 'E') { openQuickEdit(_canned); return true; }
     _canned = -1;   // any other key closes the picker
     return true;
   }
+  if (k == EMOJI_KEY || k == EMOJI_KEY2) { openEmoji(false); return true; }   // $ or Shift+Alt+E: emoji picker
   if (k == 0x0D) {
     if (_clen == 0 && _pill_on) { jumpNewest(); return true; }  // scrolled up -> newest
     if (_clen == 0) { _canned = 0; return true; }   // empty + enter -> quick messages
@@ -2088,6 +2828,7 @@ bool ChatScreen::key(uint8_t k) {
   }
   if (k == 0x08 || k == 0x7F) {   // backspace OR delete (T-Deck sends 0x7F)
     if (_clen == 0) return false; // empty compose -> back
+    LineEdit ed{_compose, (int)sizeof(_compose), _clen, _cur, _cview};
     // Auto-repeat / chunk delete (#16). The keyboard chip reports each key once
     // and can't signal "held", so instead sustained *fast* backspaces (held key
     // if the chip repeats, or just rapid taps) accelerate: the first few delete
@@ -2097,22 +2838,18 @@ bool ChatScreen::key(uint8_t k) {
     if (now - _bs_last < 220) { if (_bs_run < 999) _bs_run++; }
     else _bs_run = 0;
     _bs_last = now;
-    if (_bs_run >= 3) {
-      while (_clen > 0 && _compose[_clen - 1] == ' ') _clen--;   // trailing spaces
-      while (_clen > 0 && _compose[_clen - 1] != ' ') _clen--;   // the word
-    } else {
-      _clen--;
-    }
-    _compose[_clen] = 0;
+    // Both work on the text before the cursor; at the very start nothing happens.
+    if (_bs_run >= 3) ed.deleteWordBack();   // spaces, then the word
+    else ed.backspace();                     // one character or emoji (all bytes of it)
     return true;
   }
   if (k == 0x09) { switchTab(1); return true; }   // tab key
   // '/' opens chat actions (keyboard without long-press)
   if (k == '/' && _clen == 0) { openActions(); return true; }
-  if (k >= 32 && k < 127 && _clen < MD_TEXT_LEN - 2) {
-    _compose[_clen++] = k;
-    _compose[_clen] = 0;
-    return true;
+  if (k >= 32 && k < 127) {       // typed at the cursor; refused at the byte limit
+    const char ch = (char)k;
+    insertCompose(&ch, 1, true);
+    return true;                  // (a full box must not turn space into "select")
   }
   return false;
 }
@@ -2123,6 +2860,25 @@ bool ChatScreen::nav(NavEvent e) {
     if (e == NAV_SELECT) { confirmAddShare(); return true; }
     if (e == NAV_BACK || e == NAV_LEFT) { _add_dlg = SHARE_NONE; return true; }
     return true;
+  }
+  if (_overlay == OV_QEDIT) {
+    LineEdit ed{_qedit, (int)sizeof(_qedit), _qlen, _qcur, _qview};
+    if (e == NAV_LEFT)   { ed.left(); return true; }
+    if (e == NAV_RIGHT)  { ed.right(); return true; }
+    if (e == NAV_SELECT) { saveQuickEdit(); return true; }
+    if (e == NAV_BACK)   { _overlay = OV_NONE; _canned = _qe_slot + (cannedRows() - N_CANNED); return true; }
+    return true;
+  }
+  if (_overlay == OV_EMOJI) {
+    switch (e) {
+      case NAV_UP:     emojiMove(-EMO_COLS); return true;
+      case NAV_DOWN:   emojiMove(EMO_COLS); return true;
+      case NAV_LEFT:   emojiMove(-1); return true;
+      case NAV_RIGHT:  emojiMove(1); return true;
+      case NAV_SELECT: emojiChoose(_emo_sel, false); return true;
+      case NAV_BACK:   closeEmoji(); return true;
+      default: return true;
+    }
   }
   if (_overlay == OV_MSG_INFO) {
     if (e == NAV_UP)   { infoStep(-1); return true; }   // older message
@@ -2165,8 +2921,14 @@ bool ChatScreen::nav(NavEvent e) {
   switch (e) {
     case NAV_UP:    _scroll += 24; return true;
     case NAV_DOWN:  _scroll -= 24; if (_scroll < 0) _scroll = 0; return true;
-    case NAV_LEFT:  switchTab(-1); return true;
-    case NAV_RIGHT: switchTab(1); return true;
+    // With text in the box, left/right move its cursor; with an empty box
+    // they switch chats as before. Up/down always scroll the messages.
+    case NAV_LEFT:
+      if (_clen > 0) { LineEdit{_compose, (int)sizeof(_compose), _clen, _cur, _cview}.left(); return true; }
+      switchTab(-1); return true;
+    case NAV_RIGHT:
+      if (_clen > 0) { LineEdit{_compose, (int)sizeof(_compose), _clen, _cur, _cview}.right(); return true; }
+      switchTab(1); return true;
     case NAV_SELECT:
       if (_clen == 0 && _pill_on) { jumpNewest(); return true; }   // scrolled up -> newest
       if (_clen == 0) { _canned = 0; return true; }
@@ -2198,10 +2960,45 @@ bool ChatScreen::touch(const TouchEvent& e) {
     return true;
   }
 
+  // ---- quick message editor: a tap in the box moves the cursor ----
+  if (_overlay == OV_QEDIT) {
+    if (e.kind == TouchEvent::TAP && e.y >= QE_BOX_Y && e.y < QE_BOX_Y + QE_BOX_H)
+      _qcur = LineEdit{_qedit, (int)sizeof(_qedit), _qlen, _qcur, _qview}.hit(QE_TEXT_X, e.x);
+    return true;
+  }
+
+  // ---- emoji picker (layout must match drawEmojiPicker) ----
+  if (_overlay == OV_EMOJI) {
+    static int drag = 0;
+    if (e.kind == TouchEvent::DRAG) {         // finger drag scrolls the grid by rows
+      drag += e.dy;
+      while (drag >= EMO_CELL)  { drag -= EMO_CELL; emojiMove(-EMO_COLS); }
+      while (drag <= -EMO_CELL) { drag += EMO_CELL; emojiMove(EMO_COLS); }
+      return true;
+    }
+    drag = 0;
+    if (e.kind != TouchEvent::TAP) return true;
+    if (e.y >= EMO_Y0 && e.y < EMO_Y0 + EMO_ROWS * EMO_CELL &&
+        e.x >= EMO_X0 && e.x < EMO_X0 + EMO_COLS * EMO_CELL) {
+      const int cell = (_emo_top + (e.y - EMO_Y0) / EMO_CELL) * EMO_COLS + (e.x - EMO_X0) / EMO_CELL;
+      if (emojiAt(cell) >= 0 && cell < emojiCells()) {
+        _emo_sel = cell;
+        emojiChoose(cell, false);
+      }
+      return true;
+    }
+    closeEmoji();                             // tap outside the grid closes
+    return true;
+  }
+
   // ---- message info (layout must match drawMsgInfo) ----
   if (_overlay == OV_MSG_INFO) {
     if (e.kind == TouchEvent::RELEASE && millis() - _info_opened < 1500) return true;   // lift of the long-press
     if (e.kind != TouchEvent::TAP) return true;
+    if (e.y >= MI_REACT_Y && e.y < MI_REACT_Y + MI_REACT_H && e.x >= MI_REACT_X && infoCanReact()) {
+      openEmoji(true);
+      return true;
+    }
     ContactInfo ct;
     if (e.y >= MI_BTN_Y && e.x >= MI_BTN_X && e.x < MI_BTN_X + MI_BTN_W) {
       if (infoContact(ct) && ct.out_path_len != 0xFF) { infoTrace(); return true; }
@@ -2224,15 +3021,22 @@ bool ChatScreen::touch(const TouchEvent& e) {
   // ---- long-press actions menu (layout must match drawActionsMenu) ----
   if (_overlay == OV_ACTIONS) {
     if (e.kind == TouchEvent::LONG) return true;
-    if (e.kind != TouchEvent::TAP) return true;
-    const int rh = ACT_RH, mw = ACT_MW;
     int n = _nactions > 0 ? _nactions : 3;
-    const int mh = n * rh + 20;
-    const int mx = (SCREEN_W - mw) / 2;
-    const int my = STATUS_H + 28;
-    if (e.x >= mx && e.x < mx + mw && e.y >= my + 8 && e.y < my + 8 + n * rh) {
-      int i = (e.y - (my + 8)) / rh;
-      if (i >= 0 && i < n) runAction(i);
+    const ActGeo g = actGeo(n);
+    if (e.kind == TouchEvent::DRAG) {         // long menu: drag the rows
+      if (g.vis >= n) return true;
+      _act_drag += e.dy;
+      while (_act_drag >= g.rh)  { _act_drag -= g.rh; if (_act_top > 0) _act_top--; }
+      while (_act_drag <= -g.rh) { _act_drag += g.rh; if (_act_top < n - g.vis) _act_top++; }
+      if (_act_sel < _act_top) _act_sel = _act_top;
+      if (_act_sel >= _act_top + g.vis) _act_sel = _act_top + g.vis - 1;
+      return true;
+    }
+    if (e.kind != TouchEvent::TAP) { _act_drag = 0; return true; }
+    const int rh = g.rh, mw = g.mw, mh = g.mh, mx = g.mx, my = g.my;
+    if (e.x >= mx && e.x < mx + mw && e.y >= my + 8 && e.y < my + 8 + g.vis * rh) {
+      int i = _act_top + (e.y - (my + 8)) / rh;
+      if (i >= 0 && i < n) { _act_sel = i; runAction(i); }
       return true;
     }
     // Tap outside menu box closes
@@ -2289,15 +3093,27 @@ bool ChatScreen::touch(const TouchEvent& e) {
     return true;
   }
   if (e.kind == TouchEvent::TAP) {
+    // emoji button in the message bar
+    if (e.y >= CHAT_BOT && e.x >= EMO_BTN_X - 6) { openEmoji(false); return true; }
     // tab bar tap: cycle
-    if (e.y < CHAT_TOP && e.y > STATUS_H) { switchTab(1); return true; }
+    // (the filter chip at its left end: next filter)
+    if (e.y < CHAT_TOP && e.y > STATUS_H) {
+      if (e.x <= _chip_x1 + 3) cycleFilter();
+      else switchTab(1);
+      return true;
+    }
     // jump-to-newest pill (a little slack around it for fingers)
     if (_pill_on && e.x >= _pill_x0 - 4 && e.x <= _pill_x1 + 4 &&
         e.y >= _pill_y0 - 4 && e.y < CHAT_BOT) {
       jumpNewest();
       return true;
     }
-    // bubble tap: contact/channel share -> confirm; URL -> QR; else quote
+    // message box: a tap in the typed text puts the cursor there
+    if (e.y >= CHAT_BOT) {
+      if (_clen > 0) _cur = LineEdit{_compose, (int)sizeof(_compose), _clen, _cur, _cview}.hit(CMP_X, e.x);
+      return true;
+    }
+    // bubble tap: contact/channel share -> confirm; URL -> QR; else mention
     DeckThread* t = cur();
     if (!t) return true;
     for (int i = 0; i < _nhits; i++) {
@@ -2326,10 +3142,7 @@ bool ChatScreen::touch(const TouchEvent& e) {
           ui.openQR(u);
           return true;
         }
-        if (!(m->flags & MF_OUT) && m->sender[0] && _clen < MD_TEXT_LEN - 20) {
-          int n = snprintf(_compose + _clen, MD_TEXT_LEN - _clen - 1, "@%s ", m->sender);
-          _clen += n;
-        }
+        if (!(m->flags & MF_OUT) && m->sender[0]) insertMention(_hits[i].msg_idx, false);
         return true;
       }
     }

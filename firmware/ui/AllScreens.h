@@ -4,6 +4,8 @@
  */
 #include "UITask.h"
 #include "MapOverlay.h"
+#include "TouchScroll.h"
+#include "QuickReplies.h"
 #include <helpers/ContactInfo.h>
 
 // ---------------------------------------------------------------- Home
@@ -103,6 +105,12 @@ private:
   int _scroll = 0;           // px from bottom
   char _compose[MD_TEXT_LEN];
   int _clen = 0;
+  int _cur = 0;              // text cursor: byte offset in _compose (LineEdit.h)
+  int _cview = 0;            // first byte shown in the message box
+  int  composeLimit();       // bytes MeshCore can send in this chat
+  int  insertCompose(const char* s, int n, bool toast_if_cut);   // at the cursor, within the limit
+  void insertMention(int msg_idx, bool at_start);   // "@[Name] " for a message's sender
+  bool senderFullName(DeckThread* t, DeckMsg* m, char* out, size_t sz);
   // backspace acceleration (#16): sustained fast deletes remove whole words
   uint32_t _bs_last = 0;
   int _bs_run = 0;
@@ -120,16 +128,32 @@ private:
   char    _add_name[32] = {0};
 
   // Long-press UI
-  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE };
+  enum Overlay : uint8_t { OV_NONE = 0, OV_ACTIONS, OV_PICK_CONTACT, OV_MSG_INFO, OV_DELETE, OV_QEDIT, OV_EMOJI };
   Overlay _overlay = OV_NONE;
   int _act_sel = 0;               // actions menu selection
   int _nactions = 0;              // active action count (channel-dependent)
   // actions menu as an ID list (order can shift with context, so dispatch by ID)
   enum ChatAct : uint8_t { CA_NEW_MSG, CA_SHARE_CONTACT, CA_QUICK, CA_SHARE_CHANNEL, CA_JUMP, CA_CLEAR, CA_INFO,
-                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE };
-  static const int CA_MAX = 11;
+                          CA_MUTE, CA_SENT_INFO, CA_RESEND, CA_DELETE, CA_FILTER, CA_MARK_UNREAD, CA_ALL_READ,
+                          CA_EMOJI };
+  static const int CA_MAX = 15;
   uint8_t _act_ids[CA_MAX];
   int buildActionList(const char* labels[CA_MAX]);
+  int _act_top = 0;               // first visible row when the menu scrolls
+  int _act_drag = 0;              // touch-drag remainder (px)
+  void actScroll(int n, int vis); // keep _act_sel inside the visible rows
+
+  // Chat filter: which chats get a tab. Saved in /chatfilter.cfg.
+  enum ChatFilter : uint8_t { CF_ALL = 0, CF_UNREAD, CF_DIRECT, CF_CHANNELS, CF_COUNT };
+  uint8_t _filter = CF_ALL;
+  bool _filter_loaded = false;
+  int16_t _chip_x1 = 0;           // right edge of the filter chip on the tab bar (taps)
+  void loadFilter();
+  void cycleFilter();
+  bool filterMatch(const DeckThread* t) const;
+  void rebuildOrder(int keep);    // _order = threads passing the filter, plus thread `keep`
+  uint32_t _allread_armed = 0;    // "Mark all chats read" asks for a second press
+  bool _keep_unread = false;      // "Mark this chat unread": leaving must not settle it
 
   // Message info: long-press a message (or Chat actions > Message info) to see
   // its hops, signal and the repeaters it came through.
@@ -147,8 +171,31 @@ private:
   bool infoCanResend();
   void infoCopy();                      // c: copy the message text (paste from Quick messages)
   void infoStep(int dir);               // trackball: older (-1) / newer (+1) message
+  // Emoji picker: the $ key (or Shift+Alt+E), the smiley in the message bar or Chat actions >
+  // Insert emoji puts one in the message; e in Message info reacts with one.
+  bool _emo_react = false;              // picking a reaction for _info_idx
+  int  _emo_sel = 0;                    // selected cell
+  int  _emo_top = 0;                    // first visible row
+  void openEmoji(bool react);
+  void closeEmoji();
+  void drawEmojiPicker();
+  int  emojiHead();                     // cells in the top row (recent / quick), 0 = none
+  int  emojiCells();
+  int  emojiAt(int cell);               // bitmap index, or -1 for an empty cell
+  void emojiMove(int d);
+  void emojiChoose(int cell, bool keep_open);
+  bool insertEmoji(int idx);
+  bool infoCanReact();
   int  cannedRows();                    // quick messages rows (+1 Paste row when copied)
   void pickCanned(int row);
+  void drawCanned();
+  // Quick message editor (picker: e = edit the highlighted one)
+  int  _qe_slot = -1;
+  char _qedit[QR_LEN];
+  int  _qlen = 0, _qcur = 0, _qview = 0;
+  void openQuickEdit(int row);
+  void drawQuickEdit();
+  void saveQuickEdit();
   int  newestOut(bool failed_only);     // newest outgoing msg index in this thread, or -1
   bool _pick_new_msg = false;     // contact picker mode: true = open DM, false = share
   bool openDMAt(int picker_i);    // open/create a DM thread for the picked contact (#6)
@@ -189,6 +236,7 @@ private:
   static constexpr int FMAP_MAX = 350;
   int  _fmap[FMAP_MAX];
   int  _fn = 0;
+  TouchScroll _ts;          // finger drag scrolls the list
 };
 // ---------------------------------------------------------------- Map (classic)
 
@@ -280,6 +328,7 @@ private:
   void addSelected();
   int _top = 0;
   int _sel = 0;
+  TouchScroll _ts;          // finger drag scrolls the list
 };
 // ---------------------------------------------------------------- Repeaters / rooms
 
@@ -400,6 +449,7 @@ private:
   uint32_t _cli_sent_ms = 0, _cli_timeout_ms = 0;
   char _act_reply[96] = {0};
   uint16_t _act_col = 0;
+  TouchScroll _ts;                     // finger drag: list, scan hits, neighbours
 };
 
 // ---------------------------------------------------------------- Trace
@@ -411,14 +461,16 @@ public:
   void draw() override;
   bool key(uint8_t c) override;
   bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
 private:
   void rebuild();
   uint8_t _prefixes[24][6];
   char _names[24][28];
   uint8_t _hops[24];
   int _n = 0;
-  int _sel = 0;
+  int _sel = 0, _top = 0;   // target picker (12 rows show, up to 24 listed)
   bool _picking = true;
+  TouchScroll _ts;          // finger drag scrolls the picker
 };
 
 // ---------------------------------------------------------------- Noise floor
@@ -466,6 +518,7 @@ private:
   uint32_t _det_seq = 0;
   int _det_scroll = 0;
   int _det_lines = 0;                // total detail lines at last draw
+  TouchScroll _ts;                   // finger drag scrolls the list / details
 };
 
 // ---------------------------------------------------------------- Terminal
@@ -477,18 +530,21 @@ public:
   void draw() override;
   bool key(uint8_t c) override;
   bool nav(NavEvent e) override;
+  bool touch(const TouchEvent& e) override;
   void execCommand(const char* line);
 private:
   ContactInfo* findByName(const char* name);
   char _line[96];
   int _llen = 0;
   int _scroll = 0;   // lines up from newest
+  TouchScroll _ts;   // finger drag scrolls the log
 };
 
 // ---------------------------------------------------------------- Settings
 
 class SettingsScreen : public Screen {
 public:
+  bool textFieldOpen() const override { return _editing; }
   SettingsScreen(UITask& u) : Screen(u) {}
   void enter() override;
   void draw() override;
@@ -797,6 +853,7 @@ private:
   const char* _status = nullptr;   // e.g. "Connect WiFi first"
   char _err[48] = {0};       // last download error, shown until the next input
   int  _confirm = -1;        // row waiting for a second press to download (-1 = none)
+  TouchScroll _ts;           // finger drag scrolls the list
 };
 
 // ---------------------------------------------------------------- Battery
@@ -829,6 +886,7 @@ private:
   int rows() const;
   void choose();
   int _sel = 0, _top = 0;
+  TouchScroll _ts;           // finger drag scrolls the list
 };
 
 // ---------------------------------------------------------------- Quick panel (#19)
@@ -904,12 +962,14 @@ private:
   bool _ok = false;                      // every file checks out: restore allowed
   char _ver[24] = "";
   char _pk[17] = "";
+  TouchScroll _ts;                       // finger drag scrolls the restore list
 };
 
 // ---------------------------------------------------------------- WiFi (join a network)
 
 class WifiScreen : public Screen {
 public:
+  bool textFieldOpen() const override { return _editing; }
   WifiScreen(UITask& u) : Screen(u) {}
   void enter() override;
   void draw() override;
@@ -931,12 +991,16 @@ private:
   char _scan[16][33];
   int8_t _scan_rssi[16];
   int  _psel = 0, _ptop = 0;
+  TouchScroll _ts;           // finger drag scrolls the network picker
 };
 
 // ---------------------------------------------------------------- Channels
 
 class ChannelsScreen : public Screen {
 public:
+  bool textFieldOpen() const override {
+    return _mode == ADD_NAME || _mode == ADD_KEY || _mode == RENAME || _mode == REKEY;
+  }
   ChannelsScreen(UITask& u) : Screen(u) {}
   void enter() override;
   void draw() override;
@@ -974,6 +1038,7 @@ private:
   int  _elen = 0;
   char _show_key[48];        // base64 for SHOW_KEY
   char _show_name[32];
+  TouchScroll _ts;           // finger drag scrolls the list
 };
 
 // ---------------------------------------------------------------- Voice call (beta, Contacts -> Call...)
@@ -1064,4 +1129,6 @@ private:
   uint8_t  _lpp_len = 0;
   bool     _have_data = false;
   int      _scroll = 0;                 // first reading row shown
+  int      _nrows = 0;                  // reading rows at the last draw (for touch)
+  TouchScroll _ts;                      // finger drag scrolls the readings
 };
