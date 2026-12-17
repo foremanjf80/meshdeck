@@ -76,11 +76,11 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <div class="strip"><div class="in"><span>MeshDeck &middot; roadmap</span><span><a href="https://meshdeck-os.github.io/meshdeck/">Official flasher</a> &middot; <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
 <h1>MeshDeck roadmap</h1>
-<p class="sub">Updated 13 Dec 2026. <a href="#r1">Roadmap 1</a> is in official MeshDeck. <a href="#r2">Roadmap 2</a>, level with Wadamesh and Cairn, is being built. <a href="#r3">Roadmap 3</a> is long term and led by what users ask for.</p>
+<p class="sub">Updated 16 Dec 2026. <a href="#r1">Roadmap 1</a> is in official MeshDeck. <a href="#r2">Roadmap 2</a>, level with Wadamesh and Cairn, is being built. <a href="#r3">Roadmap 3</a> is long term and led by what users ask for.</p>
 <div class="try">
   <div><span class="try-k">Roadmap 2 &middot; Phase 1</span>
-  <span class="try-t">Chat is being built on the nightly</span>
-  <span class="try-s">Roadmap 1 is done: 23 features tested on a T-Deck Plus and 5 mostly tested, all merged into official MeshDeck. The official flasher has them now, even though its version still reads 1.0.0 until the next release. New work is tested on the nightly first; for everyday use, flash official MeshDeck.</span></div>
+  <span class="try-t">Phase 1 (chat) is in official MeshDeck</span>
+  <span class="try-s">Roadmap 2&#x27;s chat phase was tested on the nightly and merged into official MeshDeck on 16 Dec 2026 (pull requests #83 to #89, and #92 for where they meet), so the official flasher has it now. Roadmap 1 is done too. Phase 2 (display and contacts) is next. New work is tested on the nightly first; for everyday use, flash official MeshDeck.</span></div>
   <div class="try-b"><a class="btn" href="https://meshdeck-os.github.io/meshdeck/">Official flasher</a><a class="btn alt" href="#r2">Roadmap 2</a><a class="btn alt" href="tour/">Feature tour</a></div>
 </div>
 <h2 id="why">Why this roadmap</h2>
@@ -478,7 +478,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <p><strong>Seen in:</strong> <a href="https://github.com/cvhviz/CAIRN" target="_blank" rel="noopener">Cairn</a> (firmware updates over Wi-Fi from its phone app). Built from that description only.</p>
 </details>
 </div></details>
-<details><summary>All 56 pull requests</summary><div class="inner">
+<details><summary>All 59 pull requests</summary><div class="inner">
 <div class="tw"><table><thead><tr><th>PR</th><th>What</th><th>State</th></tr></thead><tbody>
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/24">#24</a></td><td>Fix battery % and charging display; add clear-line in chat</td><td><span class="st done">Merged</span></td></tr>
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/30">#30</a></td><td>Fix settings overflow (reserved[1]); show when Power saver is on</td><td><span class="st done">Merged</span></td></tr>
@@ -529,13 +529,16 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/80">#80</a></td><td>Glue for SD backup and SOS alerts: lock never covers an SOS, backup the newer settings, local times</td><td><span class="st done">Merged</span></td></tr>
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/81">#81</a></td><td>GPS: detect the module&#x27;s serial speed at boot (fixes no fix on the voice beta for T-Deck Plus)</td><td><span class="st testing">Open</span></td></tr>
 <tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/82">#82</a></td><td>Voice (beta): a self-test to check mic, Codec2 and speaker on one T-Deck, and a lower default mic gain</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/83">#83</a></td><td>Chat: filter the chat tabs (All / Unread / Direct / Channels), mark read / unread, keep unread counts across a restart</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/84">#84</a></td><td>Chat typing: a text cursor, bytes-left counter, editable quick messages, Reply with @[Name], and an easier way out of the 123 layer</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/85">#85</a></td><td>Notifications: @mentions, a tone per event (or your own WAV), wake on message, quiet hours</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/86">#86</a></td><td>Touch: drag to scroll every long list</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/87">#87</a></td><td>WiFi: the Remote screen stays on after a restart</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/88">#88</a></td><td>Touch: ignore a touch point that is stuck in one place</td><td><span class="st testing">Open</span></td></tr>
-<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/89">#89</a></td><td>Chat: colour emoji, an emoji picker ($ key) and reactions</td><td><span class="st testing">Open</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/83">#83</a></td><td>Chat: filter the chat tabs (All / Unread / Direct / Channels), mark read / unread, keep unread counts across a restart</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/84">#84</a></td><td>Chat typing: a text cursor, bytes-left counter, editable quick messages, Reply with @[Name], and an easier way out of the 123 layer</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/85">#85</a></td><td>Notifications: @mentions, a tone per event (or your own WAV), wake on message, quiet hours</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/86">#86</a></td><td>Touch: drag to scroll every long list</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/87">#87</a></td><td>WiFi: the Remote screen stays on after a restart</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/88">#88</a></td><td>Touch: ignore a touch point that is stuck in one place</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/89">#89</a></td><td>Chat: colour emoji, an emoji picker ($ key) and reactions</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/90">#90</a></td><td>Remote screen: send each frame a slice at a time</td><td><span class="st testing">Open</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/91">#91</a></td><td>Trace route: send the trace there and back, so it returns</td><td><span class="st done">Merged</span></td></tr>
+<tr><td><a href="https://github.com/meshdeck-os/meshdeck/pull/92">#92</a></td><td>Phase 1: the overlaps between emoji, typing and notifications</td><td><span class="st done">Merged</span></td></tr>
 </tbody></table></div>
 </div></details>
 <h2 id="r2">Roadmap 2: level with Wadamesh and Cairn</h2>
@@ -546,8 +549,8 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <li>Chat filters (All / Unread / Direct / Channels), mark all read, unread counts kept after a restart</li>
 <li>Better typing: a text cursor, editable quick messages, a bytes-left counter, reply with a quote</li>
 <li>Notifications: @mentions, a tone per event (your own WAV files too), wake on message, quiet hours</li>
-<li>Also on the nightly: finger scroll on every long list, remote screen stays on after a restart, a guard against a stuck touch point, GPS speed auto-detect (sent as #81); the Voice self-test (beta) is sent as #82</li>
-</ul></td><td><span class="st testing">On the nightly</span></td></tr>
+<li>Also merged: finger scroll on every long list, remote screen stays on after a restart, a guard against a stuck touch point. Still waiting for a tester: GPS speed auto-detect (#81) and the Voice self-test (beta, #82)</li>
+</ul></td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
 <tr><td>2. Display and contacts</td><td><ul>
 <li>Sunlight (high contrast) and red Night themes; text size Normal / Large / Huge</li>
 <li>Contacts: favourites, nicknames, sort and filter, share as a QR code, remove many at once</li>
