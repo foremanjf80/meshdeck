@@ -63,7 +63,7 @@
 <body>
 <main>
   <h1>MeshDeck nightly</h1>
-  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.1.0_261214-nightly, built 14 Dec 2026</p>
+  <p class="sub">Bleeding-edge builds for the LilyGo T-Deck &middot; current nightly 1.1.0_261216-nightly, built 16 Dec 2026</p>
 
   <a class="roadmap" href="https://meshdeck-os.github.io/meshdeck/">
     <span class="rm-k">Recommended for most people</span>
@@ -77,7 +77,7 @@
   <p class="goal">The <a href="roadmap/"><strong>roadmap</strong></a> shows every feature with screenshots and its pull request, the <a href="roadmap/tour/"><strong>feature tour</strong></a> walks through each one, and the <a href="testplan/"><strong>test plan</strong></a> has 52 checks whose results you can post on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a>.</p>
 
   <h2>What's in this nightly</h2>
-  <p>1.1.0_261214-nightly is official MeshDeck v1.1.0 plus Roadmap 2's Phase 1 (chat), approved on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> and on its way to MeshDeck as pull requests:</p>
+  <p>1.1.0_261216-nightly is the latest official MeshDeck (v1.1.0 and the fixes merged since) plus Roadmap 2's Phase 1 (chat), approved on <a href="https://github.com/meshdeck-os/meshdeck/issues/29">#29</a> and on its way to MeshDeck as pull requests:</p>
   <ul>
     <li><strong>Emoji and reactions:</strong> emoji in messages and names show in colour instead of "?". Press the <strong>$</strong> key (or tap the grey face button at the right of the message bar) for an emoji picker with your recently used ones first; press $ twice for a "$". Reactions from the MeshCore phone apps show as a small chip under the message, and you can react too (Message info &rarr; e).</li>
     <li><strong>Chat filters:</strong> tap the chip at the left of the chat tabs for All / Unread / Direct / Channels. Chat actions (/ or long-press) has Mark all chats read and Mark this chat unread. Unread counts are now kept when the T-Deck restarts.</li>
@@ -87,6 +87,8 @@
     <li><strong>Finger scrolling on every long list:</strong> drag to scroll Channels, Contacts, Repeaters (list, scan answers, Neighbours), Traffic, Time zone, Heard, Restore from SD, Map download, the WiFi network picker, Telemetry, the Terminal log and the Trace picker, like Settings already does. Taps work as before, and the Repeaters list now takes taps too: tap a row to pick it, tap it again to open it.</li>
     <li><strong>Stuck-touch guard:</strong> if the touch screen keeps reporting a touch that isn't there (taps and drags stop working), that point is ignored after 10 s so your finger works again, and the Terminal says so. Switching the T-Deck off and on clears the cause.</li>
     <li><strong>Remote screen stays on:</strong> once you turn it on in WiFi, it comes back by itself after a restart or a WiFi drop, until you turn it off. It has no password, so only keep it on at home.</li>
+    <li><strong>Trace route that comes back:</strong> a trace now goes out along the route and back again, so the answer returns with the signal (SNR) of every hop and the repeaters' names. Pick a repeater, or a node at least one hop away. Already in official MeshDeck (<a href="https://github.com/meshdeck-os/meshdeck/pull/91">#91</a>).</li>
+    <li><strong>Remote screen without hiccups:</strong> the T-Deck sends each screen picture a slice at a time, so typing and the trackball no longer stall while a browser watches it. Sent to MeshDeck as <a href="https://github.com/meshdeck-os/meshdeck/pull/90">#90</a>.</li>
     <li><strong>GPS serial speed auto-detect:</strong> at start-up the T-Deck finds the GPS module's speed (38400, or 9600 for modules such as the CYPHER-M8K), so GPS works on boards that need 9600. Also sent to MeshDeck as <a href="https://github.com/meshdeck-os/meshdeck/pull/81">#81</a>.</li>
   </ul>
   <h3>Phase 1: chat</h3>
@@ -99,6 +101,11 @@
       <figcaption><strong>Editable quick messages:</strong> e in the Quick messages list. The text cursor and the bytes-left count work the same in the message box.</figcaption></figure>
     <figure><a href="img/nightly/p1-notifications.png"><img src="img/nightly/p1-notifications.png" width="640" height="480" loading="lazy" alt="Notifications settings: quiet now, quiet hours, mentions, wake, sounds"></a>
       <figcaption><strong>Notifications:</strong> quiet hours and Quiet now, mentions that alert even in muted channels, wake on message, and a tone (or your own WAV file) for DMs, channels and mentions.</figcaption></figure>
+  </div>
+  <h3>Trace route</h3>
+  <div class="shots">
+    <figure><a href="img/nightly/trace-round-trip.png"><img src="img/nightly/trace-round-trip.png" width="640" height="480" loading="lazy" alt="Trace route result: round trip complete, 3 hops, with the SNR of each hop"></a>
+      <figcaption><strong>Round trip:</strong> out through the first repeater to the second and back, with the SNR of each hop and of the last leg to the T-Deck.</figcaption></figure>
   </div>
   <h3>Find my T-Deck</h3>
   <div class="shots">
@@ -141,7 +148,7 @@
       <span slot="not-allowed" class="unsupported">Open this page over https to flash.</span>
     </esp-web-install-button>
   </div>
-  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.1.0_261214-nightly.</p>
+  <p class="small">After flashing, power-cycle the T-Deck. Settings &rarr; About should show 1.1.0_261216-nightly.</p>
   <p class="small">The nightly is one build, without voice. For push-to-talk voice calls, use the <a href="https://meshdeck-os.github.io/meshdeck/">official flasher</a>'s Beta channel. The voice self-test from earlier nightlies is on its way there in <a href="https://github.com/meshdeck-os/meshdeck/pull/82">#82</a>.</p>
 
   <h2>Going back to official MeshDeck</h2>
