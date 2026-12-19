@@ -2,8 +2,16 @@
 
 This fork is where MeshDeck roadmap features are built and tested before going to [MeshDeck OS](https://github.com/meshdeck-os/meshdeck) one pull request at a time. Every roadmap feature so far **has been merged**, so official MeshDeck is the build to use. This fork also publishes the **nightly**: official MeshDeck plus the work still on its way in.
 
-- **Flash official MeshDeck (recommended):** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages. It's rebuilt from MeshDeck's `main` on every merge, so it has every merged roadmap feature, now including Roadmap 2 Phase 1 (chat: colour emoji and reactions, chat filters, a text cursor and Reply, notification tones and quiet hours), Phase 2 (contact favourites, nicknames, sorting, QR sharing and clean-up; Sunlight and red Night themes; Large and Huge text) the trace route that comes back, Find my T-Deck (a loud alarm to find a misplaced T-Deck), and a Remote screen that no longer stalls typing.
+- **Flash official MeshDeck (recommended):** [meshdeck-os.github.io/meshdeck](https://meshdeck-os.github.io/meshdeck/) (Chrome or Edge). **Upgrade** keeps your node, contacts and messages. It's rebuilt from MeshDeck's `main` on every merge, so it has every merged roadmap feature, now including Roadmap 2 Phase 1 (chat: colour emoji and reactions, chat filters, a text cursor and Reply, notification tones and quiet hours), Phase 2 (contact favourites, nicknames, sorting, QR sharing and clean-up; Sunlight and red Night themes; Large and Huge text), the trace route that comes back, Find my T-Deck (a loud alarm to find a misplaced T-Deck), and a Remote screen that no longer stalls typing.
 - **Roadmap:** [what's built, what's next, and why](https://foremanjf80.github.io/meshdeck/roadmap/), with screenshots and the pull request for every item.
+- **Next:** Phase 3, connections and mesh: region scopes, companion over USB and Wi-Fi with a changeable Bluetooth PIN, and an update check. After that, a proposed Phase 4, **Out in the field**, goes past catching up with the other T-Deck firmwares:
+  - **Lost mode over the mesh:** a DM of your Find code word gets the T-Deck's GPS position back, with an "If found, contact..." message on the lock screen
+  - a **check-in timer** for going out alone
+  - **roll call** for groups
+  - **send when heard:** DMs that wait until the person is back in range
+  - **chat from your laptop's browser** over Wi-Fi
+
+  Phase 4 isn't agreed with the maintainer yet; the [roadmap](https://foremanjf80.github.io/meshdeck/roadmap/) has the full list. Small ones become Phase 5.
 - **Feature tour:** [where to find each feature and how to try it](https://foremanjf80.github.io/meshdeck/roadmap/tour/), and the [test plan](https://foremanjf80.github.io/meshdeck/testplan/) (52 checks, results go to [#29](https://github.com/meshdeck-os/meshdeck/issues/29)).
 - **Nightly (bleeding edge):** [foremanjf80.github.io/meshdeck](https://foremanjf80.github.io/meshdeck/), currently `1.1.0_261219c-nightly`: official MeshDeck plus GPS serial speed auto-detect (sent as [#81](https://github.com/meshdeck-os/meshdeck/pull/81)). One build, without voice: for voice calls use the official flasher's voice (proof of concept) build; the Voice self-test is sent as [#82](https://github.com/meshdeck-os/meshdeck/pull/82). For testers; expect rough edges. Source: branch [`nightly`](https://github.com/foremanjf80/meshdeck/tree/nightly).
 
