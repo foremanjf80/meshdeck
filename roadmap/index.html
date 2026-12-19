@@ -76,7 +76,7 @@ ul { padding-left: 22px; } li { margin: 4px 0; }
 <div class="strip"><div class="in"><span>MeshDeck &middot; roadmap</span><span><a href="https://meshdeck-os.github.io/meshdeck/">Official flasher</a> &middot; <a href="https://github.com/meshdeck-os/meshdeck">MeshDeck on GitHub</a></span></div></div>
 <main>
 <h1>MeshDeck roadmap</h1>
-<p class="sub">Updated 16 Dec 2026. <a href="#r1">Roadmap 1</a> is in official MeshDeck. <a href="#r2">Roadmap 2</a>, level with Wadamesh and Cairn, is being built. <a href="#r3">Roadmap 3</a> is long term and led by what users ask for.</p>
+<p class="sub">Updated 19 Dec 2026. <a href="#r1">Roadmap 1</a> is in official MeshDeck. <a href="#r2">Roadmap 2</a>, level with Wadamesh and Cairn, is being built. <a href="#r3">Roadmap 3</a> is long term and led by what users ask for.</p>
 <div class="try">
   <div><span class="try-k">Roadmap 2 &middot; Phases 1 and 2</span>
   <span class="try-t">Phases 1 (chat) and 2 (display and contacts) are in official MeshDeck</span>
@@ -119,7 +119,7 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 <tr><td>29</td><td><strong>Touch scrolling in Settings</strong>: drag to scroll, tap to change</td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
 <tr><td>30</td><td><strong>GPS power saving</strong>: wake the GPS every 5 to 60 minutes for a fix</td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
 <tr><td>31</td><td><strong>Letter shortcuts on Home</strong>: press a tile's letter to open it</td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
-<tr><td>32</td><td><strong>Keyboard reliability</strong>: Backspace always gets you out, and the keyboard recovers by itself</td><td><span class="st partial">In MeshDeck &middot; mostly tested</span></td></tr>
+<tr><td>32</td><td><strong>Keyboard reliability</strong>: Backspace always gets you out, and the keyboard recovers by itself</td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
 <tr><td>36</td><td><strong>Files</strong>: the SD card from a browser over Wi-Fi with a code, and a file list on the device</td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
 <tr><td>53</td><td><strong>Firmware update over Wi-Fi</strong>: install a new version from a browser, no cable</td><td><span class="st done">In MeshDeck &middot; tested</span></td></tr>
 </tbody></table></div>
@@ -443,14 +443,14 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul>
 </details>
 <details>
-<summary><b>32. Keyboard reliability</b> <span class="st partial">In MeshDeck &middot; mostly tested</span></summary>
+<summary><b>32. Keyboard reliability</b> <span class="st done">In MeshDeck &middot; tested</span></summary>
 <ul>
 <li><strong>Backspace leaves Map download</strong> when nothing is typed, like the other list screens. The Terminal now treats the 0x7F backspace code like 0x08.</li>
 <li><strong>Stuck keyboard recovery:</strong> the keyboard and touch share one I2C bus, which was only cleared at boot. A working keyboard answers every poll, so after about half a second of no answers MeshDeck now frees the bus while running (at most once every 5 s, and 3 times until it answers again, so a T-Deck without a keyboard isn't reset forever). Each reset is noted in the Terminal ("kbd: no reply, I2C bus reset #1").</li>
 <li><strong>"123" chip:</strong> Alt+C turns on the number/symbol layer, which until now only showed a short toast; if hit by accident, letters typed numbers with no visible reason. A cyan "123" now stays in the status bar (under the battery on Home) while it's on.</li>
 </ul>
 <p><strong>Changed from the proposal:</strong> the recovery was built without waiting for a report of what still works when the keyboard stops. It covers a stuck bus.</p>
-<p><strong>Still open:</strong> the keyboard sometimes still freezes (with the keyboard light off too). Touch and Alt+B keep working, so the keyboard's own chip is running, but it stops answering on I2C, and only a power cycle brings it back. The cause is still being looked into.</p>
+<p><strong>Solved:</strong> the keyboard freezes that were still open here haven&#x27;t come back. As of 19 Dec 2026 the keyboard has been very good in daily use on the latest builds.</p>
 </details>
 <details>
 <summary><b>36. SD card from a PC without taking it out</b> <span class="st done">In MeshDeck &middot; tested</span></summary>
@@ -566,6 +566,17 @@ The official flasher is at <a href="https://meshdeck-os.github.io/meshdeck/">mes
 </ul></td><td><span class="st planned">Planned</span></td></tr>
 <tr><td>4. Small ones</td><td>12-hour clock and imperial units, several saved Wi-Fi networks, a location privacy offset, hibernate and low-battery power-off, battery history kept across restarts, Find my T-Deck (a loud alarm from the remote screen, a Find page on your Wi-Fi, or a DM code word; in official MeshDeck since 19 Dec 2026, #98), set your position from a nearby node when there's no GPS fix, hold the space bar to lock (<a href="https://github.com/meshdeck-os/meshdeck/issues/44">#44</a>), per-channel notification choices such as badge only or no sound (<a href="https://github.com/meshdeck-os/meshdeck/issues/46">#46</a>)</td><td><span class="st planned">Planned</span></td></tr>
 </tbody></table></div>
+<h3>Roadmap 2 screenshots</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:12px 0 24px">
+<figure style="margin:0"><a href="../img/nightly/p1-emoji-picker.png"><img loading="lazy" src="../img/nightly/p1-emoji-picker.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Emoji picker with recently used emoji"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 1: the emoji picker ($ in a chat).</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/p1-notifications.png"><img loading="lazy" src="../img/nightly/p1-notifications.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Notifications settings"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 1: notifications, quiet hours and mentions.</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/p2-display-sunlight.png"><img loading="lazy" src="../img/nightly/p2-display-sunlight.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Display settings in the Sunlight theme"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 2: the Sunlight theme.</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/p2-display-night.png"><img loading="lazy" src="../img/nightly/p2-display-night.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Display settings in the red Night theme"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 2: the red Night theme.</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/p2-display-huge.png"><img loading="lazy" src="../img/nightly/p2-display-huge.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Display settings with Huge text"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 2: Huge text.</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/p2-contacts-menu.png"><img loading="lazy" src="../img/nightly/p2-contacts-menu.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Contacts list menu"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 2: the Contacts menu.</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/find-alarm.png"><img loading="lazy" src="../img/nightly/find-alarm.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Find my T-Deck alarm page, flashing red"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 4: the Find my T-Deck alarm.</figcaption></figure>
+<figure style="margin:0"><a href="../img/nightly/remote-find-button.png"><img loading="lazy" src="../img/nightly/remote-find-button.png" style="width:100%;height:auto;image-rendering:pixelated" alt="Remote screen page with the red Find my T-Deck button"></a><figcaption style="font-size:.85rem;color:var(--dim)">Phase 4: the Find button on the Remote screen page.</figcaption></figure>
+</div>
 <h2 id="r3">Roadmap 3: long term, led by users</h2>
 <p>After Roadmap 2, the order comes from what people ask for. These are the candidates so far. To ask for one, or for something new, <a href="https://github.com/meshdeck-os/meshdeck/issues">open an issue on MeshDeck</a>, or add a thumbs-up to an existing one; the most-asked move up.</p>
 <div class="tw"><table class="phases"><thead><tr><th>Area</th><th>Ideas</th></tr></thead><tbody>
