@@ -356,7 +356,7 @@ void LockScreen::drawFace() {
   if (bm && bt) {
     const int y = 124;
     c.fillRoundRect(8, y, SCREEN_W - 16, 38, 6, C_BG_ALT);
-    const char* who = bm->sender[0] ? bm->sender : bt->title;
+    const char* who = bm->sender[0] ? bm->sender : ui.threadTitle(bt);   // DM: nickname, if set
     char ws[64], where[24], ago[8], head[64];
     Emo::fit(ws, sizeof(ws), who, 16 * 6);      // UTF-8: emoji names draw
     if (bt->kind == TK_CHANNEL) { char tt[20]; ellipsize(tt, 17, bt->title); snprintf(where, sizeof(where), "#%s", tt); }
@@ -421,7 +421,7 @@ void LockScreen::drawPad() {
     snprintf(m, sizeof(m), "Too many tries - wait %d s", w);
     centered(c, 76, 1, C_RED, m);
   } else if (_msg[0]) {
-    centered(c, 76, 1, _msg_col, _msg);
+    centered(c, 76, 1, Theme::remap(_msg_col), _msg);
   } else if (_phase == PH_PIN) {
     centered(c, 76, 1, C_FG_FAINT, "type the digits, or roll and click");
   }

@@ -13,6 +13,7 @@
 #include "Notify.h"
 #include "Emoji.h"
 #include "Find.h"
+#include "Display.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -196,6 +197,7 @@ UITask::UITask(mesh::MainBoard* board, BaseSerialInterface* serial)
   memset(&trace, 0, sizeof(trace));
   _toast[0] = 0;
   _qr_url[0] = 0;
+  _qr_title[0] = 0;
 }
 
 #ifdef MESHDECK_BETA
@@ -328,12 +330,15 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   mutes.load();
   reacts.begin();
   Emo::recentLoad();
+  cprefs.load();                  // contact nicknames, list sort, clean-up (/ctprefs.cfg)
   dtrack.bind(&store);
   loadDmRetries();
   loadRoomCreds();
   Sos::loadCfg();                 // incoming SOS alert options (/sos.cfg)
   Notify::loadCfg();              // mentions, sounds, wake, quiet hours (/notify.cfg)
   Find::loadCfg();                // Find my T-Deck code word (/find.cfg)
+  Display::loadCfg();             // theme and text size (/display.cfg)
+  Display::apply(*this);
   // Auto-login saved rooms a few seconds after boot (mesh + paths settle)
   if (_room_cred_n > 0) _auto_login_at = millis() + 8000;
 
@@ -374,6 +379,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_SOSALERT]  = new SosAlertScreen(*this);
   _screens[SCR_NOTIFY]    = new NotifyScreen(*this);
   _screens[SCR_FIND]      = new FindScreen(*this);
+  _screens[SCR_DISPLAY]   = new DisplayScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -747,6 +753,29 @@ bool UITask::channelShareUrl(int mesh_idx, char* out, size_t sz) {
   return n > 0 && (size_t)n < sz;
 }
 
+bool UITask::contactShareUrl(const uint8_t* pub_key, const char* name, uint8_t type,
+                             char* out, size_t sz) {
+  // meshcore://contact/add?name=<enc>&public_key=<64 hex>&type=<n> (MeshCore docs/qr_codes.md)
+  if (!pub_key || !out || sz < 120) return false;
+  char hex[PUB_KEY_SIZE * 2 + 1], enc[100];
+  mesh::Utils::toHex(hex, pub_key, PUB_KEY_SIZE);
+  for (char* p = hex; *p; p++)
+    if (*p >= 'A' && *p <= 'F') *p = (char)(*p - 'A' + 'a');
+  if (urlEncodeComponent(name && name[0] ? name : "Contact", enc, sizeof(enc)) < 0) return false;
+  int n = snprintf(out, sz, "meshcore://contact/add?name=%s&public_key=%s&type=%u",
+                   enc, hex, (unsigned)(type ? type : ADV_TYPE_CHAT));
+  return n > 0 && (size_t)n < sz;
+}
+
+const char* UITask::threadTitle(const DeckThread* t) const {
+  if (!t) return "?";
+  if (t->kind == TK_CONTACT) {
+    const char* nk = cprefs.nick(t->pub_prefix);
+    if (nk) return nk;
+  }
+  return t->title;
+}
+
 int UITask::findChannelBySecret(const uint8_t* secret, int seclen) {
   if (!mesh || !secret || (seclen != 16 && seclen != 32)) return -1;
   ChannelDetails ch;
@@ -1043,8 +1072,9 @@ bool UITask::removeChannel(int mesh_idx) {
   return true;
 }
 
-void UITask::openQR(const char* url) {
+void UITask::openQR(const char* url, const char* title) {
   StrHelper::strncpy(_qr_url, url, sizeof(_qr_url));
+  StrHelper::strncpy(_qr_title, title ? title : "", sizeof(_qr_title));
   go(SCR_QR);
 }
 
@@ -1405,8 +1435,10 @@ void UITask::onContactMsg(const ContactInfo& from, const char* text, uint32_t se
   char buf[48];
   if (from.type == ADV_TYPE_ROOM)
     snprintf(buf, sizeof(buf), "%s%s | %.20s", mention ? "@ " : "", from.name, body_clean);
-  else
-    snprintf(buf, sizeof(buf), "%s: %.24s", sender_clean, body_clean);
+  else {
+    const char* nk = cprefs.nick(from.id.pub_key);   // the contact's nickname, if set
+    snprintf(buf, sizeof(buf), "%s: %.24s", nk ? nk : sender_clean, body_clean);
+  }
   // A reaction whose message isn't here is a line, but a quiet one: popup only
   if (reaction < 0) {
     if (_cur != SCR_CHAT) toast(buf, C_GREEN);
@@ -2343,7 +2375,7 @@ void UITask::drawStatusBar(const char* title) {
   if (unread > 0) {
     x -= 24;
     c.fillRoundRect(x, 3, 20, 12, 6, C_RED);
-    c.setTextColor(0xFFFF);
+    c.setTextColor(C_ON_FILL);
     c.setCursor(x + (unread > 9 ? 4 : 8), 5);
     c.print(unread > 99 ? 99 : unread);
   }
@@ -2448,6 +2480,7 @@ void UITask::loop() {
   }
   reacts.loop();
   CovLog::tick();                          // coverage log: write a batch to SD when due
+  cprefs.tick(*this);                      // contacts: optional clean-up of old ones
   if (_web) _web->handleClient();          // remote screen web server
   remoteScreenPoll();                      // ...and the frame it is sending
   if (_cur == SCR_FILES)                   // SD file manager: time-sliced card work
@@ -2920,17 +2953,58 @@ void UITask::drawAll() {
   // toast popup overlays everything
   if (_toast_until && millis() < _toast_until && _toast[0]) {
     GFXcanvas16& c = cv();
-    int w = Emo::width(_toast) + 20;
-    if (w > SCREEN_W - 10) w = SCREEN_W - 10;
-    int x = (SCREEN_W - w) / 2;
-    c.fillRoundRect(x, 24, w, 22, 8, C_BG_RAISED);
-    c.drawRoundRect(x, 24, w, 22, 8, _toast_color);
-    c.setTextSize(1);
-    c.setTextColor(C_FG);
-    c.setCursor(x + 10, 31);
-    char t[sizeof(_toast)];
-    Emo::fit(t, sizeof(t), _toast, w - 16);
-    c.print(t);
+    const int ts = txtRead();
+    if (ts == 1) {                         // Normal text: one line, as always
+      int w = Emo::width(_toast) + 20;
+      if (w > SCREEN_W - 10) w = SCREEN_W - 10;
+      int x = (SCREEN_W - w) / 2;
+      c.fillRoundRect(x, 24, w, 22, 8, C_BG_RAISED);
+      c.drawRoundRect(x, 24, w, 22, 8, _toast_color);
+      c.setTextSize(1);
+      c.setTextColor(C_FG);
+      c.setCursor(x + 10, 31);
+      char t[sizeof(_toast)];
+      Emo::fit(t, sizeof(t), _toast, w - 16);
+      c.print(t);
+    } else {
+      // Large / Huge: wrap at spaces onto up to 4 lines (widths in px, so
+      // emoji and UTF-8 letters measure as they draw)
+      const int lh = 8 * ts + 3, maxw = SCREEN_W - 10 - 20;
+      const char* starts[4];
+      int lens[4], nl = 0, widest = 0;
+      const char* p = _toast;
+      while (*p && nl < 4) {
+        int i = 0, px = 0, sp = -1, sp_px = 0;
+        while (p[i]) {
+          int cpx;
+          const int n = Emo::cluster(p + i, ts, &cpx);
+          if (n <= 0 || px + cpx > maxw) break;
+          if (p[i] == ' ') { sp = i; sp_px = px; }
+          px += cpx;
+          i += n;
+        }
+        int n = i, w = px;
+        if (p[i] && sp > 0) { n = sp; w = sp_px; }        // break at the last space
+        if (n == 0) { n = Emo::cluster(p, ts, &w); if (n <= 0) break; }   // too wide: one unit
+        starts[nl] = p;
+        lens[nl] = n;
+        if (w > widest) widest = w;
+        nl++;
+        p += n;
+        while (*p == ' ') p++;
+      }
+      const int w = widest + 20, h = nl * lh + 11;
+      const int x = (SCREEN_W - w) / 2;
+      c.fillRoundRect(x, 24, w, h, 8, C_BG_RAISED);
+      c.drawRoundRect(x, 24, w, h, 8, _toast_color);
+      c.setTextSize(ts);
+      c.setTextColor(C_FG);
+      for (int i = 0; i < nl; i++) {
+        c.setCursor(x + 10, 24 + 7 + i * lh);
+        for (int k = 0; k < lens[i]; k++) c.write(starts[i][k]);
+      }
+      c.setTextSize(1);
+    }
   }
 
 #ifdef MESHDECK_BETA

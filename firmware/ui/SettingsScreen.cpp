@@ -7,17 +7,19 @@
 #include "SosAlerts.h"
 #include "Notify.h"
 #include "Find.h"
+#include "Display.h"
 #include <helpers/TxtDataHelpers.h>
 #include <string.h>
 
 enum SetItem : int {
   SI_NAME = 0, SI_FREQ, SI_SF, SI_BW, SI_CR, SI_PATHMODE, SI_POWER, SI_PRESET,
+  SI_DISPLAY,
   SI_BRIGHT, SI_KBLIGHT, SI_TIMEOUT, SI_TZ, SI_ALWAYS, SI_LOCK, SI_LOCKPIN, SI_SOUND, SI_VOL, SI_QUIET, SI_NOTIFY,
 #ifdef MESHDECK_BETA
   SI_VOICETEST,
 #endif
   SI_FLIP, SI_TOUCHMAP, SI_TBSPEED, SI_ADVINT, SI_ADVMOVE, SI_SOSEN, SI_SOSFMT, SI_SOSSTOP, SI_SOSALERT, SI_FINDCODE, SI_PWRSAVE, SI_BATTERY, SI_BIGTEXT,
-  SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD,
+  SI_GPS, SI_GPSINFO, SI_WIFISSID, SI_WIFIPASS, SI_WIFI, SI_LOCPOL, SI_MANLAT, SI_MANLON, SI_AUTOADD, SI_CTCLEAN,
   SI_TELBASE, SI_TELLOC, SI_TELENV,
   SI_DMRETRY, SI_ROOMTRIES,
   SI_ADVERT, SI_ADVERTF, SI_CLEARMSG, SI_CLEARCONTACTS, SI_DLMAP, SI_SDPREP, SI_SDMAPS, SI_BACKUP, SI_RESTORE, SI_SDUPDATE, SI_ABOUT,
@@ -26,18 +28,22 @@ enum SetItem : int {
 
 static const char* LABELS[SI_COUNT] = {
   "Node name", "Frequency (MHz)", "Spreading factor", "Bandwidth (kHz)", "Coding rate", "Path mode", "TX power (dBm)", "Radio preset setup",
+  "Display (theme, text size)",
   "Brightness", "Keyboard light", "Screen timeout (s)", "Time zone", "Always-on clock", "Lock screen", "Lock PIN", "Sounds", "Volume", "Quiet now", "Notifications",
 #ifdef MESHDECK_BETA
   "Voice self-test",
 #endif
   "Flip display", "Touch mapping", "Trackball speed", "Auto-advert (min)", "Advert on move (m)", "SOS beacon", "SOS format", "SOS auto-stop", "SOS alerts", "Find code word", "Power saver", "Battery", "Large chat text",
-  "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts",
+  "GPS module", "GPS info", "WiFi network (SSID)", "WiFi password", "WiFi connect", "Share location in advert", "Manual latitude", "Manual longitude", "Auto-add contacts", "Remove contacts not heard",
   "Share battery with", "Share position with", "Share sensors with",
   "DM retries", "Room auto-login tries",
   "Send advert (0-hop)", "Send advert (flood)", "Clear message history", "Delete all contacts", "Download maps (WiFi)", "Prepare SD (maps folder)", "Reload SD map packs", "Back up to SD card", "Restore from SD card", "Update firmware", "About"
 };
 
-#define S_ROW_H 18
+// Row height follows the text size (Settings > Display). At Large / Huge the
+// label gets its own line and the value goes on a second line under it.
+static int sRowH() { return txtList() == 1 ? 18 : 10 + 16 + 8 * txtSub(); }   // 18 / 34 / 42
+#define S_ROW_H (sRowH())
 #define S_FILT_H 18
 #define S_TOP (STATUS_H + 1 + S_FILT_H)
 #define S_VIS ((SCREEN_H - S_TOP - 14) / S_ROW_H)
@@ -121,7 +127,7 @@ static const char* telemModeName(uint8_t m) {
 static bool isSubMenuItem(int i) {
   switch (i) {
     case SI_PRESET: case SI_TZ: case SI_BATTERY: case SI_GPSINFO: case SI_LOCKPIN:
-    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE: case SI_NOTIFY:
+    case SI_DLMAP: case SI_BACKUP: case SI_RESTORE: case SI_NOTIFY: case SI_DISPLAY:
 #ifdef MESHDECK_BETA
     case SI_VOICETEST:
 #endif
@@ -142,6 +148,7 @@ static bool isStepItem(int i) {
     case SI_SF: case SI_BW: case SI_CR: case SI_PATHMODE: case SI_POWER:
     case SI_BRIGHT: case SI_KBLIGHT: case SI_TIMEOUT: case SI_TZ: case SI_VOL: case SI_TOUCHMAP:
     case SI_TBSPEED: case SI_ADVINT: case SI_ADVMOVE: case SI_ROOMTRIES: case SI_DMRETRY: case SI_SOSSTOP:
+    case SI_CTCLEAN:
       return true;
     default:
       return false;
@@ -189,6 +196,9 @@ void SettingsScreen::draw() {
   if (_sel >= _top + S_VIS) _top = _sel - S_VIS + 1;
 
   NodePrefs* p = ui.prefs;
+  const int ls = txtList();
+  const bool two = ls > 1;                 // label line + value line
+  const int vs = two ? txtSub() : 1;       // value text size
   for (int fi = _top; fi < _fn && fi < _top + S_VIS; fi++) {
     int i = _fmap[fi];
     int y = S_TOP + (fi - _top) * S_ROW_H;
@@ -196,7 +206,10 @@ void SettingsScreen::draw() {
     if (sel) c.fillRoundRect(2, y - 1, SCREEN_W - 4, S_ROW_H - 1, 4, C_BG_RAISED);
     c.setTextColor(isSubMenuItem(i) ? C_CYAN : (sel ? C_FG : C_FG_DIM));
     c.setCursor(8, y + 4);
+    c.setTextSize(ls);
     c.print(LABELS[i]);
+    c.setTextSize(1);
+    const int vy = two ? y + 4 + 8 * ls + 2 : y + 4;   // value text top
 
     char v[40] = "";
     switch (i) {
@@ -250,6 +263,7 @@ void SettingsScreen::draw() {
 #endif
       case SI_QUIET:   strcpy(v, Notify::cfg.quiet_now ? "on" : Notify::inQuietHours(ui) ? "off (quiet hours)" : "off"); break;
       case SI_NOTIFY:  strcpy(v, ">"); break;
+      case SI_DISPLAY: snprintf(v, sizeof(v), "%s, %s  >", Theme::name(Display::cfg.theme), Display::sizeName(Display::cfg.txt)); break;
       case SI_FLIP:    strcpy(v, ui.set.flip ? "yes" : "no"); break;
       case SI_TOUCHMAP: snprintf(v, sizeof(v), "%c", 'A' + ui.set.touch_map); break;
       case SI_TBSPEED:  snprintf(v, sizeof(v), "%d/5", ui.set.tb_speed); break;
@@ -270,6 +284,7 @@ void SettingsScreen::draw() {
       case SI_MANLAT:  snprintf(v, sizeof(v), "%.5f", ui.set.man_lat / 1000000.0); break;
       case SI_MANLON:  snprintf(v, sizeof(v), "%.5f", ui.set.man_lon / 1000000.0); break;
       case SI_AUTOADD: strcpy(v, (p->manual_add_contacts & 1) ? "manual" : "auto"); break;
+      case SI_CTCLEAN: if (ui.cprefs.cleanDays()) snprintf(v, sizeof(v), "%u days", (unsigned)ui.cprefs.cleanDays()); else strcpy(v, "off"); break;
       case SI_TELBASE: case SI_TELLOC: case SI_TELENV: strcpy(v, telemModeName(*telemMode(p, i))); break;
       case SI_DMRETRY: if (ui.dmRetries()) snprintf(v, sizeof(v), "%u", (unsigned)ui.dmRetries()); else strcpy(v, "off"); break;
       case SI_ROOMTRIES: snprintf(v, sizeof(v), "%d", ui.autoLoginMaxTries()); break;
@@ -280,36 +295,40 @@ void SettingsScreen::draw() {
 
     if (_editing && fi == _sel) {
       _edit[_elen] = 0;
-      c.fillRect(SCREEN_W - 130, y, 126, S_ROW_H - 2, C_BG);
-      c.drawRect(SCREEN_W - 130, y, 126, S_ROW_H - 2, C_ACCENT);
+      const int ey = vy - 4;               // edit box (1x text) on the value line
+      c.fillRect(SCREEN_W - 130, ey, 126, 16, C_BG);
+      c.drawRect(SCREEN_W - 130, ey, 126, 16, C_ACCENT);
       c.setTextColor(C_YELLOW);
-      c.setCursor(SCREEN_W - 124, y + 4);
+      c.setCursor(SCREEN_W - 124, ey + 4);
       c.print(_edit);
-      c.fillRect(SCREEN_W - 124 + _elen * 6 + 1, y + 3, 2, 10, C_ACCENT);
+      c.fillRect(SCREEN_W - 124 + _elen * 6 + 1, ey + 3, 2, 10, C_ACCENT);
       if (ui.symShift()) {          // number/symbol layer active
         c.setTextColor(C_CYAN);
-        c.setCursor(SCREEN_W - 26, y + 4);
+        c.setCursor(SCREEN_W - 26, ey + 4);
         c.print("123");
       }
     } else {
-      int vx = SCREEN_W - 8 - strlen(v) * 6;
+      c.setTextSize(vs);
+      const int cw = 6 * vs;
+      int vx = SCREEN_W - 8 - strlen(v) * cw;
       if (sel && isStepItem(i)) {
         // "<" and ">" mark the tap zones; drawn only if they clear the label
         // and the (shifted) value text
-        const int lx = S_VAL_X + 4, rx = SCREEN_W - 14;
-        int svx = rx - 6 - strlen(v) * 6;
-        if (8 + (int)strlen(LABELS[i]) * 6 + 4 <= lx && svx >= lx + 12) {
+        const int lx = S_VAL_X + 4, rx = SCREEN_W - 8 - cw;
+        int svx = rx - cw - strlen(v) * cw;
+        if ((two || 8 + (int)strlen(LABELS[i]) * 6 + 4 <= lx) && svx >= lx + 2 * cw) {
           c.setTextColor(C_FG_DIM);
-          c.setCursor(lx, y + 4);
+          c.setCursor(lx, vy);
           c.print("<");
-          c.setCursor(rx, y + 4);
+          c.setCursor(rx, vy);
           c.print(">");
           vx = svx;
         }
       }
       c.setTextColor(sel ? C_ACCENT : C_FG_FAINT);
-      c.setCursor(vx, y + 4);
+      c.setCursor(vx, vy);
       c.print(v);
+      c.setTextSize(1);
     }
   }
 
@@ -345,8 +364,10 @@ void SettingsScreen::draw() {
       c.print("picked = Contacts > Telemetry, b/p/s keys");
   }
   else if (item == SI_DMRETRY) c.print("L/R=change  resend a DM that gets no ACK");
+  else if (item == SI_CTCLEAN) c.print("checks every 6 h; keeps favourites, nicknames");
   else if (item == SI_QUIET) c.print("no message sounds/wake until off; SOS sounds");
   else if (item == SI_NOTIFY) c.print("mentions, tones, wake, quiet hours");
+  else if (item == SI_DISPLAY) c.print("Sunlight / Night theme, Large / Huge text");
   else if (item == SI_SOSALERT) c.print("alarm + full screen for an incoming SOS");
   else if (item == SI_FINDCODE) c.print("DM this word to sound an alarm; blank=off");
   else if (item == SI_SOSFMT) c.print("MECP: codes MECP apps read, then the text");
@@ -517,6 +538,25 @@ void SettingsScreen::adjust(int dir) {
       *m = (uint8_t)((v + (dir > 0 ? 1 : 2)) % 3);
       break;
     }
+    case SI_CTCLEAN: {      // off / 30 / 60 / 90 days, wraps; saved in /ctprefs.cfg
+      static const uint8_t DAYS[] = { 0, 30, 60, 90 };
+      int i = 0;
+      while (i < 4 && DAYS[i] != ui.cprefs.cleanDays()) i++;
+      if (i >= 4) i = 0;
+      i = (i + 4 + dir) % 4;
+      ui.cprefs.setCleanDays(DAYS[i]);
+      if (DAYS[i]) {
+        const uint32_t now = ui.epochNow();
+        char t[56];
+        if (!ContactPrefs::clockOk(now)) snprintf(t, sizeof(t), "Waits until the clock is set");
+        else {
+          int n = ui.cprefs.staleCount(ui.mesh, now, DAYS[i]);
+          snprintf(t, sizeof(t), "%d older now; first check in 10 min", n);
+        }
+        ui.toast(t, C_YELLOW);
+      }
+      return;
+    }
     case SI_DMRETRY: {      // off / 1 / 2 / 3, wraps so Enter cycles; own file, not DeckSettings
       int n = ((int)ui.dmRetries() + dir + UITask::DM_RETRIES_MAX + 1) % (UITask::DM_RETRIES_MAX + 1);
       ui.setDmRetries((uint8_t)n);
@@ -627,6 +667,9 @@ void SettingsScreen::select() {
       break;
     case SI_NOTIFY:
       ui.go(SCR_NOTIFY);
+      break;
+    case SI_DISPLAY:
+      ui.go(SCR_DISPLAY);
       break;
     case SI_BATTERY:
       ui.go(SCR_BATTERY);
