@@ -7,6 +7,7 @@
 #include <rom/ets_sys.h>
 #include <driver/usb_serial_jtag.h>
 #include <soc/usb_serial_jtag_struct.h>
+#include <hal/usb_serial_jtag_ll.h>
 #include <helpers/esp32/SerialWifiInterface.h>
 
 #define COMPANION_FILE "/companion.cfg"
@@ -40,7 +41,7 @@ class DeckUsbLink {
 public:
   bool begin() {
     usb_serial_jtag_driver_config_t cfg;
-    cfg.tx_buffer_size = 1024;   // a few whole frames
+    cfg.tx_buffer_size = 64;     // unused: write() fills the FIFO itself
     cfg.rx_buffer_size = 1024;   // no flow control into it: room for a burst of commands
     return usb_serial_jtag_driver_install(&cfg) == ESP_OK;
   }
@@ -56,6 +57,12 @@ public:
   }
   bool connected() const { return _plugged && _app; }
 
+  // Frames go straight into the port's 64-byte hardware FIFO. (ESP-IDF 4.4's
+  // usb_serial_jtag_write_bytes() only queues them: its send interrupt never
+  // starts when the FIFO is already empty, so nothing reached the computer
+  // and the queue filled up.) If the computer stops reading - app closed,
+  // cable still in - the FIFO stays full: drop the frame after a short wait
+  // and treat the app as gone until it sends again, so the UI never stalls.
   size_t write(const uint8_t src[], size_t len) {
     if (len > MAX_FRAME_SIZE || !connected()) return 0;
     uint8_t pkt[3 + MAX_FRAME_SIZE];
@@ -63,8 +70,20 @@ public:
     pkt[1] = len & 0xFF;
     pkt[2] = len >> 8;
     memcpy(&pkt[3], src, len);
-    // one call, so a frame goes into the driver whole or not at all
-    usb_serial_jtag_write_bytes(pkt, 3 + len, pdMS_TO_TICKS(10));
+    const size_t n = 3 + len;
+    size_t off = 0;
+    const uint32_t t0 = millis();
+    while (off < n) {
+      if (usb_serial_jtag_ll_txfifo_writable()) {
+        off += usb_serial_jtag_ll_write_txfifo(pkt + off, n - off);
+        usb_serial_jtag_ll_txfifo_flush();
+      } else if (millis() - t0 > 30) {
+        _app = false;
+        return 0;
+      } else {
+        delay(1);
+      }
+    }
     return len;
   }
 
