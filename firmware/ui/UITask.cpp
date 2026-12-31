@@ -16,6 +16,7 @@
 #include "Display.h"
 #include "Find.h"
 #include "Scopes.h"
+#include "UpdateCheck.h"
 #include <helpers/TxtDataHelpers.h>
 #include <helpers/AdvertDataHelpers.h>
 #include <helpers/ChannelDetails.h>
@@ -341,6 +342,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   Display::loadCfg();             // theme and text size (/display.cfg)
   Display::apply(*this);
   Find::loadCfg();                // Find my T-Deck code word (/find.cfg)
+  UpdCheck::begin(*this);         // update channel / daily check (/update.cfg), rollback state
   // Auto-login saved rooms a few seconds after boot (mesh + paths settle)
   if (_room_cred_n > 0) _auto_login_at = millis() + 8000;
 
@@ -382,6 +384,7 @@ void UITask::begin(MyMesh* m, SensorManager* s, NodePrefs* p) {
   _screens[SCR_NOTIFY]    = new NotifyScreen(*this);
   _screens[SCR_DISPLAY]   = new DisplayScreen(*this);
   _screens[SCR_FIND]      = new FindScreen(*this);
+  _screens[SCR_UPDCHECK]  = new UpdateCheckScreen(*this);
 
 
   termLog(C_TERM_SYS, "MeshDeck v%s on MeshCore %s", MESHDECK_VERSION, FIRMWARE_VERSION);
@@ -2477,6 +2480,7 @@ void UITask::loop() {
     static_cast<FilesScreen*>(_screens[SCR_FILES])->poll();
   if (_cur == SCR_UPDATE)                  // firmware update: SD slices, restart when done
     static_cast<UpdateScreen*>(_screens[SCR_UPDATE])->poll();
+  UpdCheck::loop(*this);                   // confirm a new build, update check / download
 
   // noise floor sampling (4x/sec)
   if (millis() - _last_noise_sample > 250) {
