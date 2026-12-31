@@ -245,7 +245,8 @@ void UpdateCheckScreen::draw() {
     c.print("Up to date");
     c.setTextSize(1);
     y += 26;
-    snprintf(line, sizeof(line), "This is the %s build on the flasher.", channelName(r.chan));
+    if (r.ver[0]) snprintf(line, sizeof(line), "This is the %s build on the flasher (%s).", channelName(r.chan), r.ver);
+    else snprintf(line, sizeof(line), "This is the %s build on the flasher.", channelName(r.chan));
     c.setTextColor(C_FG);
     c.setCursor(10, y);
     c.print(line);
@@ -257,12 +258,21 @@ void UpdateCheckScreen::draw() {
     c.print(line);
   } else {                                      // CK_NEW
     const bool other_chan = (r.chan == CH_BETA) != buildIsBeta();
-    const char* head = other_chan ? (r.chan == CH_BETA ? "Beta build available" : "Stable build available")
-                     : r.newer > 0 ? "New build available"
-                     : r.newer < 0 ? "Older build on flasher"
-                                   : "Other build available";
-    c.setTextSize(2);
-    c.setTextColor(r.newer < 0 && !other_chan ? C_YELLOW : C_CYAN);
+    char head[40];
+    bool older = false;                         // offering something older than this build
+    if (other_chan) snprintf(head, sizeof(head), "%s build available", r.chan == CH_BETA ? "Beta" : "Stable");
+    else if (r.rel > 0) snprintf(head, sizeof(head), "New release %s", r.ver);
+    else if (r.rel == -1) { snprintf(head, sizeof(head), "Older release %s", r.ver); older = true; }
+    else if (r.rel == 0) {                      // same release number, another build of it
+      snprintf(head, sizeof(head), "%s build of %s", r.newer > 0 ? "Newer" : r.newer < 0 ? "Older" : "Other", r.ver);
+      older = r.newer < 0;
+    } else {
+      snprintf(head, sizeof(head), "%s", r.newer > 0 ? "New build available" : r.newer < 0 ? "Older build on flasher"
+                                                                             : "Other build available");
+      older = r.newer < 0;
+    }
+    c.setTextSize((int)strlen(head) * 12 <= SCREEN_W - 20 ? 2 : 1);
+    c.setTextColor(older ? C_YELLOW : C_CYAN);
     c.setCursor(10, y);
     c.print(head);
     c.setTextSize(1);
@@ -274,7 +284,9 @@ void UpdateCheckScreen::draw() {
     c.setCursor(10, y);
     c.print(line);
     y += 14;
-    if (r.newer < 0 && !other_chan)
+    if (older && r.rel == -1)
+      y = drawWrapped(c, 10, y, "It's an older release than this build.", C_YELLOW, 1);
+    else if (older)
       y = drawWrapped(c, 10, y, "It was published before this build was made.", C_YELLOW, 1);
     y = drawWrapped(c, 10, y, "Settings, contacts and messages are kept. If it doesn't start, the T-Deck goes back to this one.",
                     C_FG_DIM, 3);

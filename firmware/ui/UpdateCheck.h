@@ -37,6 +37,7 @@ void     setChannel(Channel ch);      // saves
 const char* channelName(Channel ch);  // "Stable" / "Beta"
 void     setDaily(bool on);           // saves
 bool     newBuildSeen();              // a check since boot found another build on the flasher
+bool     newReleaseSeen();            // ...with a higher release number than this build
 
 // ---- check (runs in loop() once requested; takes a few seconds)
 enum CheckState : uint8_t { CK_NONE = 0, CK_WAIT, CK_SAME, CK_NEW, CK_FAIL };
@@ -46,6 +47,8 @@ struct Remote {
   uint32_t published;                 // epoch from Last-Modified, 0 = unknown
   int8_t   newer;                     // 1 newer than this build, -1 older, 0 can't tell
   uint8_t  sha[32];                   // app_elf_sha256 from the image's app description
+  char     ver[20];                   // release number from the flasher's manifest ("1.3.0"), "" if unknown
+  int8_t   rel;                       // vs this build's release number: 1 higher, 0 same, -1 lower, -2 unknown
 };
 void        requestCheck();           // next loop(): check the current channel
 CheckState  checkState();
