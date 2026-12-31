@@ -340,7 +340,7 @@ void SettingsScreen::draw() {
       case SI_ROOMTRIES: snprintf(v, sizeof(v), "%d", ui.autoLoginMaxTries()); break;
       case SI_SDMAPS:  snprintf(v, sizeof(v), "%d loaded  >", ui.sdmaps.count()); break;
       case SI_ADVERT: case SI_ADVERTF: case SI_SDUPDATE: case SI_BACKUP: case SI_RESTORE: strcpy(v, ">"); break;
-      case SI_UPDCHECK: strcpy(v, UpdCheck::newBuildSeen() ? "new build  >" : ">"); break;
+      case SI_UPDCHECK: strcpy(v, UpdCheck::newReleaseSeen() ? "new release  >" : UpdCheck::newBuildSeen() ? "new build  >" : ">"); break;
       case SI_UPDCHAN: strcpy(v, UpdCheck::channelName(UpdCheck::channel())); break;
       case SI_UPDDAILY: strcpy(v, UpdCheck::cfg.daily ? "on" : "off"); break;
       case SI_ABOUT:   snprintf(v, sizeof(v), "v%s", MESHDECK_VERSION); break;

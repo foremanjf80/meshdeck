@@ -14,6 +14,7 @@
 #include <new>
 #include <stddef.h>
 #include <string.h>
+#include <ctype.h>
 
 /*
  * Update check, install and rollback.
@@ -21,9 +22,16 @@
  * WHAT IS COMPARED. The web flasher (GitHub Pages, rebuilt from main on every
  * merge) serves, next to the -full.bin images its manifests point at, the
  * plain app images: meshdeck.bin (stable) and meshdeck-beta.bin (beta), the
- * same bytes the full image holds at 0x10000. MESHDECK_VERSION is not a real
- * release number yet and the manifests' "version" never changes, so the
- * check reads the first 288 bytes of the app image (an HTTP Range request)
+ * same bytes the full image holds at 0x10000.
+ *
+ * Release number: CI stamps MESHDECK_VERSION into the manifests' "version"
+ * (manifest.json, manifest-beta.json), so the check reads that too and
+ * compares its x.y.z with this build's MESHDECK_VERSION: a higher one is a
+ * new release ("New release 1.3.0"), the same one with a different build is
+ * a newer (or other) build of that release - main moves on between releases.
+ * If the manifest can't be read, only the build comparison below is used.
+ *
+ * Build: the check reads the first 288 bytes of the app image (an HTTP Range request)
  * and compares the app description's app_elf_sha256 - the SHA-256 of the
  * build's ELF, written into every image by esptool - with this build's own.
  * Same hash = the very same build. A different one is "new" if the file was
@@ -495,10 +503,63 @@ static uint32_t   s_ck_at = 0;
 static Remote     s_remote;
 static char       s_ck_err[64];
 static bool       s_new_seen = false;
+static bool       s_rel_seen = false;   // ...and it was a higher release number
 
 static const char* setErr(char* dst, size_t n, const char* msg) {
   snprintf(dst, n, "%s", msg);
   return dst;
+}
+
+// leading "x.y.z" of a version string ("1.2.0", "1.2.0-beta", "1.2.0_261231-phase3")
+static bool verNum(const char* s, int v[3]) {
+  v[0] = v[1] = v[2] = 0;
+  if (!s || !isdigit((unsigned char)*s)) return false;
+  for (int i = 0; i < 3; i++) {
+    while (isdigit((unsigned char)*s)) v[i] = v[i] * 10 + (*s++ - '0');
+    if (*s != '.' || !isdigit((unsigned char)s[1])) break;
+    s++;
+  }
+  return true;
+}
+
+// 1 = a is a higher release than b, 0 same x.y.z, -1 lower, -2 can't tell
+static int8_t verCmp(const char* a, const char* b) {
+  int x[3], y[3];
+  if (!verNum(a, x) || !verNum(b, y)) return -2;
+  for (int i = 0; i < 3; i++)
+    if (x[i] != y[i]) return x[i] > y[i] ? 1 : -1;
+  return 0;
+}
+
+// "version" from the channel's manifest into out ("" if it can't be read)
+static void manifestVersion(UITask& ui, Channel ch, char* out, size_t n) {
+  out[0] = 0;
+  char url[96];
+  snprintf(url, sizeof(url), UPD_BASE "%s", ch == CH_BETA ? "manifest-beta.json" : "manifest.json");
+  uint32_t ms = 0;
+  s_http->end();
+  if (httpGet(ui, url, 0, ms) != 200 || s_http->getSize() > 4096) return;
+  char buf[640];
+  size_t got = 0;
+  WiFiClient* st = s_http->getStreamPtr();
+  const uint32_t t0 = millis();
+  while (st && got < sizeof(buf) - 1 && millis() - t0 < 5000) {
+    int r = st->available() ? st->read((uint8_t*)buf + got, sizeof(buf) - 1 - got) : 0;
+    if (r > 0) got += r;
+    else if (!s_http->connected() && !st->available()) break;
+    else delay(2);
+  }
+  buf[got] = 0;
+  const char* k = strstr(buf, "\"version\"");
+  if (!k) return;
+  k = strchr(k + 9, ':');
+  if (k) k = strchr(k, '"');
+  if (!k) return;
+  k++;
+  size_t i = 0;
+  while (k[i] && k[i] != '"' && i < n - 1 && isprint((unsigned char)k[i])) { out[i] = k[i]; i++; }
+  out[i] = 0;
+  if (k[i] != '"') out[0] = 0;        // cut short or odd: don't trust it
 }
 
 // Blocking (a TLS handshake and 288 bytes, a few seconds). nullptr = r filled.
@@ -515,6 +576,7 @@ static const char* doCheck(UITask& ui, Channel ch, Remote& r) {
   const char* e = nullptr;
   memset(&r, 0, sizeof(r));
   r.chan = ch;
+  r.rel = -2;
   if (code == 404) {
     e = ch == CH_BETA ? "No beta build on the flasher right now" : "No build on the flasher right now";
   } else if (code != 200 && code != 206) {
@@ -540,6 +602,8 @@ static const char* doCheck(UITask& ui, Channel ch, Remote& r) {
         if (r.published >= built) r.newer = 1;                       // published after this was compiled
         else if (r.published + 14 * 3600UL < built) r.newer = -1;    // older, whatever the builder's time zone
       }
+      manifestVersion(ui, ch, r.ver, sizeof(r.ver));
+      r.rel = r.ver[0] ? verCmp(r.ver, MESHDECK_VERSION) : -2;
     }
   }
   netClose();
@@ -562,11 +626,13 @@ CheckState    checkState() { return s_ck; }
 const Remote& remote()     { return s_remote; }
 const char*   checkError() { return s_ck_err; }
 bool          newBuildSeen() { return s_new_seen; }
+bool          newReleaseSeen() { return s_rel_seen; }
 
 static void logResult(UITask& ui, const Remote& r, bool same) {
-  ui.termLog(C_TERM_SYS, "update: %s flasher build %02x%02x%02x%02x, %u bytes: %s", channelName(r.chan),
-             r.sha[0], r.sha[1], r.sha[2], r.sha[3], (unsigned)r.size,
-             same ? "this build" : r.newer > 0 ? "newer" : r.newer < 0 ? "older" : "different");
+  ui.termLog(C_TERM_SYS, "update: %s flasher %s build %02x%02x%02x%02x, %u bytes: %s", channelName(r.chan),
+             r.ver[0] ? r.ver : "(no version)", r.sha[0], r.sha[1], r.sha[2], r.sha[3], (unsigned)r.size,
+             same ? "this build" : r.rel > 0 ? "new release" : r.rel == -1 ? "older release"
+             : r.newer > 0 ? "newer" : r.newer < 0 ? "older" : "different");
 }
 
 static void runCheck(UITask& ui) {
@@ -581,6 +647,7 @@ static void runCheck(UITask& ui) {
     const bool same = sameAsThis(r);
     s_ck = same ? CK_SAME : CK_NEW;
     if (!same) s_new_seen = true;
+    if (!same && r.rel > 0) s_rel_seen = true;
     logResult(ui, r, same);
   }
   ui.requestDraw();
@@ -613,12 +680,19 @@ static void dailyCheck(UITask& ui, uint32_t now) {
   if (clock_ok) cfg.last_auto = epoch;
   const bool same = sameAsThis(r);
   logResult(ui, r, same);
-  if (!same && r.newer >= 0) {
+  if (!same && r.rel != -1 && (r.rel > 0 || r.newer >= 0)) {
     s_new_seen = true;
+    if (r.rel > 0) s_rel_seen = true;
     s_remote = r;
-    if (memcmp(cfg.seen, r.sha, sizeof(cfg.seen)) != 0) {   // say it once per build
+    // Only a new release pops up (once per build); a newer build of the same
+    // release (main moves on between releases) just shows in Settings. If the
+    // manifest couldn't be read (rel -2), fall back to telling about builds.
+    if ((r.rel > 0 || r.rel == -2) && memcmp(cfg.seen, r.sha, sizeof(cfg.seen)) != 0) {
       memcpy(cfg.seen, r.sha, sizeof(cfg.seen));
-      ui.toast("New MeshDeck build: Settings > Check for update", C_CYAN);
+      char t[64];
+      if (r.rel > 0) snprintf(t, sizeof(t), "MeshDeck %s is out: Settings > Check for update", r.ver);
+      else snprintf(t, sizeof(t), "New MeshDeck build: Settings > Check for update");
+      ui.toast(t, C_CYAN);
     }
   }
   saveCfg();
